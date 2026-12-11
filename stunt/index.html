@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Нічний стант</title>
+<meta name="claude:search" content="Side-view motorcycle wheelie stunt game set on a wide road through a neon night city. The player pulls the clutch, revs, dumps the clutch to lift the front wheel and holds the angle with throttle and rear brake; flipping over ends the run. A garage sells bikes (dirt bike, scooter, pit bike, electric, supermoto, sportbike, streetfighter) and visible tuning such as straight pipes, pod filters, porting, paint and stickers.">
+<meta name="theme-color" content="#0b0d1a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0d1a;--panel:#141833;--panel2:#1c2145;--ink:#f3f4ff;--mute:#9aa0c8;--pink:#ff2bd6;--cyan:#00e5ff;--lime:#b6ff3b;--red:#ff3b4a;--r:14px;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+h1,h2,h3,.disp{font-family:"Russo One",Impact,sans-serif;font-weight:400;margin:0;letter-spacing:.01em}
+.screen{position:fixed;inset:0;display:none;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.screen.on{display:flex}
+/* меню */
+#menu{flex-direction:column;justify-content:center;align-items:flex-start;gap:clamp(10px,2.4vh,22px);padding-left:max(6vw,env(safe-area-inset-left));background:linear-gradient(90deg,rgba(6,7,16,.86) 0%,rgba(6,7,16,.55) 38%,rgba(6,7,16,0) 62%)}
+#menu h1{font-size:clamp(34px,7.5vh,78px);line-height:1;color:#fff;text-shadow:0 0 18px rgba(255,43,214,.75),0 0 2px #fff}
+#menu .sub{color:var(--cyan);font-size:clamp(14px,2.4vh,20px);margin-top:-6px}
+.mbtn{display:block;width:min(340px,70vw);padding:clamp(10px,2.2vh,18px) 22px;font:clamp(18px,3.4vh,28px)/1 "Russo One",Impact,sans-serif;text-align:left;border-radius:var(--r);background:rgba(20,24,51,.85);border:2px solid rgba(255,255,255,.12);transition:transform .12s,border-color .12s,background .12s}
+.mbtn:hover,.mbtn:focus-visible{transform:translateX(6px);border-color:var(--pink);background:rgba(40,20,60,.9)}
+.mbtn.main{background:var(--pink);color:#14041a;border-color:var(--pink);box-shadow:0 0 24px rgba(255,43,214,.55)}
+.mbtn.main:hover{background:#ff5ce0}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:rgba(10,12,28,.8);border:1px solid rgba(255,255,255,.14);font-weight:700}
+.money{color:var(--lime)}
+#menu .topbar{position:absolute;top:max(14px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.ibtn{min-width:44px;min-height:44px;border-radius:12px;background:rgba(10,12,28,.8);border:1px solid rgba(255,255,255,.14);display:inline-grid;place-items:center;font-size:18px}
+/* загальні панелі */
+.sheet{flex-direction:column;background:rgba(8,9,20,.94);gap:12px}
+.head{display:flex;align-items:center;gap:12px}
+.head h2{font-size:clamp(22px,4vh,32px);flex:1}
+.back{padding:10px 16px;border-radius:12px;background:var(--panel2);font-weight:700;min-height:44px}
+.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:none}
+.tab{padding:9px 14px;border-radius:10px;background:var(--panel);color:var(--mute);font-weight:700;white-space:nowrap;min-height:42px}
+.tab.on{background:var(--cyan);color:#021318}
+/* гараж */
+#garage .body{flex:1;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;min-height:0}
+#gprev{position:relative;border-radius:18px;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#2b2f5e 0%,#12142b 60%,#090a16 100%);min-height:0}
+#gcv{position:absolute;inset:0;width:100%;height:100%}
+#gname{position:absolute;left:16px;top:12px;font:clamp(20px,3.6vh,30px)/1.1 "Russo One",Impact,sans-serif}
+#gstats{position:absolute;left:12px;right:12px;bottom:10px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.stat{background:rgba(8,9,20,.72);border-radius:10px;padding:6px 8px;font-size:12px;color:var(--mute)}
+.stat b{display:block;color:#fff;font-size:15px}
+.stat i{display:block;height:4px;border-radius:2px;background:#2a2f55;margin-top:4px;overflow:hidden}
+.stat i s{display:block;height:100%;background:var(--cyan)}
+#gside{display:flex;flex-direction:column;gap:10px;min-height:0}
+#glist{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding-right:4px;touch-action:pan-y}
+.cat h3{font-size:15px;color:var(--mute);margin:2px 0 6px;font-family:Rubik,sans-serif;font-weight:700}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opt{position:relative;padding:8px 12px;border-radius:10px;background:var(--panel);border:2px solid transparent;font-size:14px;text-align:left;min-height:44px}
+.opt small{display:block;color:var(--mute);font-size:12px}
+.opt.eq{border-color:var(--cyan)}
+.opt.pv{border-color:var(--pink)}
+.opt .lock{color:var(--lime)}
+.sw{width:44px;height:44px;border-radius:50%;border:3px solid rgba(255,255,255,.15);padding:0}
+.sw.eq{border-color:#fff;box-shadow:0 0 0 3px var(--cyan)}
+.sw.pv{box-shadow:0 0 0 3px var(--pink)}
+.bike{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;align-items:center;padding:8px;border-radius:12px;background:var(--panel);border:2px solid transparent;text-align:left}
+.bike.eq{border-color:var(--cyan)}.bike.pv{border-color:var(--pink)}
+.bike canvas{width:110px;height:66px}
+.bike b{font-family:"Russo One",Impact,sans-serif;font-weight:400;font-size:17px;display:block}
+.bike small{color:var(--mute)}
+.txtin{width:100%;padding:10px 12px;border-radius:10px;background:var(--panel2);border:1px solid rgba(255,255,255,.14);color:#fff;font:16px Rubik,sans-serif;margin-top:6px;user-select:text;-webkit-user-select:text}
+#buybar{display:none;align-items:center;gap:10px;padding:10px;border-radius:12px;background:var(--panel2);border:2px solid var(--pink)}
+#buybar.on{display:flex}
+#buybar span{flex:1;font-weight:700}
+.act{padding:10px 18px;border-radius:10px;background:var(--pink);color:#16041b;font-weight:700;min-height:44px}
+.act.alt{background:var(--panel2);color:#fff;border:1px solid rgba(255,255,255,.14)}
+.act:disabled{opacity:.45}
+/* налаштування */
+#settings .body{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px;max-width:760px;width:100%;margin:0 auto;touch-action:pan-y}
+.row{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:12px;background:var(--panel);min-height:54px;flex-wrap:wrap}
+.row label{flex:1;min-width:150px}
+.seg{display:flex;gap:4px;background:#0c0e22;padding:4px;border-radius:10px;flex-wrap:wrap}
+.seg button{padding:8px 12px;border-radius:8px;color:var(--mute);font-weight:700;min-height:38px}
+.seg button.on{background:var(--cyan);color:#021318}
+.tog{width:56px;height:32px;border-radius:16px;background:#2a2f55;position:relative;flex:none}
+.tog::after{content:"";position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+.tog.on{background:var(--pink)}.tog.on::after{left:28px}
+input[type=range]{width:min(260px,100%);accent-color:var(--pink);height:32px}
+.rv{min-width:48px;text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
+.note{color:var(--mute);font-size:14px;padding:6px 4px}
+.ver{color:var(--mute);text-align:center;padding:40px 0 10px;font-size:13px}
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none;display:none}
+#hud.on{display:block}
+#hud .tl{position:absolute;left:max(12px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+#hud .tc{position:absolute;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);text-align:center}
+#wd{font:clamp(26px,6vh,52px)/1 "Russo One",Impact,sans-serif;color:#fff;text-shadow:0 0 14px rgba(0,229,255,.8)}
+#wl{font:700 13px Rubik,sans-serif;color:var(--cyan);letter-spacing:.04em;min-height:18px}
+#hud .bc{position:absolute;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:10px;align-items:flex-end}
+.gauge{background:rgba(8,9,20,.7);border-radius:12px;padding:6px 12px;text-align:center;min-width:76px}
+.gauge b{display:block;font:clamp(20px,4vh,30px)/1 "Russo One",Impact,sans-serif}
+.gauge small{color:var(--mute);font-size:11px}
+#rpmbar{width:clamp(120px,22vw,240px);height:10px;border-radius:5px;background:#252a50;overflow:hidden;margin-top:6px}
+#rpmbar s{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--lime) 70%,var(--red) 92%)}
+#pausebtn{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));pointer-events:auto;display:none;z-index:5}
+#fps{position:fixed;left:50%;bottom:2px;font:11px monospace;color:#8f8;display:none;pointer-events:none}
+/* керування */
+#controls{position:fixed;inset:0;display:none;pointer-events:none;z-index:4}
+#controls.on{display:block}
+.ctl{position:absolute;pointer-events:auto;transform:translate(-50%,-50%) scale(var(--s,1));touch-action:none;opacity:var(--a,.85)}
+.slider{width:84px;height:230px;border-radius:42px;background:rgba(10,12,28,.62);border:2px solid rgba(255,255,255,.22);overflow:hidden}
+.slider .fill{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(0deg,rgba(255,43,214,.55),rgba(255,43,214,.15))}
+#c-clutch .fill{top:0;bottom:auto;background:linear-gradient(180deg,rgba(0,229,255,.15),rgba(0,229,255,.55))}
+.slider .knob{position:absolute;left:8px;right:8px;height:64px;border-radius:32px;background:#f3f4ff;box-shadow:0 2px 10px rgba(0,0,0,.5);display:grid;place-items:center;color:#111;font:13px "Russo One",Impact,sans-serif}
+.slider .lbl{position:absolute;left:0;right:0;text-align:center;font:700 11px Rubik,sans-serif;color:var(--mute);pointer-events:none}
+.slider .lbl.t{top:8px}.slider .lbl.b{bottom:8px}
+.rbtn{width:92px;height:92px;border-radius:50%;background:rgba(10,12,28,.62);border:2px solid rgba(255,255,255,.22);font:15px "Russo One",Impact,sans-serif;color:#fff;display:grid;place-items:center}
+.rbtn.sm{width:70px;height:70px;font-size:22px}
+.rbtn.down,.rbtn:active{background:rgba(255,43,214,.45);border-color:var(--pink)}
+#c-gasbtn{width:110px;height:110px}
+.editing .ctl{outline:2px dashed var(--lime);outline-offset:4px;cursor:move}
+#layoutbar{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);z-index:6;display:none;gap:8px;align-items:center;background:rgba(8,9,20,.92);padding:8px 10px;border-radius:14px;flex-wrap:wrap;justify-content:center;width:min(720px,94vw)}
+#layoutbar.on{display:flex}
+#layoutbar span{color:var(--lime);font-weight:700}
+/* модалки */
+.modal{position:fixed;inset:0;display:none;place-items:center;background:rgba(4,5,12,.66);z-index:10;padding:16px}
+.modal.on{display:grid}
+.card{background:var(--panel);border-radius:18px;padding:20px;width:min(440px,100%);display:flex;flex-direction:column;gap:10px;border:1px solid rgba(255,255,255,.1);max-height:92vh;overflow-y:auto;touch-action:pan-y}
+.card h2{font-size:28px}
+.card .act{width:100%}
+#crash h2{color:var(--red);font-size:clamp(30px,6vh,44px)}
+#crash{background:rgba(4,5,12,.35)}
+@media (min-width:760px){#crash{justify-items:end;padding-right:5vw}}
+.kv{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.kv b{font-variant-numeric:tabular-nums}
+#rec{color:var(--lime);font-family:"Russo One",Impact,sans-serif;display:none}
+#admin .card{border:2px solid var(--lime);width:min(520px,100%)}
+#admin h2{color:var(--lime)}
+#admin .row{padding:8px 10px}#admin .row label{min-width:110px}#admin input[type=range]{width:150px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#toast{position:fixed;left:50%;top:18%;transform:translateX(-50%);background:rgba(8,9,20,.92);border:2px solid var(--pink);padding:10px 18px;border-radius:12px;font-weight:700;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none;text-align:center}
+#toast.on{opacity:1}
+#hint{position:fixed;left:max(12px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 96px);width:min(400px,44vw);background:rgba(8,9,20,.88);border-left:4px solid var(--cyan);padding:12px 16px;border-radius:10px;z-index:3;display:none;font-size:15px;pointer-events:none}
+#hint.on{display:block}
+#rotate{position:fixed;left:50%;bottom:44%;transform:translateX(-50%);background:rgba(8,9,20,.85);padding:8px 14px;border-radius:10px;font-size:14px;z-index:3;display:none;pointer-events:none}
+@media (orientation:portrait) and (max-width:700px){#rotate.want{display:block}}
+@media (max-width:760px){
+  #garage .body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(150px,38%) minmax(0,1fr)}
+  #gstats{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .stat{font-size:10px}.stat b{font-size:13px}
+}
+@media (max-height:480px){
+  #hint{font-size:13px;padding:8px 12px;width:min(340px,42vw);top:calc(max(8px,env(safe-area-inset-top)) + 80px)}
+  #garage .body{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:none}
+  .head h2{font-size:20px}.back{padding:6px 12px}
+  .stat{padding:4px 6px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<section id="menu" class="screen on">
+  <div class="topbar">
+    <span class="pill money" id="m-money">$0</span>
+    <button class="ibtn" id="b-full" aria-label="Fullscreen">⛶</button>
+  </div>
+  <h1 data-t="title">НІЧНИЙ СТАНТ</h1>
+  <div class="sub" data-t="sub">козли по нічному місту</div>
+  <button class="mbtn main" id="b-play" data-t="play">ГРА</button>
+  <button class="mbtn" id="b-garage" data-t="garage">ГАРАЖ</button>
+  <button class="mbtn" id="b-settings" data-t="settings">НАЛАШТУВАННЯ</button>
+  <span class="pill" id="m-best"></span>
+</section>
+
+<section id="garage" class="screen sheet">
+  <div class="head">
+    <button class="back" id="g-back" data-t="back">Назад</button>
+    <h2 data-t="garage">ГАРАЖ</h2>
+    <span class="pill money" id="g-money">$0</span>
+  </div>
+  <div class="body">
+    <div id="gprev"><canvas id="gcv"></canvas><div id="gname"></div><div id="gstats"></div></div>
+    <div id="gside">
+      <div class="tabs" id="gtabs"></div>
+      <div id="glist"></div>
+      <div id="buybar"><span id="buytxt"></span><button class="act alt" id="buyno" data-t="back">Назад</button><button class="act" id="buyyes" data-t="buy">Купити</button></div>
+    </div>
+  </div>
+</section>
+
+<section id="settings" class="screen sheet">
+  <div class="head">
+    <button class="back" id="s-back" data-t="back">Назад</button>
+    <h2 data-t="settings">НАЛАШТУВАННЯ</h2>
+  </div>
+  <div class="tabs" id="stabs"></div>
+  <div class="body" id="sbody"></div>
+</section>
+
+<div id="hud">
+  <div class="tl"><span class="pill money" id="h-money">$0</span><span class="pill" id="h-best"></span></div>
+  <div class="tc"><div id="wd">0.0 м</div><div id="wl"></div></div>
+  <div class="bc">
+    <div class="gauge"><b id="h-gear">1</b><small data-t="gear">ПЕР</small></div>
+    <div class="gauge"><b id="h-spd">0</b><small id="h-unit">км/год</small><div id="rpmbar"><s></s></div></div>
+  </div>
+</div>
+<button class="ibtn" id="pausebtn" aria-label="Pause">❚❚</button>
+<div id="fps"></div>
+
+<div id="controls">
+  <div class="ctl slider" id="c-clutch" data-k="clutch"><span class="lbl t">▲</span><div class="fill"></div><div class="knob" data-t="clutch">ЗЧЕП</div><span class="lbl b">▼</span></div>
+  <div class="ctl slider" id="c-gas" data-k="gas"><span class="lbl t">MAX</span><div class="fill"></div><div class="knob" data-t="gas">ГАЗ</div><span class="lbl b">0</span></div>
+  <button class="ctl rbtn" id="c-gasbtn" data-k="gasbtn" data-t="gas">ГАЗ</button>
+  <button class="ctl rbtn" id="c-brake" data-k="brake" data-t="brake">ГАЛЬМО</button>
+  <button class="ctl rbtn sm" id="c-up" data-k="up">▲</button>
+  <button class="ctl rbtn sm" id="c-down" data-k="down">▼</button>
+</div>
+<div id="layoutbar">
+  <span data-t="layoutTip">Тягни кнопки</span>
+  <label><span data-t="size">Розмір</span> <input type="range" id="l-size" min="0.6" max="1.6" step="0.05"></label>
+  <button class="act alt" id="l-mirror" data-t="mirror">Дзеркально</button>
+  <button class="act alt" id="l-reset" data-t="reset">Скинути</button>
+  <button class="act" id="l-done" data-t="done">Готово</button>
+</div>
+
+<div id="pause" class="modal"><div class="card">
+  <h2 data-t="pause">Пауза</h2>
+  <button class="act" id="p-resume" data-t="resume">Продовжити</button>
+  <button class="act alt" id="p-restart" data-t="restart">Заново</button>
+  <button class="act alt" id="p-garage" data-t="garage">Гараж</button>
+  <button class="act alt" id="p-settings" data-t="settings">Налаштування</button>
+  <button class="act alt" id="p-menu" data-t="menu">Меню</button>
+</div></div>
+
+<div id="crash" class="modal"><div class="card">
+  <h2 data-t="crashed">ТИ ВПАВ</h2>
+  <div class="note" data-t="crashSub"></div>
+  <div id="rec" data-t="record">НОВИЙ РЕКОРД!</div>
+  <div class="kv"><span data-t="best">Найкращий козел</span><b id="r-best"></b></div>
+  <div class="kv"><span data-t="dist">Проїхав</span><b id="r-dist"></b></div>
+  <div class="kv"><span data-t="earned">Зароблено</span><b id="r-earn" class="money"></b></div>
+  <button class="act" id="r-restart" data-t="restart">Заново</button>
+  <button class="act alt" id="r-garage" data-t="garage">Гараж</button>
+  <button class="act alt" id="r-menu" data-t="menu">Меню</button>
+</div></div>
+
+<div id="admin" class="modal"><div class="card" id="admincard"></div></div>
+<div id="confirm" class="modal"><div class="card"><div id="cf-txt"></div><button class="act" id="cf-yes" data-t="yes">Так</button><button class="act alt" id="cf-no" data-t="no">Ні</button></div></div>
+<div id="toast"></div>
+<div id="hint"></div>
+<div id="rotate">↻ Поверни телефон горизонтально</div>
+
+<script src="js/bikeimg.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/data.js"></script>
+<script src="js/drawbike.js"></script>
+<script src="js/drawworld.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
