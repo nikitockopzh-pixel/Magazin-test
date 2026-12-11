@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Мототехніка — піксель-арт</title>
+<style>
+:root{--bg:#14161b;--card:#1d2027;--line:#2c313b;--text:#e8eaee;--mute:#9aa3b2;--acc:#ffb020}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+header{padding:28px 16px 8px;max-width:1100px;margin:0 auto}
+h1{margin:0 0 4px;font-size:clamp(22px,4vw,32px);letter-spacing:.5px}
+header p{margin:0;color:var(--mute)}
+main{max-width:1100px;margin:0 auto;padding:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.stage{background:
+ linear-gradient(#3a4a5e 0 62%,#2b323d 62% 100%);
+ position:relative;aspect-ratio:150/96;display:flex}
+.stage canvas{width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+.info{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px;flex:1}
+.info h2{margin:0;font-size:18px}
+.info p{margin:0;color:var(--mute);font-size:14px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.tags span{border:1px solid var(--line);border-radius:6px;padding:1px 8px;font-size:12px;color:var(--mute)}
+button{margin-top:auto;align-self:flex-start;min-height:44px;padding:0 16px;border:0;border-radius:8px;background:var(--acc);color:#14161b;font:inherit;font-weight:700;cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button:hover{filter:brightness(1.1)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Мототехніка · піксель-арт</h1>
+  <p>5 моделей у стилі реалістичного піксель-арту. Кнопка завантажує PNG.</p>
+</header>
+<main id="grid"></main>
+
+<script>
+(()=>{
+const W=150,H=96,GROUND=84;
+const OUT='#0c0e12';
+
+/* ---------- pixel buffer ---------- */
+function Sprite(){
+  const buf=new Array(W*H).fill(null);
+  const s={buf,
+    put(x,y,c){x=Math.round(x);y=Math.round(y);if(x<0||y<0||x>=W||y>=H)return;buf[y*W+x]=c;},
+    get(x,y){if(x<0||y<0||x>=W||y>=H)return null;return buf[y*W+x];},
+    rect(x,y,w,h,c){for(let j=0;j<h;j++)for(let i=0;i<w;i++)s.put(x+i,y+j,c);},
+    line(x0,y0,x1,y1,t,c){
+      const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0),1)*2;
+      for(let i=0;i<=n;i++){
+        const x=x0+(x1-x0)*i/n,y=y0+(y1-y0)*i/n;
+        const col=typeof c==='function'?c(i/n):c;
+        const a=-Math.floor((t-1)/2),b=Math.ceil((t-1)/2);
+        for(let dy=a;dy<=b;dy++)for(let dx=a;dx<=b;dx++)s.put(x+dx,y+dy,col);
+      }
+    },
+    disc(cx,cy,r,c){
+      for(let y=Math.floor(cy-r);y<=cy+r;y++)for(let x=Math.floor(cx-r);x<=cx+r;x++){
+        const d=Math.hypot(x-cx,y-cy);if(d<=r+.2)s.put(x,y,typeof c==='function'?c(x,y,d):c);}
+    },
+    ring(cx,cy,r1,r2,c){
+      for(let y=Math.floor(cy-r1);y<=cy+r1;y++)for(let x=Math.floor(cx-r1);x<=cx+r1;x++){
+        const d=Math.hypot(x-cx,y-cy);if(d<=r1+.2&&d>=r2)s.put(x,y,typeof c==='function'?c(x,y,d):c);}
+    },
+    arc(cx,cy,r,a0,a1,t,c){
+      const n=Math.ceil((a1-a0)*r*2);
+      for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n;
+        s.line(cx+Math.cos(a)*r,cy+Math.sin(a)*r,cx+Math.cos(a)*r,cy+Math.sin(a)*r,t,typeof c==='function'?c(i/n):c);}
+    },
+    /* filled polygon with 4-tone ramp [hi,light,mid,dark,edge] */
+    poly(pts,ramp,o={}){
+      let minx=1e9,maxx=-1e9,miny=1e9,maxy=-1e9;
+      pts.forEach(p=>{minx=Math.min(minx,p[0]);maxx=Math.max(maxx,p[0]);miny=Math.min(miny,p[1]);maxy=Math.max(maxy,p[1]);});
+      const inside=(px,py)=>{let c=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){
+        const [xi,yi]=pts[i],[xj,yj]=pts[j];
+        if((yi>py)!==(yj>py)&&px<(xj-xi)*(py-yi)/(yj-yi)+xi)c=!c;}return c;};
+      const cells=[];
+      for(let y=Math.floor(miny);y<=Math.ceil(maxy);y++)for(let x=Math.floor(minx);x<=Math.ceil(maxx);x++)
+        if(inside(x+.5,y+.5))cells.push([x,y]);
+      const set=new Set(cells.map(c=>c[0]+','+c[1]));
+      const w=maxx-minx||1,h=maxy-miny||1;
+      cells.forEach(([x,y])=>{
+        const t=((y-miny)/h)*0.75+((x-minx)/w)*0.25;
+        let c=t<.12?ramp[0]:t<.38?ramp[1]:t<.78?ramp[2]:ramp[3];
+        if(o.flat)c=ramp[o.flat];
+        if(o.edge!==false){
+          const edge=!set.has((x-1)+','+y)||!set.has((x+1)+','+y)||!set.has(x+','+(y-1))||!set.has(x+','+(y+1));
+          if(edge)c=(!set.has(x+','+(y-1))&&ramp[0])?ramp[1]:ramp[4]||ramp[3];
+          if(edge&&!set.has(x+','+(y+1)))c=ramp[4]||ramp[3];
+        }
+        s.put(x,y,c);
+      });
+    },
+    /* tiny text */
+    text(str,x,y,c){
+      let cx=x;
+      for(const ch of str){
+        const g=FONT[ch];if(!g){cx+=4;continue;}
+        g.forEach((row,j)=>{for(let i=0;i<3;i++)if(row[i]==='1')s.put(cx+i,y+j,c);});
+        cx+=4;
+      }
+    }
+  };
+  return s;
+}
+const FONT={
+ '0':['111','101','101','101','111'],'1':['010','110','010','010','111'],
+ '4':['101','101','111','001','001'],'E':['111','100','110','100','111'],
+ 'V':['101','101','101','101','010'],'2':['111','001','111','100','111'],
+ '5':['111','100','111','001','111'],'C':['111','100','100','100','111']
+};
+
+/* ---------- palettes (hi, light, mid, dark, edge) ---------- */
+const RED   =['#ff8a7a','#e8392e','#b81f1f','#7a1018','#3e0a10'];
+const TEAL  =['#b6f5e6','#5ed8c0','#2aa592','#16685e','#0b3a36'];
+const WHITE =['#ffffff','#eef2f6','#c5ccd6','#8b94a3','#4a5160'];
+const BLUE  =['#9cc4ff','#3d82f0','#1f55c4','#133286','#0a1a50'];
+const ORANGE=['#ffd08a','#ff8a1f','#d9560a','#8f3306','#4a1a04'];
+const STEEL =['#f2f5f8','#c3cad4','#8d97a5','#5a6372','#2c323c'];
+const GRAPH =['#6b7482','#444b57','#2c313b','#1b1f26','#0c0e12'];
+const BLACK =['#59606c','#323843','#20242c','#14171c','#0a0c0f'];
+const GOLD  =['#fff0a8','#f2c84b','#c8962a','#7d5714','#3d2a08'];
+const CYAN  =['#d6fbff','#6ee7ff','#1fb8e0','#0e7fa0','#064a60'];
+const SEAT  =['#4a4f5a','#2c3038','#1c1f25','#111317','#08090b'];
+const RUBBER=['#3a3f4a','#242830','#171a20','#0f1115','#08090b'];
+
+/* ---------- wheel ---------- */
+function wheel(s,cx,cy,R,o={}){
+  const tt=o.tire||4;
+  // tire
+  s.disc(cx,cy,R,(x,y,d)=>{
+    const dx=x-cx,dy=y-cy,l=-(dx+dy)/(d||1)/1.414;
+    if(d>R-1.6&&l>.55)return '#3c424d';
+    if(d>R-1.6&&l<-.5)return '#0e1014';
+    return '#1a1d23';
+  });
+  if(o.knob){
+    const n=Math.round(R*1.5);
+    for(let i=0;i<n;i++){const a=i*2*Math.PI/n;
+      const x=cx+Math.cos(a)*(R+.4),y=cy+Math.sin(a)*(R+.4);
+      s.put(x,y,i%2?'#2a2e36':'#14161b');
+      s.put(cx+Math.cos(a)*(R-1),cy+Math.sin(a)*(R-1),i%2?'#0d0f13':'#2f343d');
+    }
+  }
+  const rimOut=R-tt, rimIn=rimOut-(o.rimW||2);
+  s.ring(cx,cy,rimOut,rimIn,(x,y,d)=>{
+    const dx=x-cx,dy=y-cy,l=-(dx+dy)/(d||1)/1.414;
+    const r=o.rim||STEEL;
+    return l>.3?r[0]:l>-.4?r[1]:r[2];
+  });
+  // clear interior so spokes/brake read clearly
+  s.disc(cx,cy,rimIn-1,null);
+  if(o.cast){
+    const n=o.cast;
+    for(let i=0;i<n;i++){const a=i*2*Math.PI/n+(o.rot||.4);
+      s.line(cx+Math.cos(a)*3,cy+Math.sin(a)*3,cx+Math.cos(a)*(rimIn),cy+Math.sin(a)*(rimIn),3,(o.rim||STEEL)[1]);
+      s.line(cx+Math.cos(a)*3,cy+Math.sin(a)*3,cx+Math.cos(a)*(rimIn),cy+Math.sin(a)*(rimIn),1,(o.rim||STEEL)[0]);
+    }
+  } else {
+    const n=o.spokes||18;
+    for(let i=0;i<n;i++){const a=i*2*Math.PI/n+(o.rot||.2);
+      const sk=i%2?'#8d97a5':'#c3cad4';
+      s.line(cx+Math.cos(a)*3,cy+Math.sin(a)*3,cx+Math.cos(a)*(rimIn+.5),cy+Math.sin(a)*(rimIn+.5),1,sk);
+    }
+  }
+  if(o.disc){ // brake disc + caliper
+    s.ring(cx,cy,o.disc,o.disc-3,(x,y,d)=>{const dx=x-cx,dy=y-cy;return (-(dx+dy))>0?'#d6dbe3':'#7c8594';});
+    for(let i=0;i<8;i++){const a=i*Math.PI/4;s.put(cx+Math.cos(a)*(o.disc-1.5),cy+Math.sin(a)*(o.disc-1.5),'#2c323c');}
+    if(o.caliper){s.rect(cx+o.caliper[0],cy+o.caliper[1],5,4,o.caliper[2]||'#e0b030');s.rect(cx+o.caliper[0],cy+o.caliper[1],5,1,'#fff0a8');}
+  }
+  s.disc(cx,cy,3,(x,y,d)=>(x-cx)+(y-cy)<0?'#d6dbe3':'#6a7382');
+  s.disc(cx,cy,1,'#1b1f26');
+}
+
+function shadow(s,cx,w){
+  for(let y=GROUND;y<GROUND+4;y++){
+    const hw=w*Math.sqrt(1-((y-GROUND-.5)/4)**2)/2;
+    for(let x=Math.floor(cx-hw);x<=cx+hw;x++)if((x+y)%2===0||y===GROUND)s.shd.push([x,y]);
+  }
+}
+
+/* ---------- finalize: outline + paint ---------- */
+function outline(s){
+  const out=[];
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    if(s.buf[y*W+x])continue;
+    if(s.get(x-1,y)||s.get(x+1,y)||s.get(x,y-1)||s.get(x,y+1))out.push([x,y]);
+  }
+  out.forEach(([x,y])=>s.buf[y*W+x]=OUT);
+}
+function paint(s,canvas,scale=1){
+  canvas.width=W*scale;canvas.height=H*scale;
+  const g=canvas.getContext('2d');g.imageSmoothingEnabled=false;
+  g.clearRect(0,0,canvas.width,canvas.height);
+  g.fillStyle='rgba(0,0,0,.35)';
+  s.shd.forEach(([x,y])=>g.fillRect(x*scale,y*scale,scale,scale));
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=s.buf[y*W+x];if(c){g.fillStyle=c;g.fillRect(x*scale,y*scale,scale,scale);}}
+}
+
+/* =============== 1. MOTOCYCLE (naked, road) =============== */
+function motorcycle(){
+  const s=Sprite();s.shd=[];shadow(s,74,118);
+  const R=16,rx=32,fx=116,cy=GROUND-R;
+  // far-side stuff: swingarm, chain
+  s.line(54,63,rx,cy,4,'#454c58');s.line(54,62,rx,cy-1,2,'#7c8594');
+  wheel(s,rx,cy,R,{cast:5,disc:9,rim:BLACK,tire:5,rimW:3,rot:.5,caliper:[-9,-10,'#d8a52a']});
+  s.ring(rx,cy,7,6,'#8d97a5'); // sprocket
+  // exhaust: header -> mid pipe -> silencer
+  s.line(86,58,82,70,4,(t)=>t<.5?'#c3cad4':'#8d97a5');
+  s.line(82,71,56,73,4,'#8d97a5');s.line(82,70,56,72,2,'#e6ebf1');
+  s.poly([[22,56],[56,68],[56,73],[22,62]],STEEL);
+  s.rect(20,56,3,6,'#14171c');
+  s.line(24,58,54,69,1,'#f2f5f8');
+  // engine
+  s.poly([[56,52],[88,52],[90,66],[60,70],[54,62]],GRAPH);
+  s.poly([[60,56],[84,56],[86,64],[62,66]],STEEL,{});
+  s.text('250',65,58,'#2c323c');
+  for(let i=0;i<5;i++)s.line(70,42+i*2.4,84,44+i*2.4,1,'#2c323c');
+  s.poly([[68,38],[84,40],[86,56],[70,54]],STEEL);
+  for(let i=0;i<5;i++)s.line(70,41+i*3,85,42+i*3,1,'#4a5160');
+  // frame (trellis)
+  s.line(100,38,58,58,3,'#2c323c');s.line(100,38,66,60,2,'#14171c');
+  s.line(100,40,90,66,2,'#14171c');
+  // tail section & seat
+  s.poly([[20,38],[44,41],[48,46],[34,50],[20,44]],RED);
+  s.poly([[34,40],[64,38],[66,44],[40,48]],SEAT);
+  s.line(36,41,62,39,1,'#4a4f5a');
+  // fuel tank
+  s.poly([[64,38],[78,33],[94,34],[100,40],[96,47],[80,49],[66,47]],RED);
+  s.line(70,38,92,36,1,'#ffb4a8');
+  s.disc(76,36,2,'#3e0a10');
+  // rear shock
+  s.line(46,50,54,68,3,'#d8a52a');s.line(46,50,54,68,1,'#fff0a8');
+  // fork + front
+  wheel(s,fx,cy,R,{cast:5,disc:10,rim:BLACK,tire:5,rimW:3,rot:.1,caliper:[3,-12,'#d8a52a']});
+  s.line(103,38,fx-1,cy-1,4,(t)=>t<.55?'#d6dbe3':'#444b57');
+  s.line(103,38,fx-2,cy-1,1,'#fff');
+  s.line(103,38,102,30,3,'#2c323c');
+  // front fender
+  s.arc(fx,cy,R+2,Math.PI*1.12,Math.PI*1.62,3,RED[2]);
+  s.arc(fx,cy,R+3,Math.PI*1.12,Math.PI*1.62,1,RED[0]);
+  // handlebar, mirror, dash, headlight
+  s.line(103,30,92,28,2,'#14171c');s.rect(88,27,5,3,'#0a0c0f');
+  s.line(98,29,96,20,1,'#2c323c');s.poly([[92,17],[100,18],[99,22],[92,21]],GRAPH);
+  s.poly([[106,34],[113,35],[114,44],[107,45]],STEEL);
+  s.disc(111,40,4,(x,y,d)=>d<2.5?'#fffbe0':'#ffd23a');
+  s.rect(107,36,4,1,'#fff');
+  s.disc(100,33,2,'#6ee7ff');
+  // peg + brake lever
+  s.rect(60,72,6,2,'#14171c');
+  s.line(55,72,33,70,1,'#14171c'); // chain
+  outline(s);return s;
+}
+
+/* =============== 2. SCOOTER =============== */
+function scooter(){
+  const s=Sprite();s.shd=[];shadow(s,74,108);
+  const R=11,rx=34,fx=112,cy=GROUND-R;
+  wheel(s,rx,cy,R,{spokes:0,cast:6,rim:STEEL,tire:4,rimW:2,disc:6,rot:.3});
+  // exhaust muffler
+  s.poly([[46,64],[68,64],[70,70],[48,72]],STEEL);
+  s.rect(44,65,3,6,'#14171c');
+  s.poly([[40,60],[64,58],[66,64],[44,66]],GRAPH);
+  // rear body
+  s.poly([[18,42],[34,36],[58,36],[66,44],[66,56],[60,64],[38,64],[20,58],[16,48]],TEAL);
+  s.line(24,50,56,48,1,TEAL[0]);
+  s.poly([[22,52],[34,50],[34,60],[24,58]],TEAL,{flat:3});
+  // taillight
+  s.poly([[14,44],[19,43],[20,50],[15,50]],['#ff9a8a','#e8392e','#b81f1f','#7a1018','#3e0a10']);
+  // grab rail
+  s.line(20,40,36,34,2,'#c3cad4');
+  // seat
+  s.poly([[28,32],[64,32],[68,38],[62,40],[30,40],[24,36]],SEAT);
+  s.line(30,33,62,33,1,'#4a4f5a');
+  // floorboard
+  s.poly([[64,60],[92,60],[96,68],[64,68]],GRAPH);
+  s.poly([[66,56],[92,56],[96,62],[66,62]],TEAL);
+  s.rect(68,66,22,1,'#8d97a5'); // footboard strip
+  // leg shield + front
+  s.line(106,38,fx-1,cy-1,3,'#c3cad4');s.line(106,38,fx-2,cy-1,1,'#fff');
+  wheel(s,fx,cy,R,{cast:6,rim:STEEL,tire:4,rimW:2,disc:7,rot:.1});
+  s.poly([[90,28],[104,28],[106,36],[102,56],[96,68],[88,68],[90,50]],TEAL);
+  s.line(95,32,98,56,1,TEAL[0]);
+  // front fender
+  s.arc(fx,cy,R+2,Math.PI*1.1,Math.PI*1.72,3,TEAL[2]);
+  s.arc(fx,cy,R+3,Math.PI*1.1,Math.PI*1.72,1,TEAL[0]);
+  // handlebar cowl + headlight + mirrors
+  s.poly([[88,20],[106,18],[112,24],[108,30],[92,30]],TEAL);
+  s.poly([[104,19],[112,22],[112,28],[106,30]],STEEL);
+  s.disc(110,25,3,(x,y,d)=>d<1.8?'#fffbe0':'#ffd23a');
+  s.poly([[90,22],[100,21],[100,25],[91,26]],GRAPH);
+  s.line(96,18,92,8,1,'#2c323c');s.poly([[87,5],[95,6],[94,10],[88,10]],GRAPH);
+  // rear shock
+  s.line(54,38,40,62,3,'#2c323c');s.line(54,38,40,62,1,'#d8a52a');
+  // side stand
+  s.line(54,70,58,76,1,'#2c323c');
+  // grip / key plate
+  s.rect(86,22,5,3,'#14171c');
+  outline(s);return s;
+}
+
+/* =============== 3. ELECTRIC MOTORCYCLE =============== */
+function electric(){
+  const s=Sprite();s.shd=[];shadow(s,74,118);
+  const R=16,rx=32,fx=116,cy=GROUND-R;
+  // swingarm (alu)
+  s.line(60,64,rx,cy,5,'#8d97a5');s.line(60,63,rx,cy-1,2,'#e6ebf1');
+  wheel(s,rx,cy,R,{cast:5,disc:9,rim:CYAN,tire:5,rimW:3,rot:.5,caliper:[-9,-10,'#6ee7ff']});
+  // belt to motor
+  s.line(rx,cy-6,58,60,1,'#14171c');s.line(rx,cy+6,58,68,1,'#14171c');
+  // alu beam frame
+  s.line(102,38,62,60,5,'#8d97a5');s.line(102,37,62,59,2,'#e6ebf1');
+  // battery pack
+  s.poly([[58,44],[92,42],[96,52],[90,64],[66,68],[58,60]],GRAPH);
+  for(let i=0;i<6;i++)s.line(64+i*4.5,50,66+i*4.5,64,1,'#14171c');
+  s.line(60,46,90,44,1,CYAN[1]);s.line(60,60,66,66,1,CYAN[2]);s.line(92,44,95,52,1,CYAN[1]);
+  // lightning bolt
+  [[78,48],[75,55],[78,55],[75,63],[83,53],[79,53],[82,48]].forEach((p,i,a)=>{});
+  s.poly([[79,48],[72,57],[77,57],[74,65],[84,54],[79,54],[82,48]],CYAN,{});
+  // motor
+  s.disc(58,64,7,(x,y,d)=>d>5?CYAN[1]:((x-58)+(y-64)<0?'#8d97a5':'#444b57'));
+  s.disc(58,64,3,'#14171c');
+  // seat + tail
+  s.poly([[30,40],[64,38],[68,44],[38,50]],SEAT);
+  s.line(32,41,62,39,1,'#4a4f5a');
+  s.poly([[18,40],[34,40],[36,49],[20,46]],WHITE);
+  s.line(18,42,24,42,2,CYAN[1]);
+  // body shell / faux tank
+  s.poly([[66,38],[84,34],[98,36],[104,42],[98,46],[72,46]],WHITE);
+  s.line(70,38,96,38,1,'#fff');
+  s.line(74,44,98,44,1,CYAN[1]);
+  // shock (cyan spring)
+  s.line(44,50,56,66,3,'#2c323c');s.line(44,50,56,66,1,CYAN[1]);
+  // front
+  wheel(s,fx,cy,R,{cast:5,disc:10,rim:CYAN,tire:5,rimW:3,rot:.1,caliper:[3,-12,'#6ee7ff']});
+  s.line(104,38,fx-1,cy-1,4,(t)=>t<.55?'#f2c84b':'#8d97a5');
+  s.line(104,38,fx-2,cy-1,1,'#fff0a8');
+  s.line(104,38,103,30,3,'#2c323c');
+  s.arc(fx,cy,R+2,Math.PI*1.12,Math.PI*1.62,3,WHITE[2]);
+  s.arc(fx,cy,R+3,Math.PI*1.12,Math.PI*1.62,1,'#fff');
+  // bars, screen, headlight
+  s.line(104,30,94,28,2,'#14171c');s.rect(90,27,5,3,'#0a0c0f');
+  s.poly([[96,22],[104,22],[104,28],[96,28]],GRAPH);
+  s.rect(97,23,6,4,CYAN[1]);s.rect(98,24,3,1,'#fff');
+  s.poly([[106,34],[114,35],[115,43],[108,44]],WHITE);
+  s.rect(109,37,5,2,'#fff');s.rect(109,37,5,1,'#d6fbff');s.rect(108,40,6,1,CYAN[1]);
+  s.line(100,29,98,20,1,'#2c323c');s.poly([[93,16],[100,17],[99,21],[93,20]],GRAPH);
+  // peg, charge port
+  s.rect(60,72,6,2,'#14171c');
+  s.rect(99,43,2,2,'#4ade80');
+  outline(s);return s;
+}
+
+/* =============== 4. PIT BIKE 140cc =============== */
+function pitbike(){
+  const s=Sprite();s.shd=[];shadow(s,74,100);
+  const rR=13,fR=14,rx=36,fx=110,rcy=GROUND-rR,fcy=GROUND-fR;
+  // exhaust: header -> pipe back -> muffler up
+  s.line(84,58,90,64,3,'#c3cad4');
+  s.line(90,64,66,70,3,'#c3cad4');s.line(90,63,66,69,1,'#fff');
+  s.line(66,70,40,64,3,'#8d97a5');
+  s.poly([[24,52],[46,60],[44,66],[22,58]],STEEL);
+  s.rect(21,53,3,6,'#14171c');
+  // swingarm
+  s.line(56,66,rx,rcy,3,'#444b57');
+  wheel(s,rx,rcy,rR,{knob:true,spokes:16,rim:GOLD,tire:5,rimW:2,rot:.2});
+  // rear shock
+  s.line(50,48,58,66,3,'#2c323c');s.line(50,48,58,66,1,'#e8392e');
+  // engine (horizontal 140cc)
+  s.poly([[58,58],[86,58],[88,70],[60,72]],STEEL);
+  s.poly([[60,60],[84,60],[84,68],[62,69]],GRAPH);
+  s.text('140',64,62,'#e6ebf1');
+  s.poly([[70,44],[84,46],[88,58],[72,58]],STEEL);
+  for(let i=0;i<5;i++)s.line(72,47+i*2.4,86,49+i*2.4,1,'#4a5160');
+  s.disc(79,50,2,'#2c323c');
+  // kick lever
+  s.line(60,70,52,74,2,'#c3cad4');s.rect(50,74,3,2,'#14171c');
+  // frame
+  s.line(98,46,60,58,2,'#14171c');s.line(98,46,92,64,2,'#14171c');
+  // tail + seat
+  s.poly([[20,44],[42,48],[44,52],[22,52]],BLUE);
+  s.poly([[34,46],[68,46],[70,52],[40,54]],SEAT);
+  s.line(36,47,66,47,1,'#4a4f5a');
+  // tank
+  s.poly([[66,40],[80,40],[92,44],[94,50],[72,52],[66,48]],BLUE);
+  s.line(70,42,86,42,1,BLUE[0]);
+  // front fork
+  wheel(s,fx,fcy,fR,{knob:true,spokes:16,rim:GOLD,tire:5,rimW:2,rot:.1,disc:7,caliper:[3,-9,'#e8392e']});
+  s.line(98,44,fx-1,fcy-1,3,(t)=>t<.5?'#f2c84b':'#8d97a5');
+  s.line(98,44,fx-2,fcy-1,1,'#fff0a8');
+  s.arc(fx,fcy,fR+2,Math.PI*1.12,Math.PI*1.66,3,BLUE[2]);
+  s.arc(fx,fcy,fR+3,Math.PI*1.12,Math.PI*1.66,1,BLUE[0]);
+  // number plate
+  s.poly([[100,42],[112,44],[113,56],[102,56]],WHITE);
+  s.text('14',103,47,'#14171c');
+  // bars
+  s.line(98,42,94,36,2,'#2c323c');
+  s.line(94,36,86,34,3,'#14171c');s.rect(84,33,5,3,'#0a0c0f');
+  s.poly([[88,30],[98,31],[98,35],[90,35]],BLUE);
+  s.line(95,34,92,24,1,'#2c323c');
+  s.rect(60,72,5,2,'#14171c');
+  outline(s);return s;
+}
+
+/* =============== 5. ENDURO 140cc =============== */
+function enduro(){
+  const s=Sprite();s.shd=[];shadow(s,80,124);
+  const rR=17,fR=19,rx=30,fx=118,rcy=GROUND-rR,fcy=GROUND-fR;
+  // swingarm (long)
+  s.line(62,64,rx,rcy,4,'#8d97a5');s.line(62,63,rx,rcy-1,1,'#e6ebf1');
+  wheel(s,rx,rcy,rR,{knob:true,spokes:20,rim:STEEL,tire:6,rimW:2,rot:.3});
+  // exhaust: header up/back to high silencer
+  s.line(88,52,92,60,4,'#c3cad4');s.line(92,60,70,66,4,'#c3cad4');
+  s.line(70,66,40,56,4,'#8d97a5');
+  s.poly([[14,42],[46,52],[45,57],[14,48]],STEEL);
+  s.rect(12,42,3,6,'#14171c');
+  s.line(18,44,42,52,1,'#e6ebf1');
+  // engine
+  s.poly([[60,58],[92,58],[94,72],[64,74]],STEEL);
+  s.poly([[62,61],[90,61],[90,70],[66,71]],GRAPH);
+  s.text('140',68,64,'#e6ebf1');
+  s.poly([[72,42],[90,44],[92,58],[74,58]],STEEL);
+  for(let i=0;i<5;i++)s.line(74,46+i*2.6,91,48+i*2.6,1,'#4a5160');
+  // skid plate
+  s.poly([[60,72],[94,70],[92,76],[64,77]],GRAPH);
+  // frame
+  s.line(104,34,62,56,3,'#14171c');s.line(104,36,96,64,2,'#14171c');
+  // shock (gold)
+  s.line(52,42,62,64,4,'#2c323c');s.line(52,42,62,64,2,GOLD[1]);
+  // tail + seat
+  s.poly([[14,34],[38,38],[44,44],[40,46],[16,42]],ORANGE);
+  s.poly([[34,36],[72,32],[76,38],[42,44]],SEAT);
+  s.line(38,37,72,33,1,'#4a4f5a');
+  // tank + shrouds
+  s.poly([[70,31],[88,28],[102,34],[100,42],[78,44],[72,38]],ORANGE);
+  s.poly([[78,38],[102,38],[104,50],[92,54],[82,50]],ORANGE);
+  s.line(74,32,98,32,1,ORANGE[0]);
+  s.rect(80,40,16,1,ORANGE[3]);
+  // front end
+  wheel(s,fx,fcy,fR,{knob:true,spokes:22,rim:STEEL,tire:6,rimW:2,rot:.1,disc:8,caliper:[4,-10,'#e8392e']});
+  s.line(106,32,fx-1,fcy-1,4,(t)=>t<.5?'#f2c84b':'#8d97a5');
+  s.line(106,32,fx-2,fcy-1,1,'#fff0a8');
+  s.arc(fx,fcy,fR+2,Math.PI*1.18,Math.PI*1.6,3,ORANGE[2]);
+  s.arc(fx,fcy,fR+3,Math.PI*1.18,Math.PI*1.6,1,ORANGE[0]);
+  // number plate + bars + handguard
+  s.poly([[108,30],[121,33],[122,46],[110,46]],WHITE);
+  s.text('14',111,36,'#14171c');
+  s.line(104,30,100,24,2,'#2c323c');
+  s.line(100,24,90,22,3,'#14171c');s.rect(88,21,5,3,'#0a0c0f');
+  s.poly([[92,16],[104,17],[103,22],[94,22]],ORANGE);
+  s.line(98,23,96,14,1,'#2c323c');
+  s.rect(62,76,6,2,'#14171c');
+  outline(s);return s;
+}
+
+/* ---------- catalogue ---------- */
+const BIKES=[
+ {id:'motorcycle',fn:motorcycle,t:'Мотоцикл',s:'Дорожній нейкед',d:'Класичний дорожній мотоцикл: червоний бак, литі диски, подвійні гальма.',tags:['250 см³','литі диски','дорога']},
+ {id:'scooter',fn:scooter,t:'Скутер',s:'Міський, 50–150 см³',d:'Зручний міський скутер: низька підлога, подушка-сидіння, невеликі колеса.',tags:['автомат','місто','економний']},
+ {id:'electric',fn:electric,t:'Електромотоцикл',s:'Електро',d:'Сучасний електробайк: акумулятор у раму, ремінна передача, LED-фара.',tags:['електро','тихий','LED']},
+ {id:'pitbike',fn:pitbike,t:'Пітбайк 140 см³',s:'Малий кросовий',d:'Компактний пітбайк: ріп-колеса з шипами, кікстартер, двигун 140 кубів.',tags:['140 см³','кікстартер','міні']},
+ {id:'enduro',fn:enduro,t:'Ендуро 140 см³',s:'Позашляховий',d:'Ендуро на 140 кубів: високі колеса 21/18, довгий хід підвіски, високий глушник.',tags:['140 см³','21/18','бездоріжжя']}
+];
+const grid=document.getElementById('grid');
+BIKES.forEach(b=>{
+  const sp=b.fn();
+  const card=document.createElement('article');card.className='card';
+  const stage=document.createElement('div');stage.className='stage';
+  const cv=document.createElement('canvas');cv.setAttribute('role','img');cv.setAttribute('aria-label',b.t+' — піксель-арт');
+  paint(sp,cv,1);stage.appendChild(cv);
+  const info=document.createElement('div');info.className='info';
+  info.innerHTML=`<h2>${b.t}</h2><p>${b.s}</p><p>${b.d}</p><div class="tags">${b.tags.map(x=>`<span>${x}</span>`).join('')}</div>`;
+  const btn=document.createElement('button');btn.textContent='Завантажити PNG';
+  btn.onclick=()=>{const c=document.createElement('canvas');paint(sp,c,8);
+    c.toBlob(bl=>{const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=b.id+'.png';a.click();});};
+  info.appendChild(btn);card.append(stage,info);grid.appendChild(card);
+});
+})();
+</script>
+</body>
+</html>
