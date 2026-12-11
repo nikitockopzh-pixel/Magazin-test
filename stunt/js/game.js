@@ -18,7 +18,7 @@
     mode: 'menu', prev: 'menu', sim: null, bike: null, tune: null, spec: null,
     in: { throttle: 0, clutch: 0, brake: 0 }, keys: {}, gasHeld: false, gasSlider: false, clutchSrc: 'touch',
     earn: 0, crash: null, camX: 0, shake: 0, flame: 0, shiftCd: 0, demo: null, hintT: 0, lastTotal: 0, mult: 1,
-    fps: 0, fpsT: 0, fpsN: 0, crashShown: false,
+    fps: 0, fpsT: 0, fpsN: 0, crashShown: false, clutchTouch: false, adminOk: false,
   };
 
   // ---------------- мова
@@ -62,8 +62,9 @@
     const b = BIKE(save.current), tn = tuneOf(b.id);
     G.bike = b; G.tune = tn; G.spec = D.buildSpec(b, tn, save.admin);
     G.sim = P.create(G.spec);
-    G.camX = 2; G.earn = 0; G.crash = null; G.crashShown = false; G.lastTotal = 0; G.flame = 0;
-    G.in = { throttle: 0, clutch: 0, brake: 0 }; G.gasHeld = false; G.keys = {};
+    G.camX = 2; G.earn = 0; G.crash = null; G.crashShown = false; G.lastTotal = 0; G.flame = 0; G.tailBentMsg = false; G.tailBrokeMsg = false;
+    G.in = { throttle: 0, clutch: 0, brake: 0 }; G.gasHeld = false; G.keys = {}; G.clutchTouch = false;
+    $('h-tail').style.display = 'none'; S.scrape(0);
     WD.W.cars.length = 0; WD.W.parts.length = 0;
     show('play');
     if (ST().hints) { $('hint').textContent = tr('hint1'); $('hint').classList.add('on'); G.hintT = 7; }
@@ -132,6 +133,11 @@
     const kbCl = k.Space || k.ShiftLeft || k.ShiftRight || k.KeyC;
     if (kbCl) { G.clutchSrc = 'kb'; I.clutch = Math.min(1, I.clutch + dt * 9); }
     else if (G.clutchSrc === 'kb') { I.clutch = Math.max(0, I.clutch - dt * 30); if (I.clutch === 0) G.clutchSrc = 'touch'; }
+    // зчеплення само повертається, коли відпустив повзунок (як важіль на пружині)
+    else if (!G.clutchTouch && ST().clutchReturn && I.clutch > 0) {
+      const rate = ST().clutchRet === 'instant' ? 1e6 : ST().clutchRet === 'smooth' ? 2.5 : 9;
+      I.clutch = Math.max(0, I.clutch - dt * rate);
+    }
     // автомат
     G.shiftCd -= dt;
     if (ST().gearbox === 'auto' && !sp.cvt && G.shiftCd <= 0 && I.clutch < 0.3) {
@@ -144,12 +150,29 @@
     // гроші за козла
     const dW = s.totalWheelie - G.lastTotal; G.lastTotal = s.totalWheelie;
     const BP = Math.PI / 2 - Math.atan2(sp.h, sp.b);
-    G.mult = s.theta > BP - 0.17 && s.theta < BP + 0.05 ? 2.5 : s.theta > 0.26 ? 1.5 : 1;
+    G.mult = s.scrape > 0 ? 3 : s.theta > BP - 0.17 && s.theta < BP + 0.05 ? 2.5 : s.theta > 0.26 ? 1.5 : 1;
     G.earn += dW * 0.5 * G.mult;
     // дим від пробуксовки
     if (ST().particles && s.slip > 1.2 && s.v < 40) {
       if (Math.random() < Math.min(1, s.slip * dt * 6)) WD.addPart({ type: 'smoke', x: s.x - 0.1, y: 0.1, vx: -s.slip * 0.4 + s.v * 0.5, vy: 0.4 + Math.random() * 0.5, life: 1.4, max: 1.4, size: 0.12 });
     }
+    // скрейп: іскри з-під заднього крила, звук, повідомлення
+    if (s.scrape > 0) {
+      const tip = DB.tailTip(G.bike, s);
+      if (tip && ST().particles && s.v > 0.3) {
+        const wp = local2world(tip[0], tip[1], s.theta, s.x, G.bike.R, 0);
+        const nf = Math.min(10, s.v * dt * 34 * (0.5 + s.scrape));
+        let cnt = Math.floor(nf) + (Math.random() < nf % 1 ? 1 : 0);
+        while (cnt-- > 0) {
+          const life = 0.25 + Math.random() * 0.45;
+          WD.addPart({ type: 'spark', x: wp[0] + (Math.random() - 0.5) * 0.05, y: Math.max(0.02, wp[1]), vx: s.v * (0.1 + Math.random() * 0.55) + (Math.random() - 0.5) * 2, vy: 0.5 + Math.random() * 2.8 * (0.5 + s.scrape), life, max: life, glow: Math.random() < 0.35 });
+        }
+      }
+      if (ST().shake) G.shake = Math.max(G.shake, 1.2 + s.scrape * 2.2);
+    }
+    S.scrape(s.scrape, s.v);
+    if (s.tailEvt === 'bend' && !G.tailBentMsg) { G.tailBentMsg = true; toast(tr('tailBent')); }
+    if (s.tailEvt === 'broken' && !G.tailBrokeMsg) { G.tailBrokeMsg = true; toast(tr('tailBroken')); S.snap(); if (ST().shake) G.shake = Math.max(G.shake, 9); }
     if (s.landed > 0) { if (ST().shake) G.shake = Math.max(G.shake, s.landed * 10); S.thump(s.landed); s.landed = 0; }
     if (s.limiter && I.throttle > 0.8) G.flame = Math.max(G.flame, 0.05);
     if (s.crashed && !G.crash) beginCrash();
@@ -165,7 +188,7 @@
     const hip = local2world(b.a.hip[0], b.a.hip[1], s.theta, s.x, b.R, 0);
     G.crash = { t: 0, theta: s.theta, omega: Math.max(1, s.omega), v: s.v, x: s.x, down: false, lift: 0,
       pose: DB.riderPose(b.a, s.theta), r: { x: hip[0], y: hip[1], vx: s.v * 0.7, vy: 1.4, rot: s.theta, vr: 2.6 } };
-    S.crash(); if (ST().shake) G.shake = 14;
+    S.crash(); S.scrape(0); if (ST().shake) G.shake = 14;
     G.in.throttle = 0;
   }
   function crashStep(dt) {
@@ -248,6 +271,9 @@
     // неон на асфальт
     const neon = D.PARTS.neon.items.find(i => i.id === tune.eq.neon);
     if (neon && neon.c && q !== 'low') WD.groundGlow(ctx, rx + b.wb * k * Math.cos(theta) / 2, gY, ppm * 1.5, neon.c, 0.55);
+    // LED під днищем теж підсвічує асфальт
+    const led = DB.ledItem(tune);
+    if (led && q !== 'low' && !(crash && crash.down) && DB.ledZones(tune).includes('under')) WD.groundGlow(ctx, rx + b.wb * k * Math.cos(theta) / 2, gY, ppm * 1.2 * Math.max(0.3, Math.cos(theta)), DB.ledColor(led, performance.now() / 1000, 0), 0.45);
     // фара
     if (q !== 'low' && !(crash && crash.down)) {
       const L = D.PARTS.light.items.find(i => i.id === tune.eq.light) || { c: '#fff6d8' };
@@ -259,7 +285,7 @@
     // мотоцикл
     ctx.save();
     ctx.translate(rx, ry); ctx.rotate(-theta); ctx.scale(k, k); ctx.translate(0, -b.R);
-    DB.drawBike(ctx, b, tune, s, { res: k > 0.55 ? 1 : 0.6, rider: !crash });
+    DB.drawBike(ctx, b, tune, s, { res: k > 0.55 ? 1 : 0.6, rider: !crash, glow: q !== 'low' });
     // вогонь з прямотоку
     const loud = tune.eq.exhaust && tune.eq.exhaust !== 'stock' && !b.electric;
     if (G.flame > 0 && loud && A.can) {
@@ -288,13 +314,18 @@
 
   function drawAngleGauge(s, w, h) {
     const sp = s.spec, R = Math.min(h * 0.075, w * 0.06), cx = w / 2, cy = h * 0.19 + R;
-    const BP = Math.PI / 2 - Math.atan2(sp.h, sp.b), CR = sp.crashAngle;
+    const BP = Math.PI / 2 - Math.atan2(sp.h, sp.b);
+    const TA = sp.tailAngle || sp.crashAngle, tc = TA + s.tailBend + s.tailWear * 0.05;
+    const CR = sp.fenderY > 0 ? TA + (sp.fenderMaxBend || 0) + 0.12 : sp.crashAngle;
     ctx.save(); ctx.lineCap = 'butt';
     ctx.lineWidth = R * 0.2;
     ctx.strokeStyle = 'rgba(20,24,51,0.8)'; ctx.beginPath(); ctx.arc(cx, cy, R, Math.PI, 0); ctx.stroke();
     ctx.strokeStyle = 'rgba(182,255,59,0.85)';
     ctx.beginPath(); ctx.arc(cx, cy, R, Math.PI + (BP - 0.17) / CR * Math.PI, Math.PI + (BP + 0.05) / CR * Math.PI); ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,59,74,0.9)'; ctx.beginPath(); ctx.arc(cx, cy, R, Math.PI + (CR - 0.12) / CR * Math.PI, Math.PI * 2); ctx.stroke();
+    // помаранчева зона — крило на асфальті (скрейп), червона — падіння
+    if (!s.tailBroken && sp.fenderY > 0) { ctx.strokeStyle = 'rgba(255,160,30,0.9)'; ctx.beginPath(); ctx.arc(cx, cy, R, Math.PI + Math.min(tc, CR) / CR * Math.PI, Math.PI + (CR - 0.08) / CR * Math.PI); ctx.stroke(); }
+    const redFrom = s.tailBroken ? Math.min(CR, (s.brokenAt || tc) - 0.04) : CR - 0.08;
+    ctx.strokeStyle = 'rgba(255,59,74,0.9)'; ctx.beginPath(); ctx.arc(cx, cy, R, Math.PI + redFrom / CR * Math.PI, Math.PI * 2); ctx.stroke();
     const th = clamp(s.theta, 0, CR), na = Math.PI + th / CR * Math.PI;
     ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(2, R * 0.06);
     ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(na) * R * 1.12, cy + Math.sin(na) * R * 1.12); ctx.stroke();
@@ -314,7 +345,14 @@
     $('h-gear').textContent = s.spec.cvt ? 'A' : s.gear;
     $('rpmbar').firstElementChild.style.width = clamp(P.rpmOf(s) / s.spec.rpmRed * 100, 0, 100) + '%';
     $('wd').textContent = s.wheelieDist.toFixed(1) + ' м';
-    $('wl').textContent = s.wheelieDist > 0.3 ? tr('wheelie') + (G.mult > 1 ? '  ×' + G.mult : '') : '';
+    $('wl').textContent = s.scrape > 0 ? tr('scrape') + '!  ×' + G.mult : s.wheelieDist > 0.3 ? tr('wheelie') + (G.mult > 1 ? '  ×' + G.mult : '') : '';
+    const sp = s.spec, dmg = s.tailBroken ? 1 : Math.min(1, Math.max(s.tailBend / (sp.fenderMaxBend || 1), 0) + s.tailWear);
+    const ht = $('h-tail');
+    if (dmg > 0.001 || s.scrape > 0) {
+      ht.style.display = '';
+      ht.textContent = tr('tail') + ': ' + (s.tailBroken ? '✕' : Math.round((1 - dmg) * 100) + '%');
+      ht.className = 'pill' + (dmg > 0.7 ? ' bad' : dmg > 0.35 ? ' warn' : '');
+    }
     $('h-money').textContent = fmtMoney(save.money) + (G.earn >= 1 ? '  +' + Math.floor(G.earn) : '');
     $('h-best').textContent = tr('best') + ': ' + Math.max(save.best, s.bestWheelie).toFixed(1) + ' м';
     if (ST().fps) { $('fps').style.display = 'block'; $('fps').textContent = G.fps + ' FPS'; } else $('fps').style.display = 'none';
@@ -363,7 +401,7 @@
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('lostpointercapture', end);
   }
   const hideHint = () => { if (G.hintT > 0.5) G.hintT = 0.5; };
-  bindSlider($('c-clutch'), v => { G.clutchSrc = 'touch'; G.in.clutch = v; hideHint(); });
+  bindSlider($('c-clutch'), v => { G.clutchSrc = 'touch'; G.clutchTouch = true; G.in.clutch = v; hideHint(); }, () => { G.clutchTouch = false; });
   bindSlider($('c-gas'), v => { G.gasSlider = true; G.lastGasKb = false; G.in.throttle = 1 - v; hideHint(); }, () => { G.gasSlider = false; });
   function bindHold(el, on, off) {
     el.addEventListener('pointerdown', e => { if (G.mode !== 'play') return; try { el.setPointerCapture(e.pointerId); } catch (er) { } on(); e.preventDefault(); });
@@ -425,11 +463,11 @@
     // секрет: набрати "admin" в меню чи налаштуваннях
     if (e.key && e.key.length === 1) {
       typed = (typed + e.key.toLowerCase()).slice(-5);
-      if (typed === 'admin' && (G.mode === 'menu' || G.mode === 'settings' || G.mode === 'garage')) { save.admin.unlocked = true; persist(); openAdmin(); }
+      if (typed === 'admin' && (G.mode === 'menu' || G.mode === 'settings' || G.mode === 'garage')) askAdmin();
     }
   });
   addEventListener('keyup', e => { G.keys[e.code] = false; });
-  addEventListener('blur', () => { G.keys = {}; G.gasHeld = false; G.brakeHeld = false; });
+  addEventListener('blur', () => { G.keys = {}; G.gasHeld = false; G.brakeHeld = false; G.clutchTouch = false; });
 
   // ---------------- кнопки меню/модалок
   const on = (id, f) => $(id).addEventListener('click', () => { S.init(); S.setVolumes(ST()); S.click(); f(); });
@@ -521,14 +559,26 @@
         }
         html += '</div>';
         if (cat === 'stickers' && tune.eq.stickers === 'text') html += `<input class="txtin" id="in-text" maxlength="14" value="${esc(tune.text || '')}" placeholder="${esc(tr('customText'))}">`;
+        if (cat === 'led' && tune.eq.led && tune.eq.led !== 'none') {
+          const zs = DB.ledZones(tune), lm = tune.ledMode || 'static';
+          html += `<h3 style="margin-top:10px">${esc(tr('ledZones'))}</h3><div class="opts">` + D.LED_ZONES.map(z => `<button class="opt zopt${zs.includes(z) ? ' on' : ''}" data-z="${z}" aria-pressed="${zs.includes(z)}">${esc(tr('z' + z[0].toUpperCase() + z.slice(1)))}</button>`).join('') + '</div>';
+          html += `<h3 style="margin-top:10px">${esc(tr('ledMode'))}</h3><div class="opts">` + [['static', 'ledStatic'], ['pulse', 'ledPulse'], ['flow', 'ledFlow'], ['strobe', 'ledStrobe']].map(([m, k2]) => `<button class="opt zopt${lm === m ? ' on' : ''}" data-lm="${m}">${esc(tr(k2))}</button>`).join('') + '</div>';
+        }
         if (cat === 'plate' && tune.eq.plate === 'num') html += `<input class="txtin" id="in-num" maxlength="3" inputmode="numeric" value="${esc(tune.num || '')}" placeholder="${esc(tr('number'))}">`;
         return html + '</div>';
       }).join('');
       list.querySelectorAll('[data-c]').forEach(el => el.onclick = () => clickPart(el.dataset.c, el.dataset.i));
+      list.querySelectorAll('[data-z]').forEach(el => el.onclick = () => {
+        S.click(); const z = el.dataset.z, zs = DB.ledZones(tune).slice(), i = zs.indexOf(z);
+        if (i >= 0) zs.splice(i, 1); else zs.push(z);
+        tune.ledZones = zs; persist(); keepScroll(buildGarage);
+      });
+      list.querySelectorAll('[data-lm]').forEach(el => el.onclick = () => { S.click(); tune.ledMode = el.dataset.lm; persist(); keepScroll(buildGarage); });
       const ti = $('in-text'); if (ti) ti.oninput = () => { tune.text = ti.value; persist(); };
       const ni = $('in-num'); if (ni) ni.oninput = () => { tune.num = ni.value.replace(/[^0-9]/g, ''); persist(); };
     }
   }
+  function keepScroll(f) { const l = $('glist'), y = l.scrollTop; f(); l.scrollTop = y; }
   function effText(it) {
     const e = it.eff; if (!e) return '';
     const p = [];
@@ -592,6 +642,8 @@
     x.save(); x.translate(w / 2, gy); x.scale(1, 0.18); x.translate(-w / 2, -gy); x.fillStyle = sg; x.fillRect(0, gy - w * 0.45, w, w * 0.9); x.restore();
     const neon = D.PARTS.neon.items.find(i => i.id === t.eq.neon);
     if (neon && neon.c) { const ng = x.createRadialGradient(w / 2, gy, 0, w / 2, gy, b.wb * k * 0.8); const [r0, g0, b0] = DB.hexRgb(neon.c); ng.addColorStop(0, `rgba(${r0},${g0},${b0},0.6)`); ng.addColorStop(1, `rgba(${r0},${g0},${b0},0)`); x.save(); x.translate(w / 2, gy); x.scale(1, 0.15); x.translate(-w / 2, -gy); x.fillStyle = ng; x.fillRect(0, gy - w, w, w * 2); x.restore(); }
+    const led = DB.ledItem(t);
+    if (led && DB.ledZones(t).includes('under')) { const [r0, g0, b0] = DB.hexRgb(DB.ledColor(led, performance.now() / 1000, 0)); const lg = x.createRadialGradient(w / 2, gy, 0, w / 2, gy, b.wb * k * 0.7); lg.addColorStop(0, `rgba(${r0},${g0},${b0},0.5)`); lg.addColorStop(1, `rgba(${r0},${g0},${b0},0)`); x.save(); x.translate(w / 2, gy); x.scale(1, 0.15); x.translate(-w / 2, -gy); x.fillStyle = lg; x.fillRect(0, gy - w, w, w * 2); x.restore(); }
     GT.rot = (GT.rot || 0) + dt * 1.2;
     x.save(); x.translate(gx, gy); x.scale(k, k); x.translate(0, -b.R);
     DB.drawBike(x, b, t, { theta: 0, wheelAngle: GT.rot * 0.3, frontAngle: GT.rot * 0.3 }, { res: k > 0.75 ? 1.5 : 1 });
@@ -648,6 +700,8 @@
       btn(tr('editLayout'), () => { show('layout'); });
       seg('throttleMode', 'thrMode', [['slider', 'thrSlider'], ['button', 'thrButton']], layoutControls);
       tog('thrReturn', 'thrReturn');
+      tog('clutchReturn', 'clutchReturn');
+      if (ST().clutchReturn) seg('clutchRet', 'clutchRet', [['instant', 'retInstant'], ['fast', 'retFast'], ['smooth', 'retSmooth']]);
       seg('gearbox', 'gearbox', [['manual', 'manual'], ['auto', 'auto']], layoutControls);
       rng('btnSize', 'btnSize', 0.6, 1.6, 0.05, v => v.toFixed(2) + '×', layoutControls);
       rng('btnAlpha', 'btnAlpha', 0.3, 1, 0.05, pct, layoutControls);
@@ -664,18 +718,24 @@
       seg('units', 'units', [['kmh', 'km/h'], ['mph', 'mph']]);
       tog('showAngle', 'showAngle'); tog('hints', 'hints');
       btn(tr('resetProgress'), () => confirmBox(tr('confirmReset'), () => {
-        const keep = save.settings; save = D.newSave(); save.settings = keep; persist(); G.demo = null; ensureDemo(); updMoney(); toast('OK');
+        const keep = save.settings; save = D.newSave(); save.settings = keep; save.seenVer = VERSION; persist(); G.demo = null; ensureDemo(); updMoney(); toast('OK');
       }), 'alt');
     } else if (STab === 'about') {
       note(tr('aboutText'));
-      if (save.admin.unlocked) btn(tr('admin'), openAdmin);
+      btn(tr('whatsNew'), () => showUpdate(true), 'alt');
+      if (save.admin.unlocked) btn(tr('admin'), askAdmin);
       // адмінка схована далеко внизу: 7 разів тапнути по версії
       const sp = document.createElement('div'); sp.style.height = '60vh'; B.appendChild(sp);
-      const v = document.createElement('div'); v.className = 'ver'; v.textContent = tr('version') + ' 1.0.0';
+      const v = document.createElement('div'); v.className = 'ver'; v.textContent = tr('version') + ' ' + VERSION;
       let taps = 0, tt = 0;
-      v.onclick = () => { taps++; clearTimeout(tt); tt = setTimeout(() => taps = 0, 1500); if (taps >= 7) { taps = 0; save.admin.unlocked = true; persist(); toast(tr('adminOpen')); openAdmin(); } };
+      v.onclick = () => { taps++; clearTimeout(tt); tt = setTimeout(() => taps = 0, 1500); if (taps >= 7) { taps = 0; askAdmin(); } };
       B.appendChild(v);
     }
+    // адмін-панель — у самому низу налаштувань (з паролем)
+    const ar = document.createElement('div'); ar.className = 'row adminrow';
+    const ab = document.createElement('button'); ab.className = 'act alt'; ab.style.flex = '1'; ab.textContent = tr('adminBtn');
+    ab.onclick = () => { S.click(); askAdmin(); };
+    ar.appendChild(ab); B.appendChild(ar);
   }
 
   // ---------------- АДМІН-ПАНЕЛЬ
@@ -690,6 +750,8 @@
       <div class="row"><label>${esc(tr('adminPower'))}</label><input type="range" id="a-pow" min="0.5" max="10" step="0.1" value="${A.power}"><span class="rv" id="a-powv">${f(A.power)}</span></div>
       <div class="row"><label>${esc(tr('adminGrip'))}</label><input type="range" id="a-grip" min="0.5" max="3" step="0.05" value="${A.grip}"><span class="rv" id="a-gripv">${f(A.grip)}</span></div>
       <div class="row"><label>${esc(tr('adminClutch'))}</label><input type="range" id="a-cl" min="0.5" max="4" step="0.1" value="${A.clutch}"><span class="rv" id="a-clv">${f(A.clutch)}</span></div>
+      <div class="row"><label>${esc(tr('adminFender'))}</label><input type="range" id="a-fen" min="0.5" max="5" step="0.1" value="${A.fender}"><span class="rv" id="a-fenv">${f(A.fender)}</span></div>
+      <div class="row"><label>${esc(tr('adminFenderGod'))}</label><button class="tog${A.fenderGod ? ' on' : ''}" id="a-fgod" aria-label="fender"></button></div>
       <div class="row"><label>${esc(tr('adminGod'))}</label><button class="tog${A.god ? ' on' : ''}" id="a-god" aria-label="god"></button></div>
       <button class="act alt" id="a-unlock">${esc(tr('adminUnlock'))}</button>
       <button class="act alt" id="a-reset">${esc(tr('adminReset'))}</button>
@@ -699,7 +761,8 @@
     c.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { save.money += +b.dataset.add; S.cash(); upd(); });
     $('a-setb').onclick = () => { const v = parseInt($('a-set').value.replace(/\D/g, ''), 10); if (!isNaN(v)) { save.money = v; upd(); } };
     const sl = (id, key) => { const i = $(id); i.oninput = () => { A[key] = +i.value; $(id + 'v').textContent = f(i.value); upd(); }; };
-    sl('a-pow', 'power'); sl('a-grip', 'grip'); sl('a-cl', 'clutch');
+    sl('a-pow', 'power'); sl('a-grip', 'grip'); sl('a-cl', 'clutch'); sl('a-fen', 'fender');
+    $('a-fgod').onclick = () => { A.fenderGod = !A.fenderGod; $('a-fgod').classList.toggle('on', A.fenderGod); upd(); };
     $('a-god').onclick = () => { A.god = !A.god; $('a-god').classList.toggle('on', A.god); upd(); };
     $('a-unlock').onclick = () => {
       for (const b of D.BIKES) {
@@ -711,6 +774,37 @@
     };
     $('a-reset').onclick = () => { Object.assign(A, D.ADMIN_DEFAULT, { unlocked: true }); upd(); openAdmin(); };
     $('a-close').onclick = () => { $('admin').classList.remove('on'); if (G.mode === 'settings') buildSettings(); };
+  }
+
+  // ---------------- пароль адмінки
+  const ADMIN_PASS = '8585';
+  function askAdmin() {
+    if (G.adminOk) { openAdmin(); return; }
+    const m = $('pwd'), inp = $('pwd-in');
+    inp.value = ''; m.classList.add('on');
+    setTimeout(() => { try { inp.focus(); } catch (e) { } }, 50);
+    const close = () => { m.classList.remove('on'); inp.blur(); };
+    const ok = () => {
+      if (inp.value.trim() === ADMIN_PASS) {
+        G.adminOk = true; save.admin.unlocked = true; persist(); close(); toast(tr('adminOpen')); openAdmin();
+      } else {
+        toast(tr('wrongPass')); inp.value = '';
+        const c = m.querySelector('.card'); c.classList.remove('bad'); void c.offsetWidth; c.classList.add('bad');
+      }
+    };
+    $('pwd-ok').onclick = () => { S.click(); ok(); };
+    $('pwd-no').onclick = () => { S.click(); close(); };
+    inp.onkeydown = e => { if (e.key === 'Enter') ok(); if (e.key === 'Escape') close(); e.stopPropagation(); };
+  }
+
+  // ---------------- оновлення (що нового)
+  const VERSION = '1.1.0';
+  function showUpdate(force) {
+    if (!force && save.seenVer === VERSION) return;
+    const L = D.L[ST().lang] || D.L.ua;
+    $('upd-list').innerHTML = (L.updList || D.L.ua.updList).map(t => `<li>${esc(t)}</li>`).join('');
+    $('upd').classList.add('on');
+    $('upd-ok').onclick = () => { S.click(); $('upd').classList.remove('on'); save.seenVer = VERSION; persist(); };
   }
 
   // ---------------- цикл
@@ -738,6 +832,7 @@
       const ex = src.t.eq.exhaust, loud = src.b.electric ? 0 : ex === 'titan' ? 1 : ex === 'straight' ? 0.85 : ex === 'carbon' ? 0.45 : 0;
       S.engine({ running: true, rpm: P.rpmOf(src.s), throttle: src.i.throttle, slip: src.s.slip, electric: src.b.electric, cyl: src.b.sound.cyl, twoStroke: src.b.sound.twoStroke, twin: src.b.sound.twin, rough: src.b.sound.rough, loud, onPop: () => { G.flame = 0.09; } }, dt);
     } else S.engine({ running: false }, dt);
+    if (!(G.mode === 'play' && G.sim && !G.crash)) S.scrape(0);
     render(dt);
     if (G.mode === 'garage') renderGarage(dt);
   }
@@ -752,6 +847,7 @@
   DB.prepImage(() => { DB.cache.clear(); });
   ensureDemo();
   show('menu');
+  showUpdate(false);
   requestAnimationFrame(frame);
   window.__G = G; window.__save = () => save;
 })();

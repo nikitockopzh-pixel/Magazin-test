@@ -28,6 +28,8 @@
       wheelieDist: 0, wheelieTime: 0, bestWheelie: 0, totalWheelie: 0,
       maxTheta: 0, landed: 0, clutchEng: 1, Te: 0, Tcl: 0,
       limiter: false, backfire: 0,
+      // заднє крило: накопичений згин (рад тангажу), стирання 0..1, зламане, контакт з асфальтом
+      tailBend: 0, tailWear: 0, tailBroken: false, scrape: 0, scrapeDist: 0, tailEvt: '',
     };
     return s;
   }
@@ -163,6 +165,29 @@
     // реакція: розкручування заднього колеса підкидає перед
     alpha += Iw * (s.ww - wwPrev) / dt / I;
     alpha -= s.omega * sp.pitchDamp;
+    // --- заднє крило: на 12 годин спершу пружинить і гнеться, шкрябає й стирається, і лише потім падіння
+    s.scrape = 0;
+    const fY = sp.fenderY || 0;
+    const tc = (sp.tailAngle || sp.crashAngle) + s.tailBend + s.tailWear * 0.05;
+    if (fY > 0 && !s.tailBroken && s.theta > tc) {
+      const pen = s.theta - tc;
+      const rigid = sp.god || sp.fenderGod;
+      const Y = fY * (1 - 0.4 * s.tailWear);
+      let el = sp.fenderK * pen;
+      if (el > Y && !rigid) {
+        // пластична деформація: крило гнеться, точка контакту зсувається
+        s.tailBend += pen - Y / sp.fenderK;
+        el = Y;
+        if (!s.tailEvt) s.tailEvt = 'bend';
+      }
+      alpha -= el + (s.omega > 0 ? sp.fenderC * s.omega : 0);
+      s.scrape = Math.min(1, 0.35 + el / Math.max(1, fY));
+      if (s.v > 0.2) {
+        s.scrapeDist += s.v * dt;
+        s.tailWear = Math.min(rigid ? 0.9 : 1, s.tailWear + s.v * dt / sp.fenderLife);
+      }
+      if (!rigid && (s.tailBend >= sp.fenderMaxBend || s.tailWear >= 1)) { s.tailBroken = true; s.tailEvt = 'broken'; s.brokenAt = tc; }
+    }
     if (s.theta <= 0 && alpha <= 0 && s.omega <= 0) {
       if (s.omega < -1.2) s.landed = Math.min(1, -s.omega / 4);
       s.theta = 0; s.omega = 0;
@@ -182,8 +207,9 @@
       if (s.wheelieDist > s.bestWheelie) s.bestWheelie = s.wheelieDist;
     } else if (s.theta <= 0.001) { s.wheelieDist = 0; s.wheelieTime = 0; }
 
-    if (!sp.god && s.theta > sp.crashAngle) { s.crashed = true; s.crashReason = 'loop'; }
-    if (sp.god && s.theta > sp.crashAngle) { s.theta = sp.crashAngle; s.omega = Math.min(0, s.omega); }
+    const lim = sp.fenderY > 0 ? (s.tailBroken ? (s.brokenAt || sp.crashAngle) + 0.06 : (sp.tailAngle || sp.crashAngle) + (sp.fenderMaxBend || 0) + 0.12) : sp.crashAngle;
+    if (!sp.god && s.theta > lim) { s.crashed = true; s.crashReason = 'loop'; }
+    if (sp.god && s.theta > lim) { s.theta = lim; s.omega = Math.min(0, s.omega); }
   }
 
   function rpmOf(s) { return s.we * RPM; }

@@ -133,6 +133,13 @@ input[type=range]{width:min(260px,100%);accent-color:var(--pink);height:32px}
 #rec{color:var(--lime);font-family:"Russo One",Impact,sans-serif;display:none}
 #admin .card{border:2px solid var(--lime);width:min(520px,100%)}
 #admin h2{color:var(--lime)}
+#pwd .card,#upd .card{border:2px solid var(--cyan)}#pwd h2,#upd h2{color:var(--cyan)}
+#pwd-in{font-size:22px;letter-spacing:.3em;text-align:center}
+#pwd .card.bad{animation:shk .35s}@keyframes shk{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+#upd-list{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;color:var(--ink);font-size:15px}
+#h-tail.warn{color:#ffb020}#h-tail.bad{color:var(--red)}
+.zopt.on{border-color:var(--lime);color:var(--lime)}
+.adminrow{margin-top:24px;opacity:.75}
 #admin .row{padding:8px 10px}#admin .row label{min-width:110px}#admin input[type=range]{width:150px}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 #toast{position:fixed;left:50%;top:18%;transform:translateX(-50%);background:rgba(8,9,20,.92);border:2px solid var(--pink);padding:10px 18px;border-radius:12px;font-weight:700;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none;text-align:center}
@@ -197,7 +204,7 @@ input[type=range]{width:min(260px,100%);accent-color:var(--pink);height:32px}
 </section>
 
 <div id="hud">
-  <div class="tl"><span class="pill money" id="h-money">$0</span><span class="pill" id="h-best"></span></div>
+  <div class="tl"><span class="pill money" id="h-money">$0</span><span class="pill" id="h-best"></span><span class="pill" id="h-tail" style="display:none"></span></div>
   <div class="tc"><div id="wd">0.0 м</div><div id="wl"></div></div>
   <div class="bc">
     <div class="gauge"><b id="h-gear">1</b><small data-t="gear">ПЕР</small></div>
@@ -245,6 +252,18 @@ input[type=range]{width:min(260px,100%);accent-color:var(--pink);height:32px}
 </div></div>
 
 <div id="admin" class="modal"><div class="card" id="admincard"></div></div>
+<div id="pwd" class="modal"><div class="card">
+  <h2 data-t="admin">АДМІН-ПАНЕЛЬ</h2>
+  <div class="note" data-t="adminPass">Введи пароль адміна</div>
+  <input class="txtin" id="pwd-in" type="password" inputmode="numeric" autocomplete="off" maxlength="12">
+  <button class="act" id="pwd-ok">OK</button>
+  <button class="act alt" id="pwd-no" data-t="cancel">Скасувати</button>
+</div></div>
+<div id="upd" class="modal"><div class="card">
+  <h2 id="upd-h" data-t="updTitle">ОНОВЛЕННЯ 1.1</h2>
+  <ul id="upd-list"></ul>
+  <button class="act" id="upd-ok" data-t="updOk">Круто, погнали!</button>
+</div></div>
 <div id="confirm" class="modal"><div class="card"><div id="cf-txt"></div><button class="act" id="cf-yes" data-t="yes">Так</button><button class="act alt" id="cf-no" data-t="no">Ні</button></div></div>
 <div id="toast"></div>
 <div id="hint"></div>

@@ -283,7 +283,7 @@
     if (ex === 'stock') {
       if (bike.sprite) return;
       if (A.header) tube(ctx, A.header, big * 0.42, '#b8bcc6');
-      const col = bike.type === 'scooter' ? '#7d828c' : bike.type === 'naked' ? '#2b2c31' : bike.type === 'sport' ? '#c7cbd3' : '#e9eaee';
+      const col = bike.type === 'scooter' ? '#7d828c' : bike.type === 'naked' ? '#4a4e57' : bike.type === 'sport' ? '#c7cbd3' : '#e9eaee';
       tube(ctx, [p0, p1], big * 2, col, { cap: 'butt' });
       const ang = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]);
       ctx.save(); ctx.translate(p1[0], p1[1]); ctx.rotate(ang);
@@ -500,6 +500,69 @@
     ctx.restore();
   }
 
+  // ---------- деталі для кузовів (ланцюг, супорт, амортизатор, дзеркало, підніжка)
+  function chain(ctx, r1, p2, r2) {
+    const [x2, y2] = p2, d = Math.hypot(x2, y2), a = Math.atan2(y2, x2);
+    const b = Math.asin(Math.max(-1, Math.min(1, (r1 - r2) / d)));
+    const t1 = a + Math.PI / 2 + b, t2 = a - Math.PI / 2 - b;
+    ctx.save(); ctx.lineCap = 'round';
+    for (const t of [t1, t2]) {
+      const ax = Math.cos(t) * r1, ay = Math.sin(t) * r1, bx = x2 + Math.cos(t) * r2, by = y2 + Math.sin(t) * r2;
+      ctx.strokeStyle = OUT; ctx.lineWidth = 11; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+      ctx.strokeStyle = '#6d7079'; ctx.lineWidth = 6; ctx.setLineDash([5, 4]); ctx.stroke(); ctx.setLineDash([]);
+    }
+    ctx.beginPath(); ctx.arc(0, 0, r1, 0, TAU); ctx.strokeStyle = '#4a4d55'; ctx.lineWidth = 7; ctx.stroke();
+    circle(ctx, x2, y2, r2, '#8a8e97', { lw: 3 });
+    ctx.restore();
+  }
+  function caliper(ctx, x, y, ang, col, s) {
+    s = s || 1;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(s, s);
+    shape(ctx, [[-22, -14], [22, -14], [26, 0], [22, 14], [-22, 14], [-26, 0]], col || '#d23a2a', { lw: 3.5, gloss: true });
+    ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.font = '900 10px Rubik, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('||', 0, 1);
+    ctx.restore();
+  }
+  function shock(ctx, a, b, spring, w) {
+    w = w || 12;
+    tube(ctx, [a, b], w, '#c9ccd4', { hi: false });
+    const n = 7, dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;
+    ctx.save(); ctx.lineCap = 'round';
+    for (const [c, lw] of [[OUT, 9], [spring, 5]]) {
+      ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.beginPath();
+      for (let i = 0; i <= n * 2; i++) {
+        const t = 0.12 + 0.7 * i / (n * 2), s = (i % 2 ? 1 : -1) * w * 1.15;
+        const px = a[0] + dx * t + nx * s, py = a[1] + dy * t + ny * s;
+        i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+    circle(ctx, a[0], a[1], w * 0.7, '#8a8e97', { lw: 3 }); circle(ctx, b[0], b[1], w * 0.7, '#8a8e97', { lw: 3 });
+  }
+  function mirror(ctx, base, top, r) {
+    tube(ctx, [base, top], 6, '#25262b', { hi: false });
+    ctx.save(); ctx.translate(top[0], top[1]); ctx.rotate(-0.2);
+    shape(ctx, [[-r, -r * 0.55], [r, -r * 0.7], [r * 1.1, r * 0.4], [-r * 0.9, r * 0.55]], '#26272d', { lw: 3.5 });
+    ctx.fillStyle = 'rgba(170,200,255,0.35)'; ctx.fillRect(-r * 0.6, -r * 0.35, r * 1.2, r * 0.25);
+    ctx.restore();
+  }
+  function peg(ctx, x, y, col) {
+    shape(ctx, [[x - 28, y - 26, 1], [x + 16, y - 22, 1], [x + 12, y + 6, 1], [x - 18, y + 4, 1]], col || '#a9adb6', { lw: 3.5 });
+    tube(ctx, [[x - 8, y + 2], [x + 30, y + 6]], 9, '#2a2b30', { hi: false });
+  }
+  function vents(ctx, x, y, n, len, ang, col) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang || 0);
+    ctx.strokeStyle = col || 'rgba(0,0,0,0.55)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    for (let i = 0; i < n; i++) { ctx.beginPath(); ctx.moveTo(i * 12, 0); ctx.lineTo(i * 12 + len * 0.35, len); ctx.stroke(); }
+    ctx.restore();
+  }
+  function tailLight(ctx, pts) {
+    ctx.save(); ctx.shadowColor = '#ff2020'; ctx.shadowBlur = 14;
+    shape(ctx, pts, '#ff2a2a', { lw: 3 });
+    ctx.restore();
+  }
+
   // ---------- кузови процедурних мотоциклів
   // повертають масив контурів фарби (для наклейок)
   function bodyDirtStyle(ctx, bike, tune) {
@@ -507,27 +570,42 @@
     const sm = bike.type === 'moto';
     const paintP = [];
     const add = (pts, gloss) => { shape(ctx, pts, P, { gloss }); paintP.push(pts); };
-    // маятник і амортизатор
-    tube(ctx, [[0, 0], [176, -44]], 32, shade(F, -0.05));
-    tube(ctx, [[150, -150], [92, -62]], 12, '#ffcc00', { hi: false });
-    ctx.strokeStyle = '#8a6a00'; ctx.lineWidth = 3;
-    for (let i = 0; i < 6; i++) { const t = 0.15 + i * 0.13; const x = 150 - 58 * t, y = -150 + 88 * t; ctx.beginPath(); ctx.moveTo(x - 9, y - 4); ctx.lineTo(x + 9, y + 4); ctx.stroke(); }
+    // ланцюг і маятник
+    chain(ctx, 36, [186, -60], 13);
+    shape(ctx, [[-14, -20], [176, -66], [186, -30], [10, 22]], shade(F, -0.05), { gloss: true });
+    ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(30, -10); ctx.lineTo(160, -44); ctx.stroke();
+    caliper(ctx, 18, 34, 0.3, '#2c2e34', 0.8);
+    shock(ctx, [150, -150], [92, -62], '#ffcc00', 11);
     // рама
     tube(ctx, [[326, -196], [292, -118], [278, -58]], 20, F);
     tube(ctx, [[322, -192], [182, -146], [10, -196]], 18, F);
     // двигун
     shape(ctx, [[182, -120], [286, -122], [298, -40], [252, -10], [186, -22], [170, -68]], '#5b5f68');
+    ctx.save(); ctx.translate(232, -112); ctx.rotate(0.25);
+    shape(ctx, [[-28, -44, 1], [28, -44, 1], [30, 10, 1], [-30, 10, 1]], '#7a7f88', { lw: 4 });
+    ctx.strokeStyle = '#3e4249'; ctx.lineWidth = 3; for (let y = -36; y < 6; y += 8) { ctx.beginPath(); ctx.moveTo(-34, y); ctx.lineTo(34, y); ctx.stroke(); }
+    ctx.restore();
     circle(ctx, 228, -62, 30, '#dadce2');
+    for (let i = 0; i < 6; i++) { const a = i * TAU / 6; circle(ctx, 228 + Math.cos(a) * 22, -62 + Math.sin(a) * 22, 3, '#8a8e97', { lw: 1.5, grad: false }); }
     circle(ctx, 172, -46, 24, '#e6e7eb');
+    peg(ctx, 196, -54);
+    // радіатор за шраудом
+    shape(ctx, [[262, -190], [312, -186], [300, -110], [256, -120]], '#2b2d33', { lw: 4, grad: false });
+    ctx.strokeStyle = '#4b4f58'; ctx.lineWidth = 2; for (let y = -182; y < -118; y += 7) { ctx.beginPath(); ctx.moveTo(260, y); ctx.lineTo(306, y + 2); ctx.stroke(); }
     // заднє крило
     add([[-112, -240, 1], [0, -224], [118, -216], [134, -186], [20, -201], [-96, -226]]);
+    tailLight(ctx, [[-80, -232], [-50, -226], [-52, -216], [-80, -222]]);
     // бокова панель + бак
     add([[-18, -232], [130, -219], [250, -217], [320, -185], [338, -160], [306, -92], [276, -86], [226, -140], [170, -146], [132, -96], [76, -146], [-14, -206]], true);
+    vents(ctx, 270, -170, 3, 34, -0.35, 'rgba(0,0,0,0.35)');
+    ctx.save(); ctx.globalAlpha = 0.55; shape(ctx, [[30, -214], [120, -206], [124, -186], [36, -196]], '#f4f4f4', { lw: 0, stroke: false, grad: false }); ctx.restore();
     // сидіння
     shape(ctx, [[-6, -238], [130, -232], [242, -236], [256, -222], [146, -186], [120, -196], [4, -218]], S, { gloss: true });
     // вилка
     tube(ctx, [[286, -300], [365, -128]], 18, '#e9eaee');
     tube(ctx, [[360, -140], [439, 0]], 28, sm ? '#d9b45a' : P);
+    if (!sm) { ctx.save(); ctx.translate(405, -70); ctx.rotate(1.07); shape(ctx, [[-40, -20], [40, -18], [44, 16], [-38, 18]], shade(P, -0.15), { lw: 3.5 }); ctx.restore(); }
+    if (sm) caliper(ctx, 402, -28, 1.0, '#d23a2a', 1);
     // номерний щит
     add([[288, -310, 1], [328, -306], [362, -222, 1], [342, -214], [306, -252]]);
     // кермо
@@ -547,28 +625,37 @@
     const paintP = [];
     const add = (pts, gloss) => { shape(ctx, pts, P, { gloss }); paintP.push(pts); };
     // варіатор / двигун
-    shape(ctx, [[-22, -26], [150, -62], [178, -34], [152, 6], [-12, 22]], '#8a8f98');
-    circle(ctx, 132, -30, 24, '#b9bdc6');
-    ctx.strokeStyle = '#555'; ctx.lineWidth = 2.5; for (let i = 0; i < 8; i++) { const a = i * TAU / 8; ctx.beginPath(); ctx.moveTo(132, -30); ctx.lineTo(132 + Math.cos(a) * 20, -30 + Math.sin(a) * 20); ctx.stroke(); }
-    // амортизатор
-    tube(ctx, [[-30, -150], [-6, -16]], 12, '#ff3b30', { hi: false });
-    // задня частина
-    add([[-84, -150], [-62, -206], [60, -216], [176, -202], [204, -160], [192, -100], [140, -80], [40, -76], [-42, -96]], true);
-    // підніжка
-    shape(ctx, [[146, -78, 1], [262, -66, 1], [268, -42, 1], [146, -46, 1]], '#3a3c44');
-    // сидіння
-    shape(ctx, [[-58, -204], [-40, -238], [64, -246], [172, -232], [186, -206], [60, -212]], S, { gloss: true });
-    // фара/вилка
+    shape(ctx, [[-26, -30], [150, -70], [186, -40], [160, 6], [-14, 24]], '#9aa0aa', { gloss: true });
+    ctx.strokeStyle = 'rgba(40,42,48,0.6)'; ctx.lineWidth = 3;
+    for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.moveTo(10 + i * 22, -14 - i * 5); ctx.lineTo(30 + i * 22, 8 - i * 4); ctx.stroke(); }
+    circle(ctx, 140, -30, 26, '#c3c7cf');
+    ctx.strokeStyle = '#555'; ctx.lineWidth = 2.5; for (let i = 0; i < 10; i++) { const a = i * TAU / 10; ctx.beginPath(); ctx.moveTo(140 + Math.cos(a) * 6, -30 + Math.sin(a) * 6); ctx.lineTo(140 + Math.cos(a) * 22, -30 + Math.sin(a) * 22); ctx.stroke(); }
+    circle(ctx, 140, -30, 7, '#55585f', { lw: 2.5 });
+    shock(ctx, [-36, -150], [-8, -20], '#ff3b30', 10);
+    // задня частина кузова
+    add([[-96, -150], [-88, -192], [-52, -216], [60, -224], [170, -210], [206, -168], [200, -110], [160, -90], [60, -82], [-30, -96], [-82, -118]], true);
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-70, -130); ctx.quadraticCurveTo(60, -100, 190, -120); ctx.stroke();
+    vents(ctx, 120, -175, 4, 26, -0.2, 'rgba(0,0,0,0.4)');
+    // підніжка (підлога)
+    shape(ctx, [[140, -94, 1], [270, -68, 1], [278, -44, 1], [146, -42, 1]], '#2d2f36');
+    ctx.strokeStyle = '#46484f'; ctx.lineWidth = 3; for (let x = 160; x < 262; x += 14) { ctx.beginPath(); ctx.moveTo(x, -60); ctx.lineTo(x + 8, -48); ctx.stroke(); }
+    // сидіння і ручка
+    tube(ctx, [[-86, -214], [-34, -226]], 9, '#c9ccd4');
+    shape(ctx, [[-70, -206], [-54, -240], [40, -250], [92, -240], [178, -240], [196, -212], [60, -218]], S, { gloss: true });
+    ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-50, -225); ctx.lineTo(180, -224); ctx.stroke();
+    tailLight(ctx, [[-104, -170], [-90, -194], [-82, -190], [-88, -160]]);
+    // вилка
     tube(ctx, [[318, -210], [372, 0]], 14, F);
     // передній щит
-    add([[232, -52], [268, -62], [312, -150], [332, -258], [304, -292], [262, -252], [252, -160], [222, -92]], true);
-    // кермо
-    add([[238, -296], [306, -316], [326, -288], [290, -268], [246, -276]]);
-    tube(ctx, [[256, -306], [226, -314]], 16, '#1d1d22', { hi: false });
+    add([[222, -56], [262, -66], [302, -132], [324, -232], [314, -276], [282, -286], [262, -242], [250, -150], [216, -92]], true);
+    ctx.fillStyle = '#ff9d1a'; ctx.beginPath(); ctx.ellipse(326, -206, 6, 10, 0.2, 0, TAU); ctx.fill(); ctx.strokeStyle = OUT; ctx.lineWidth = 2.5; ctx.stroke();
+    // кермо з фарою
+    add([[230, -300], [262, -324], [318, -324], [338, -300], [322, -280], [250, -282]], true);
+    tube(ctx, [[256, -308], [224, -316]], 16, '#1d1d22', { hi: false });
+    mirror(ctx, [272, -320], [256, -372], 16);
     // переднє крило
-    add([[322, -74], [372, -88], [420, -72], [432, -54], [372, -70], [326, -58]]);
-    // задній ліхтар
-    shape(ctx, [[-90, -160], [-72, -168], [-70, -140], [-88, -136]], '#ff2a2a', { lw: 3 });
+    add([[318, -74], [372, -92], [424, -76], [438, -52], [372, -72], [324, -58]], true);
+    caliper(ctx, 344, -26, 0.9, '#2c2e34', 0.7);
     circle(ctx, 372, 0, 16, '#d9dbe0', { lw: 3 });
     return paintP;
   }
@@ -577,31 +664,38 @@
     const P = tune.eq.paint, F = tune.eq.paint2, S = tune.eq.seat;
     const paintP = [];
     const add = (pts, gloss) => { shape(ctx, pts, P, { gloss }); paintP.push(pts); };
-    tube(ctx, [[0, 0], [150, -58]], 26, F);
-    tube(ctx, [[140, -156], [64, -60]], 12, '#ff3b30', { hi: false });
-    // ремінь
-    ctx.strokeStyle = '#111'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(0, -24); ctx.lineTo(168, -88); ctx.moveTo(0, 24); ctx.lineTo(168, -32); ctx.stroke();
-    // рама
-    tube(ctx, [[322, -256], [150, -150], [146, -60]], 20, F);
+    // маятник і ремінь
+    shape(ctx, [[-12, -18], [152, -76], [160, -44], [8, 20]], shade(F, -0.05), { gloss: true });
+    ctx.strokeStyle = '#111'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(0, -30); ctx.lineTo(168, -94); ctx.moveTo(0, 30); ctx.lineTo(168, -28); ctx.stroke();
+    caliper(ctx, 16, 36, 0.3, '#2c2e34', 0.8);
+    shock(ctx, [140, -160], [64, -60], '#ff3b30', 11);
+    // рама — дві алюмінієві балки
+    tube(ctx, [[322, -256], [220, -200], [150, -150], [146, -60]], 22, F);
     tube(ctx, [[322, -250], [262, -96], [156, -62]], 16, F);
     // батарея
     const v72 = tune.eq.battery === 'b72';
-    shape(ctx, [[150, -214], [300, -232], [276, -104], [162, -96]], '#272a31');
+    shape(ctx, [[148, -220], [306, -240], [288, -150], [262, -100], [162, -92], [140, -150]], '#25282f', { gloss: true });
+    add([[168, -206], [282, -220], [270, -160], [176, -150]], true);
     ctx.save(); ctx.shadowColor = v72 ? '#ffd400' : '#00e5ff'; ctx.shadowBlur = 16;
-    tube(ctx, [[170, -170], [280, -180]], 7, v72 ? '#ffd400' : '#00e5ff', { stroke: false, hi: false });
+    tube(ctx, [[176, -134], [262, -140]], 7, v72 ? '#ffd400' : '#00e5ff', { stroke: false, hi: false });
     ctx.restore();
-    if (v72) { ctx.fillStyle = '#ffd400'; ctx.font = '900 26px "Russo One", Impact, sans-serif'; ctx.fillText('72V', 196, -122); }
+    ctx.fillStyle = v72 ? '#ffd400' : '#e8f6ff'; ctx.font = 'italic 900 24px "Russo One", Impact, sans-serif'; ctx.textAlign = 'left'; ctx.fillText(v72 ? '72V' : 'VOLT', 186, -110);
     // мотор
-    circle(ctx, 168, -60, 32, '#8a8f98'); circle(ctx, 168, -60, 12, '#3a3c44');
-    // заднє крило, панель, сидіння
-    add([[-104, -214], [-8, -232], [62, -226], [40, -208], [-92, -204]]);
-    add([[40, -226], [182, -228], [162, -172], [62, -180]], true);
-    shape(ctx, [[18, -236], [222, -248], [228, -226], [30, -216]], S, { gloss: true });
+    circle(ctx, 168, -60, 34, '#8a8f98');
+    ctx.strokeStyle = '#5a5e66'; ctx.lineWidth = 3; for (let i = 0; i < 12; i++) { const a = i * TAU / 12; ctx.beginPath(); ctx.moveTo(168 + Math.cos(a) * 16, -60 + Math.sin(a) * 16); ctx.lineTo(168 + Math.cos(a) * 30, -60 + Math.sin(a) * 30); ctx.stroke(); }
+    circle(ctx, 168, -60, 13, '#3a3c44');
+    peg(ctx, 170, -48);
+    // заднє крило, сидіння
+    add([[-110, -216], [-56, -228], [12, -238], [62, -232], [40, -214], [-20, -212], [-100, -204]], true);
+    tailLight(ctx, [[-96, -222], [-72, -226], [-72, -214], [-94, -212]]);
+    shape(ctx, [[10, -240], [150, -250], [232, -254], [240, -234], [150, -230], [22, -222]], S, { gloss: true });
     // вилка
-    tube(ctx, [[306, -306], [352, -128]], 18, '#2a2b30');
-    tube(ctx, [[348, -140], [381, 0]], 24, '#d9b45a');
-    add([[240, -246], [332, -268], [326, -192], [262, -150], [230, -192]], true);
-    add([[340, -122], [381, -132], [440, -116], [452, -100], [381, -114], [342, -104]]);
+    tube(ctx, [[302, -304], [346, -138]], 20, '#2a2b30');
+    tube(ctx, [[342, -150], [381, 0]], 24, '#d9b45a');
+    caliper(ctx, 360, -30, 0.9, '#d23a2a', 0.85);
+    // передня маска
+    add([[292, -296], [336, -318], [374, -256], [358, -206], [322, -226]], true);
+    add([[340, -124], [381, -134], [442, -118], [454, -100], [381, -116], [344, -106]], true);
     tube(ctx, [[306, -306], [268, -312], [250, -318]], 9, '#2a2b30', { hi: false });
     tube(ctx, [[262, -316], [234, -320]], 16, '#1d1d22', { hi: false });
     circle(ctx, 0, 0, 26, '#d9dbe0', { lw: 4 }); circle(ctx, 381, 0, 20, '#d9dbe0', { lw: 4 });
@@ -612,21 +706,47 @@
     const P = tune.eq.paint, F = tune.eq.paint2, S = tune.eq.seat;
     const paintP = [];
     const add = (pts, gloss) => { shape(ctx, pts, P, { gloss }); paintP.push(pts); };
-    tube(ctx, [[0, 0], [188, -72]], 30, F);
-    tube(ctx, [[40, -10], [150, -60]], 8, shade(F, 0.2), { hi: false });
-    shape(ctx, [[170, -122], [300, -112], [322, -40], [222, -18], [168, -52]], '#3a3d45');
-    tube(ctx, [[372, -262], [192, -172]], 26, F);
-    add([[-56, -300, 1], [12, -284], [120, -262], [138, -234], [62, -226], [-8, -244], [-46, -282]], true);
-    shape(ctx, [[94, -270], [186, -264], [202, -250], [108, -248]], S, { gloss: true });
-    add([[180, -270], [252, -306], [332, -300], [356, -264], [320, -234], [198, -234]], true);
+    // ланцюг, маятник, амортизатор
+    chain(ctx, 38, [186, -64], 15);
+    shape(ctx, [[-14, -22], [186, -96], [200, -56], [12, 24]], F, { gloss: true });
+    ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(24, -12); ctx.lineTo(176, -70); ctx.stroke();
+    caliper(ctx, 22, 34, 0.35, '#2c2e34', 0.85);
+    shock(ctx, [150, -190], [120, -84], '#ff3b30', 11);
+    // двигун (рядна четвірка) — видно знизу з-під обтічника
+    shape(ctx, [[176, -150], [300, -150], [334, -62], [304, -18], [212, -14], [170, -56]], '#2f3138', { gloss: true });
+    circle(ctx, 214, -66, 32, '#c9ccd4'); circle(ctx, 214, -66, 13, '#7a7f88', { lw: 3 });
+    // рама twin-spar
+    shape(ctx, [[352, -296], [384, -262], [300, -186], [206, -158], [188, -196], [270, -240]], F, { gloss: true });
+    // підрамник і кронштейн номера
+    tube(ctx, [[70, -250], [194, -190]], 12, '#2a2b30', { hi: false });
+    tube(ctx, [[-8, -262], [-42, -214]], 8, '#1d1e23', { hi: false });
+    ctx.fillStyle = '#ff8a1a'; ctx.fillRect(-52, -218, 16, 8);
+    // хвіст і сидіння
+    add([[-72, -314, 1], [-40, -306], [40, -284], [104, -270], [202, -264], [198, -246], [104, -244], [30, -252], [-30, -278], [-66, -300]], true);
+    tailLight(ctx, [[-76, -310], [-58, -304], [-60, -292], [-74, -296]]);
+    shape(ctx, [[98, -276], [200, -270], [216, -252], [104, -254]], S, { gloss: true });
+    // бак
+    add([[196, -258], [228, -300], [300, -316], [354, -298], [362, -272], [300, -256]], true);
+    // вилка USD
+    tube(ctx, [[390, -280], [406, -150]], 26, '#d9b45a');
+    tube(ctx, [[405, -160], [420, 0]], 18, '#c9ccd4');
+    caliper(ctx, 392, -30, 0.95, '#d23a2a', 1);
+    // обтічник
+    add([[298, -262], [356, -292], [420, -298], [478, -260], [502, -214], [494, -196], [454, -172], [420, -132], [380, -82], [340, -42], [280, -26], [230, -34], [224, -62], [258, -112], [288, -176]], true);
+    shape(ctx, [[386, -150], [440, -188], [458, -176], [404, -128]], shade(P, -0.35), { lw: 3.5, grad: false });
+    vents(ctx, 300, -150, 3, 52, -0.45, 'rgba(0,0,0,0.45)');
+    shape(ctx, [[230, -34], [280, -26], [340, -42], [326, -12], [250, -8]], shade(P, -0.3), { lw: 4 });
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(300, -232); ctx.quadraticCurveTo(400, -250, 470, -222); ctx.stroke();
     // вітрове скло
-    ctx.save(); ctx.globalAlpha = 0.75; shape(ctx, [[356, -266], [398, -322], [424, -312], [414, -286]], '#3b4a63', { lw: 4 }); ctx.restore();
-    tube(ctx, [[390, -258], [420, 0]], 22, '#d9b45a');
-    add([[198, -236], [322, -236], [362, -266], [418, -300], [462, -262], [488, -208], [470, -186], [440, -160], [384, -110], [330, -62], [262, -46], [204, -70], [230, -140], [192, -200]], true);
-    shape(ctx, [[228, -52], [330, -62], [300, -18], [232, -14]], shade(F, -0.1));
-    tube(ctx, [[350, -276], [316, -282], [300, -286]], 10, '#2a2b30', { hi: false });
-    tube(ctx, [[312, -284], [290, -288]], 16, '#1d1d22', { hi: false });
-    add([[370, -104], [420, -114], [470, -100], [482, -84], [420, -98], [376, -90]]);
+    ctx.save(); ctx.globalAlpha = 0.75; shape(ctx, [[370, -294], [402, -342], [436, -334], [456, -290]], '#34425a', { lw: 4 }); ctx.restore();
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(406, -330); ctx.lineTo(428, -296); ctx.stroke();
+    mirror(ctx, [428, -276], [440, -304], 16);
+    // кліпони
+    tube(ctx, [[370, -286], [322, -290], [300, -292]], 10, '#2a2b30', { hi: false });
+    tube(ctx, [[312, -290], [288, -294]], 16, '#1d1d22', { hi: false });
+    peg(ctx, 150, -96, '#c9ccd4');
+    // переднє крило
+    add([[370, -106], [420, -118], [474, -104], [488, -86], [420, -100], [376, -92]], true);
     circle(ctx, 0, 0, 24, '#d9dbe0', { lw: 4 }); circle(ctx, 420, 0, 18, '#d9dbe0', { lw: 4 });
     return paintP;
   }
@@ -635,34 +755,58 @@
     const P = tune.eq.paint, F = tune.eq.paint2, S = tune.eq.seat;
     const paintP = [];
     const add = (pts, gloss) => { shape(ctx, pts, P, { gloss }); paintP.push(pts); };
-    tube(ctx, [[0, 0], [190, -62]], 34, F);
+    chain(ctx, 38, [188, -62], 15);
+    shape(ctx, [[-14, -24], [190, -92], [204, -50], [12, 26]], F, { gloss: true });
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(24, -12); ctx.lineTo(178, -66); ctx.stroke();
+    caliper(ctx, 22, 36, 0.35, '#2c2e34', 0.85);
+    shock(ctx, [158, -196], [124, -86], '#ff3b30', 12);
     // двигун V2
-    shape(ctx, [[166, -150], [330, -164], [346, -60], [262, -18], [176, -40]], '#2c2e35');
-    ctx.save(); ctx.translate(300, -170); ctx.rotate(-0.5);
-    shape(ctx, [[-28, -40, 1], [28, -40, 1], [28, 36, 1], [-28, 36, 1]], '#3c3f48', { lw: 4 });
-    ctx.restore();
-    circle(ctx, 248, -76, 34, '#585c66');
+    shape(ctx, [[166, -124], [322, -136], [348, -62], [302, -14], [200, -14], [162, -60]], '#2c2e35', { gloss: true });
+    for (const [x, y, a] of [[312, -168, -0.62], [208, -176, 0.32]]) {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+      shape(ctx, [[-32, -48, 1], [32, -48, 1], [34, 40, 1], [-34, 40, 1]], '#43464f', { lw: 4 });
+      ctx.strokeStyle = '#25272d'; ctx.lineWidth = 3; for (let yy = -30; yy < 36; yy += 9) { ctx.beginPath(); ctx.moveTo(-38, yy); ctx.lineTo(38, yy); ctx.stroke(); }
+      shape(ctx, [[-30, -62, 1], [30, -62, 1], [30, -44, 1], [-30, -44, 1]], '#c9ccd4', { lw: 3.5 });
+      ctx.restore();
+    }
+    circle(ctx, 246, -74, 38, '#bfc3cb'); circle(ctx, 246, -74, 15, '#585c66', { lw: 3 });
+    // радіатор
+    shape(ctx, [[352, -226], [392, -222], [384, -140], [344, -146]], '#24262c', { lw: 4, grad: false });
+    ctx.strokeStyle = '#454952'; ctx.lineWidth = 2; for (let y = -218; y < -146; y += 7) { ctx.beginPath(); ctx.moveTo(348, y); ctx.lineTo(388, y + 1); ctx.stroke(); }
     // гратчаста рама
-    ctx.strokeStyle = F; ctx.lineWidth = 9; ctx.lineCap = 'round';
-    tube(ctx, [[372, -278], [180, -160]], 12, F, { hi: false });
-    tube(ctx, [[372, -278], [262, -110], [180, -80]], 12, F, { hi: false });
-    ctx.strokeStyle = F; ctx.lineWidth = 8;
-    const A = [[372, -278], [180, -160]], B = [[372, -278], [262, -110]];
+    tube(ctx, [[372, -282], [180, -164]], 11, F, { hi: false });
+    tube(ctx, [[372, -282], [262, -112], [180, -84]], 11, F, { hi: false });
+    const A = [[372, -282], [180, -164]], B = [[372, -282], [262, -112]];
+    ctx.lineCap = 'round';
     for (let i = 1; i < 6; i++) {
       const t = i / 6, u = (i + 0.5) / 6;
-      ctx.beginPath(); ctx.moveTo(A[0][0] + (A[1][0] - A[0][0]) * t, A[0][1] + (A[1][1] - A[0][1]) * t);
-      ctx.lineTo(B[0][0] + (B[1][0] - B[0][0]) * u, B[0][1] + (B[1][1] - B[0][1]) * u); ctx.stroke();
+      const p = [A[0][0] + (A[1][0] - A[0][0]) * t, A[0][1] + (A[1][1] - A[0][1]) * t], q = [B[0][0] + (B[1][0] - B[0][0]) * u, B[0][1] + (B[1][1] - B[0][1]) * u];
+      tube(ctx, [p, q], 6, F, { hi: false });
     }
-    add([[-44, -302, 1], [72, -276], [124, -252], [40, -246], [-32, -280]]);
-    shape(ctx, [[58, -272], [188, -264], [198, -250], [70, -252]], S, { gloss: true });
-    add([[168, -262], [240, -312], [344, -306], [378, -270], [344, -220], [220, -212]], true);
-    add([[330, -232], [384, -252], [392, -178], [342, -150]]);
-    tube(ctx, [[382, -282], [404, -130]], 22, '#2a2b30');
-    tube(ctx, [[402, -140], [435, 0]], 26, '#d9b45a');
-    tube(ctx, [[368, -300], [330, -318], [306, -330]], 10, '#2a2b30', { hi: false });
-    tube(ctx, [[318, -326], [292, -334]], 17, '#1d1d22', { hi: false });
-    circle(ctx, 418, -252, 30, '#1d1d22', { lw: 4 });
-    add([[392, -104], [435, -114], [484, -98], [494, -84], [435, -98], [396, -90]]);
+    // підрамник, хвіст
+    tube(ctx, [[60, -262], [180, -168]], 11, F, { hi: false });
+    tube(ctx, [[-6, -276], [-38, -226]], 8, '#1d1e23', { hi: false });
+    ctx.fillStyle = '#ff8a1a'; ctx.fillRect(-48, -230, 16, 8);
+    add([[-52, -312, 1], [8, -298], [70, -284], [132, -272], [124, -256], [40, -262], [-22, -284]], true);
+    tailLight(ctx, [[-56, -310], [-38, -306], [-40, -294], [-54, -296]]);
+    shape(ctx, [[52, -282], [188, -274], [202, -258], [64, -262]], S, { gloss: true });
+    // бак з крилами
+    add([[172, -270], [214, -320], [302, -336], [362, -316], [386, -280], [350, -246], [300, -238], [198, -246]], true);
+    add([[334, -252], [390, -270], [400, -206], [352, -172], [332, -214]], true);
+    vents(ctx, 352, -236, 3, 40, -0.25, 'rgba(0,0,0,0.45)');
+    peg(ctx, 160, -92, '#c9ccd4');
+    // вилка USD
+    tube(ctx, [[384, -286], [406, -142]], 28, '#d9b45a');
+    tube(ctx, [[404, -150], [435, 0]], 20, '#c9ccd4');
+    caliper(ctx, 404, -30, 0.95, '#d23a2a', 1);
+    // кермо, дзеркала
+    tube(ctx, [[372, -304], [330, -318], [304, -332]], 10, '#2a2b30', { hi: false });
+    tube(ctx, [[318, -326], [292, -336]], 17, '#1d1d22', { hi: false });
+    mirror(ctx, [330, -320], [318, -372], 17);
+    // кругла фара
+    circle(ctx, 424, -252, 34, '#1d1d22', { lw: 4 });
+    ctx.beginPath(); ctx.arc(424, -252, 28, 0, TAU); ctx.strokeStyle = '#c9ccd4'; ctx.lineWidth = 5; ctx.stroke();
+    add([[392, -106], [435, -118], [486, -102], [496, -86], [435, -100], [396, -92]], true);
     circle(ctx, 0, 0, 26, '#d9dbe0', { lw: 4 }); circle(ctx, 435, 0, 18, '#d9dbe0', { lw: 4 });
     return paintP;
   }
@@ -794,20 +938,135 @@
     circle(ctx, P.hand[0], P.hand[1], 17, '#111216', { lw: 4, grad: false });
   }
 
+  // ---------- LED-підсвітка (малюється наживо, анімована)
+  function ledItem(tune) {
+    const id = tune.eq.led;
+    if (!id || id === 'none') return null;
+    return window.GameData.PARTS.led.items.find(i => i.id === id) || null;
+  }
+  function hueHex(h) { const [r, g, b] = hslToRgb(((h % 360) + 360) % 360 / 360, 1, 0.58); return rgbHex(r, g, b); }
+  function ledColor(it, now, u) { return it.rgb ? hueHex(now * 90 + (u || 0) * 300) : it.c; }
+  function ledAlpha(mode, now) {
+    if (mode === 'pulse') return 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(now * 5));
+    if (mode === 'strobe') return (now * 7) % 1 < 0.45 ? 1 : 0.06;
+    return 1;
+  }
+  function ledStroke(ctx, pts, it, mode, now, glow, w) {
+    if (!pts || pts.length < 2) return;
+    w = w || 9;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.globalAlpha = ledAlpha(mode, now);
+    if (mode === 'flow') { ctx.setLineDash([18, 14]); ctx.lineDashOffset = -now * 140; }
+    const segs = it.rgb ? pts.length - 1 : 1;
+    for (let i = 0; i < segs; i++) {
+      const part = it.rgb ? [pts[i], pts[i + 1]] : pts;
+      const col = ledColor(it, now, i / Math.max(1, pts.length - 1));
+      ctx.beginPath(); ctx.moveTo(part[0][0], part[0][1]); for (let j = 1; j < part.length; j++) ctx.lineTo(part[j][0], part[j][1]);
+      if (glow) { ctx.shadowColor = col; ctx.shadowBlur = 22; }
+      ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke();
+      ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = w * 0.32; ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function ledRing(ctx, x, y, r, ang, it, mode, now, glow) {
+    const n = 24, pts = [];
+    for (let i = 0; i <= n; i++) { const a = ang + i / n * TAU; pts.push([x + Math.cos(a) * r, y + Math.sin(a) * r]); }
+    ledStroke(ctx, pts, it, mode, now, glow, 7);
+  }
+  function ledZones(tune) { return Array.isArray(tune.ledZones) ? tune.ledZones : ['wheels', 'under']; }
+
+  // ---------- заднє крило: згин і стирання
+  function tailState(st) {
+    const bend = Math.min(1.3, (st.tailBend || 0) * 3.2 + (st.tailBroken ? 1.05 : 0));
+    return { bend, wear: Math.min(1, st.tailWear || 0), broken: !!st.tailBroken };
+  }
+  // поточний кінчик крила (з урахуванням згину і стирання) у локальних юнітах
+  function tailTip(bike, st) {
+    const T = bike.a && bike.a.tail; if (!T) return null;
+    const { bend, wear } = tailState(st);
+    const [hx, hy] = T.hinge, keep = 1 - 0.55 * wear;
+    const dx = (T.tip[0] - hx) * keep, dy = (T.tip[1] - hy) * keep;
+    const c = Math.cos(bend), s = Math.sin(bend);
+    return [hx + dx * c - dy * s, hy + dx * s + dy * c];
+  }
+  function polyPath(ctx, P) { ctx.moveTo(P[0][0], P[0][1]); for (let i = 1; i < P.length; i++) ctx.lineTo(P[i][0], P[i][1]); ctx.closePath(); }
+  function drawSpriteTail(ctx, spr, bike, st, led) {
+    const T = bike.a && bike.a.tail;
+    const ts = tailState(st);
+    if (!T || (ts.bend < 0.003 && ts.wear < 0.003)) { ctx.drawImage(spr.c, SP.x0, SP.y0, SP.w, SP.h); led && led(false); return; }
+    // 1) усе, крім хвоста
+    ctx.save(); ctx.beginPath(); ctx.rect(SP.x0, SP.y0, SP.w, SP.h); polyPath(ctx, T.poly); ctx.clip('evenodd');
+    ctx.drawImage(spr.c, SP.x0, SP.y0, SP.w, SP.h); ctx.restore();
+    // 2) хвіст: повернутий навколо кріплення, кінчик стертий
+    const [hx, hy] = T.hinge;
+    ctx.save();
+    ctx.translate(hx, hy); ctx.rotate(ts.bend); ctx.translate(-hx, -hy);
+    ctx.beginPath(); polyPath(ctx, T.poly); ctx.clip();
+    const dx = T.tip[0] - hx, dy = T.tip[1] - hy, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L;
+    const keep = L * (1 - 0.55 * ts.wear);
+    if (ts.wear > 0.003) {
+      // відрізаємо все, що далі від кріплення, ніж keep (вздовж напрямку крила)
+      ctx.beginPath();
+      const cx = hx + ux * keep, cy = hy + uy * keep, nx = -uy * 400, ny = ux * 400;
+      ctx.moveTo(cx + nx, cy + ny); ctx.lineTo(cx - nx, cy - ny); ctx.lineTo(cx - nx - ux * 600, cy - ny - uy * 600); ctx.lineTo(cx + nx - ux * 600, cy + ny - uy * 600); ctx.closePath();
+      ctx.clip();
+    }
+    ctx.drawImage(spr.c, SP.x0, SP.y0, SP.w, SP.h);
+    // зім'ятість: темні складки
+    if (ts.bend > 0.05) {
+      ctx.strokeStyle = `rgba(0,0,0,${Math.min(0.5, ts.bend * 0.6)})`; ctx.lineWidth = 4;
+      for (let i = 1; i <= 3; i++) { const t = 0.25 + i * 0.15, px = hx + dx * t, py = hy + dy * t; ctx.beginPath(); ctx.moveTo(px - uy * 26, py + ux * 26); ctx.lineTo(px + uy * 8 + ux * 6, py - ux * 8 + uy * 6); ctx.stroke(); }
+    }
+    if (ts.wear > 0.003) {
+      // стертий край: світлий пластик/метал, гарячий під час скрейпу
+      const cx = hx + ux * keep, cy = hy + uy * keep;
+      ctx.save(); ctx.lineCap = 'round';
+      if (st.scrape > 0) { ctx.shadowColor = '#ff9a1a'; ctx.shadowBlur = 18; }
+      ctx.strokeStyle = st.scrape > 0 ? '#ffd27a' : '#c9ccd4'; ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.moveTo(cx - uy * 40, cy + ux * 40); ctx.lineTo(cx + uy * 40, cy - ux * 40); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+    led && led(true, ts);
+  }
+
   // повна відмальовка мотоцикла з колесами та райдером (локальні юніти, вісь заднього колеса в 0,0)
   function drawBike(ctx, bike, tune, st, opt) {
     opt = opt || {};
     const res = opt.res || 1;
     const spr = getSprite(bike, tune, res);
-    const k = bike.scale || 1;
     const rim = tune.eq.paint2 && !(bike.sprite && tune.eq.paint2 === '#f0f0f0') ? tune.eq.paint2 : '#c9ccd4';
     const tire = tune.eq.tires || 'stock';
     const road = bike.type === 'sport' || bike.type === 'naked' || bike.type === 'moto';
+    const it = ledItem(tune), zones = it ? ledZones(tune) : [], now = opt.now != null ? opt.now : performance.now() / 1000;
+    const mode = tune.ledMode || 'static', glow = opt.glow !== false;
     // колеса
     const fy = opt.frontY || 0;
-    ctx.save(); drawWheel(ctx, bike.R, st.wheelAngle || 0, bike.wheel, rim, tire, { spin: st.ww, hub: bike.sprite ? 0 : 0, disc: road }); ctx.restore();
+    ctx.save(); drawWheel(ctx, bike.R, st.wheelAngle || 0, bike.wheel, rim, tire, { spin: st.ww, hub: 0, disc: road }); ctx.restore();
     ctx.save(); ctx.translate(bike.wb, fy); drawWheel(ctx, bike.R, st.frontAngle || 0, bike.wheel, rim, tire, { spin: st.frontW, disc: road || bike.type === 'emoto' }); ctx.restore();
-    if (spr) ctx.drawImage(spr.c, SP.x0, SP.y0, SP.w, SP.h);
+    if (it && zones.includes('wheels')) {
+      const rr = bike.R * (bike.wheel === 'knobby' || bike.wheel === 'scooter' ? 0.55 : 0.64);
+      ledRing(ctx, 0, 0, rr, st.wheelAngle || 0, it, mode, now, glow);
+      ledRing(ctx, bike.wb, fy, rr, st.frontAngle || 0, it, mode, now, glow);
+    }
+    const Z = it && bike.a && bike.a.led;
+    const drawLed = (bent, ts) => {
+      if (!Z) return;
+      for (const z of zones) {
+        if (z === 'wheels' || !Z[z]) continue;
+        if (z === 'tail' && bent) {
+          if (ts.broken) continue;
+          const [hx, hy] = bike.a.tail.hinge;
+          ctx.save(); ctx.translate(hx, hy); ctx.rotate(ts.bend); ctx.translate(-hx, -hy);
+          for (const pl of Z[z]) ledStroke(ctx, pl, it, mode, now, glow);
+          ctx.restore();
+          continue;
+        }
+        for (const pl of Z[z]) ledStroke(ctx, pl, it, mode, now, glow);
+      }
+    };
+    if (spr) drawSpriteTail(ctx, spr, bike, st, drawLed); else drawLed(false);
     if (opt.rider !== false) {
       const A = bike.a;
       const P = riderPose(A, st.theta || 0, opt.lean || 0);
@@ -815,5 +1074,5 @@
     }
   }
 
-  window.DrawBike = { drawBike, drawWheel, prepImage, IMG, riderPose, drawRider, shade, rgba, hexRgb, cache, SP, getSprite, tube, shape, circle };
+  window.DrawBike = { drawBike, drawWheel, prepImage, IMG, riderPose, drawRider, shade, rgba, hexRgb, cache, SP, getSprite, tube, shape, circle, ledItem, ledColor, ledZones, tailTip, tailState };
 })();

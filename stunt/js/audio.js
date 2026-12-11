@@ -33,7 +33,12 @@
     A.sqf = c.createBiquadFilter(); A.sqf.type = 'bandpass'; A.sqf.frequency.value = 1900; A.sqf.Q.value = 6;
     A.sqg = c.createGain(); A.sqg.gain.value = 0;
     A.sq.connect(A.sqf); A.sqf.connect(A.sqg); A.sqg.connect(A.sfx);
-    for (const o of [A.o1, A.o2, A.o3, A.noise, A.sq]) o.start();
+    // скрейп крила по асфальту
+    A.scr = c.createBufferSource(); A.scr.buffer = buf; A.scr.loop = true;
+    A.scrf = c.createBiquadFilter(); A.scrf.type = 'bandpass'; A.scrf.frequency.value = 3200; A.scrf.Q.value = 1.4;
+    A.scrg = c.createGain(); A.scrg.gain.value = 0;
+    A.scr.connect(A.scrf); A.scrf.connect(A.scrg); A.scrg.connect(A.sfx);
+    for (const o of [A.o1, A.o2, A.o3, A.noise, A.sq, A.scr]) o.start();
     A.on = true;
   }
   function setDrive(k) {
@@ -94,6 +99,13 @@
   }
   function pop(v) { burst(0.09, 900, 0.5 * v); }
   function crash() { burst(1.2, 700, 1.1); burst(0.35, 160, 1.2); setTimeout(() => burst(0.8, 3000, 0.25, 'highpass'), 150); }
+  function scrape(level, speed) {
+    if (!A.on) return;
+    const t = A.ctx.currentTime, l = Math.max(0, Math.min(1, level || 0));
+    A.scrg.gain.setTargetAtTime(l * 0.5 * Math.min(1, 0.25 + (speed || 0) / 12), t, 0.03);
+    A.scrf.frequency.setTargetAtTime(2400 + Math.min(20, speed || 0) * 90 + Math.random() * 600, t, 0.02);
+  }
+  function snap() { burst(0.25, 2400, 0.9, 'highpass'); burst(0.2, 300, 0.8); }
   function thump(v) { burst(0.18, 140, Math.min(1, v)); }
   function click() {
     if (!A.on) return;
@@ -111,5 +123,5 @@
       o.connect(g); g.connect(A.sfx); o.start(t + i * 0.07); o.stop(t + i * 0.07 + 0.2);
     });
   }
-  window.Sound = { init, engine, setVolumes, crash, thump, click, cash, pop, A };
+  window.Sound = { init, engine, setVolumes, crash, thump, click, cash, pop, scrape, snap, A };
 })();

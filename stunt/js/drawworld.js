@@ -188,8 +188,13 @@
         ctx.fillStyle = `rgba(190,195,210,${0.32 * a})`;
         ctx.beginPath(); ctx.arc(x, y, p.size * W.ppm, 0, TAU); ctx.fill();
       } else if (p.type === 'spark') {
-        ctx.strokeStyle = `rgba(255,${180 + 60 * a | 0},80,${a})`; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - p.vx * 0.02 * W.ppm, y + p.vy * 0.02 * W.ppm); ctx.stroke();
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        const lw = Math.max(1.5, W.ppm * 0.018);
+        ctx.strokeStyle = `rgba(255,${120 + 110 * a | 0},40,${a})`; ctx.lineWidth = lw * 1.8;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - p.vx * 0.03 * W.ppm, y + p.vy * 0.03 * W.ppm); ctx.stroke();
+        ctx.strokeStyle = `rgba(255,250,220,${a})`; ctx.lineWidth = lw * 0.7; ctx.stroke();
+        if (q > 1 && p.glow) { ctx.fillStyle = `rgba(255,170,60,${0.18 * a})`; ctx.beginPath(); ctx.arc(x, y, W.ppm * 0.12, 0, TAU); ctx.fill(); }
+        ctx.restore();
       }
     }
   }
