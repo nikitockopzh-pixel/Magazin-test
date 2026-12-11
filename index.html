@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html><head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+body{font-family:sans-serif;margin:0;padding:12px;background:var(--tg-theme-bg-color);color:var(--tg-theme-text-color)}
+.item{display:flex;justify-content:space-between;align-items:center;padding:12px;margin:8px 0;border:1px solid #8884;border-radius:10px}
+button{padding:8px 14px;border:0;border-radius:8px;background:var(--tg-theme-button-color,#2a8af6);color:var(--tg-theme-button-text-color,#fff)}
+#total{font-weight:bold;margin:16px 0}
+</style></head><body>
+<h2>Магазин</h2>
+<div id="list"></div>
+<div id="total"></div>
+<button onclick="order()" style="width:100%;padding:14px">Замовити</button>
+<script>
+const tg=Telegram.WebApp; tg.ready();
+const items=[{id:1,name:"Футболка",price:300},{id:2,name:"Кепка",price:200},{id:3,name:"Худі",price:800}];
+const cart={};
+function draw(){
+ document.getElementById("list").innerHTML=items.map(i=>
+  `<div class="item"><div>${i.name}<br>${i.price} грн</div>
+  <div><button onclick="chg(${i.id},-1)">-</button> ${cart[i.id]||0} <button onclick="chg(${i.id},1)">+</button></div></div>`).join("");
+ const sum=items.reduce((s,i)=>s+(cart[i.id]||0)*i.price,0);
+ document.getElementById("total").innerText="Разом: "+sum+" грн";
+}
+function chg(id,d){cart[id]=Math.max(0,(cart[id]||0)+d);draw();}
+function order(){
+ const o=items.filter(i=>cart[i.id]).map(i=>({name:i.name,qty:cart[i.id],price:i.price}));
+ if(!o.length){tg.showAlert("Кошик порожній");return;}
+ tg.sendData(JSON.stringify(o));
+}
+draw();
+</script></body></html>
