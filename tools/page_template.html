@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Мототехника — реалистичные иллюстрации</title>
+<style>
+:root{--bg:#14171d;--card:#1c2028;--line:#2b313c;--text:#eaedf2;--mute:#9aa4b3;--acc:#ffb020}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{max-width:1200px;margin:0 auto;padding:28px 16px 6px}
+h1{margin:0 0 4px;font-size:clamp(22px,4vw,32px)}
+header p{margin:0;color:var(--mute)}
+main{max-width:1200px;margin:0 auto;padding:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.stage{background:radial-gradient(120% 90% at 50% 35%,#4b586b 0,#2a313d 60%,#1d222b 100%)}
+.stage svg{display:block;width:100%;height:auto}
+.info{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px}
+.info h2{margin:0;font-size:20px}.info p{margin:0;color:var(--mute);font-size:14px}.info .sub{color:var(--text);font-weight:600}
+.tags,.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.tags span{border:1px solid var(--line);border-radius:6px;padding:1px 8px;font-size:12px;color:var(--mute)}
+.chip{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:#252a34;color:var(--text);font:inherit;font-size:14px;cursor:pointer}
+.chip[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.chip:focus-visible,.dl:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.dl{align-self:flex-start;min-height:44px;display:inline-flex;align-items:center;padding:0 16px;margin-top:6px;border-radius:8px;background:var(--acc);color:#14171d;font-weight:700;text-decoration:none}
+</style>
+</head>
+<body>
+<header><h1>Мототехника · реалистичные иллюстрации</h1><p>Нарисовано кодом (SVG), без нейросети. Нажми на цвет, чтобы сменить окрас.</p></header>
+<main><!--CARDS--></main>
+<script>
+document.querySelectorAll('.card').forEach(card=>{
+  const svg=card.querySelector('svg');
+  card.querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>{
+    const v=JSON.parse(b.dataset.vars);
+    Object.entries(v).forEach(([k,val])=>svg.style.setProperty('--'+k,val));
+    card.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  }));
+});
+</script>
+</body>
+</html>

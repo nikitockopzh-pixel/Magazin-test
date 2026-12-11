@@ -1,0 +1,234 @@
+{
+  "schema": "codeart2d.codeart_meta.v1",
+  "art_source": "code",
+  "placeholder": false,
+  "disclosure": "code-drawn, no image model",
+  "generator": "render_pixelspec.py",
+  "spec_sha256": "3397a6a57e0744b23a2f110712f131b8dcd8e58359131d61d2df5146aeb4b4a5",
+  "renderer": {
+    "name": "codeart_core.render_pixelspec",
+    "version": "1.1"
+  },
+  "palette": {
+    "colors": {
+      "k": "#0e1016",
+      "t": "#1d2027",
+      "T": "#3d4450",
+      "u": "#0f1115",
+      "s": "#f4f6fa",
+      "S": "#c3ccd8",
+      "m": "#8995a5",
+      "M": "#566070",
+      "n": "#2a2f39",
+      "W": "#ffffff",
+      "X": "#e8ecf2",
+      "Y": "#b6bfcc",
+      "Z": "#7a8494",
+      "q": "#4c525e",
+      "Q": "#2c303a",
+      "r": "#181b21",
+      "g": "#ffe9a2",
+      "G": "#e8b74a",
+      "h": "#a87a1c",
+      "j": "#5a3e0a",
+      "p": "#8be9ff",
+      "P": "#17a8d0",
+      "e": "#ff3b30",
+      "A": "#9fd0ff",
+      "B": "#2f7bff",
+      "C": "#1747c9",
+      "D": "#0c2a80"
+    },
+    "variants": {
+      "blue": {},
+      "white-red": {
+        "A": "#ffffff",
+        "B": "#e8ecf2",
+        "C": "#b6bfcc",
+        "D": "#7a8494"
+      },
+      "black": {
+        "A": "#9aa3b2",
+        "B": "#4a515d",
+        "C": "#2c3039",
+        "D": "#14171c"
+      }
+    }
+  },
+  "outputs": [
+    {
+      "path": "blue/frames/raptor700.png",
+      "sha256": "0abf6827b496d860a84c007b550971ba1147429b93e6fe6b49e55a8afed64249",
+      "bytes": 2645
+    },
+    {
+      "path": "white-red/frames/raptor700.png",
+      "sha256": "eaf7de04de3e2a6dfc2cb57b0fe81310f7a0bdeb37c042dcafa82d8f1f2c8a60",
+      "bytes": 2633
+    },
+    {
+      "path": "black/frames/raptor700.png",
+      "sha256": "5e69780d9744078f768e13f1e73ed2f51c08e134c9897e0f287c1de21d190baf",
+      "bytes": 2634
+    },
+    {
+      "path": "preview-x6.png",
+      "sha256": "70be97c9dd178ebc0b8fb760439cbb07fd0fba9684075b631509da187ef7cb0e",
+      "bytes": 17850
+    }
+  ],
+  "qa": {
+    "status": "fail",
+    "method": "render_pixelspec.py: every published frame PNG is read back and measured with codeart_core.qa_pixels against the resolved palette of its variant (alpha census, exact palette lookup and, with an outline, 4-neighbour outline gaps and L-corners); each check is the worst frame against its gate in codeart_core.QA_PIXEL_GATES",
+    "notProven": [
+      "Readability, silhouette and appeal at game scale; check them on a review sheet (pixel_qa.py --review).",
+      "Motion, timing and spacing between frames; numbers do not judge animation quality.",
+      "That the art matches the brief and the intent of the spec."
+    ],
+    "checks": [
+      {
+        "id": "partial_alpha",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "off_palette",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "outline_gaps",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "l_corners",
+        "status": "fail",
+        "value": 27,
+        "threshold": 10,
+        "failing": [
+          "blue/frames/raptor700.png",
+          "white-red/frames/raptor700.png",
+          "black/frames/raptor700.png"
+        ]
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../../specs/raptor700.pixelspec.json",
+        "sha256": "3397a6a57e0744b23a2f110712f131b8dcd8e58359131d61d2df5146aeb4b4a5",
+        "bytes": 10279
+      }
+    ],
+    "outputs": [
+      {
+        "path": "blue/frames/raptor700.png",
+        "sha256": "0abf6827b496d860a84c007b550971ba1147429b93e6fe6b49e55a8afed64249",
+        "bytes": 2645
+      },
+      {
+        "path": "white-red/frames/raptor700.png",
+        "sha256": "eaf7de04de3e2a6dfc2cb57b0fe81310f7a0bdeb37c042dcafa82d8f1f2c8a60",
+        "bytes": 2633
+      },
+      {
+        "path": "black/frames/raptor700.png",
+        "sha256": "5e69780d9744078f768e13f1e73ed2f51c08e134c9897e0f287c1de21d190baf",
+        "bytes": 2634
+      }
+    ],
+    "tool": {
+      "name": "render_pixelspec.py",
+      "version": "0.7.0"
+    },
+    "frames": [
+      {
+        "file": "blue/frames/raptor700.png",
+        "variant": "blue",
+        "frame": "raptor700",
+        "visible": 4628,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 22,
+        "orphans": 150,
+        "l_corners": 27,
+        "outline_gaps": 0,
+        "bbox": [
+          4,
+          10,
+          116,
+          74
+        ]
+      },
+      {
+        "file": "white-red/frames/raptor700.png",
+        "variant": "white-red",
+        "frame": "raptor700",
+        "visible": 4628,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 21,
+        "orphans": 150,
+        "l_corners": 27,
+        "outline_gaps": 0,
+        "bbox": [
+          4,
+          10,
+          116,
+          74
+        ]
+      },
+      {
+        "file": "black/frames/raptor700.png",
+        "variant": "black",
+        "frame": "raptor700",
+        "visible": 4628,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 22,
+        "orphans": 150,
+        "l_corners": 27,
+        "outline_gaps": 0,
+        "bbox": [
+          4,
+          10,
+          116,
+          74
+        ]
+      }
+    ]
+  },
+  "pixelspec": {
+    "name": "raptor700",
+    "schema": "codeart2d.pixelspec.v1",
+    "canvas": [
+      120,
+      76
+    ],
+    "anchor_px": [
+      60,
+      74
+    ],
+    "outline": "solid",
+    "variants": {
+      "blue": "blue",
+      "white-red": "white-red",
+      "black": "black"
+    },
+    "frames": [
+      {
+        "index": null,
+        "name": null,
+        "file": "frames/raptor700.png"
+      }
+    ],
+    "preview": {
+      "file": "preview-x6.png",
+      "scale": 6,
+      "layout": "rows are variants, columns are distinct frames"
+    }
+  }
+}

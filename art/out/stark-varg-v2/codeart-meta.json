@@ -1,0 +1,238 @@
+{
+  "schema": "codeart2d.codeart_meta.v1",
+  "art_source": "code",
+  "placeholder": false,
+  "disclosure": "code-drawn, no image model",
+  "generator": "render_pixelspec.py",
+  "spec_sha256": "5424e0fc33ee8eea3c1c3928cc8f062de029d598a8cf68745d18121f15ede420",
+  "renderer": {
+    "name": "codeart_core.render_pixelspec",
+    "version": "1.1"
+  },
+  "palette": {
+    "colors": {
+      "k": "#0e1016",
+      "t": "#1d2027",
+      "T": "#3d4450",
+      "u": "#0f1115",
+      "s": "#f4f6fa",
+      "S": "#c3ccd8",
+      "m": "#8995a5",
+      "M": "#566070",
+      "n": "#2a2f39",
+      "W": "#ffffff",
+      "X": "#e8ecf2",
+      "Y": "#b6bfcc",
+      "Z": "#7a8494",
+      "q": "#4c525e",
+      "Q": "#2c303a",
+      "r": "#181b21",
+      "g": "#ffe9a2",
+      "G": "#e8b74a",
+      "h": "#a87a1c",
+      "j": "#5a3e0a",
+      "p": "#ffb347",
+      "P": "#ff6a00",
+      "e": "#ff3b30",
+      "A": "#ffffff",
+      "B": "#eceff4",
+      "C": "#b9c1cd",
+      "D": "#7b8595"
+    },
+    "variants": {
+      "white-orange": {},
+      "stealth-black": {
+        "A": "#8a93a2",
+        "B": "#454b57",
+        "C": "#272b34",
+        "D": "#12151a",
+        "p": "#ffb347",
+        "P": "#ff6a00"
+      },
+      "lime": {
+        "A": "#f2ffb0",
+        "B": "#c8ff2a",
+        "C": "#8fd60a",
+        "D": "#4c8a00",
+        "p": "#d6ff5a",
+        "P": "#9be000"
+      }
+    }
+  },
+  "outputs": [
+    {
+      "path": "white-orange/frames/stark-varg.png",
+      "sha256": "2bfad77be9abb96a846ef3741372b156f57b5f1fd42104cb63c79bd36a0ea8cf",
+      "bytes": 3423
+    },
+    {
+      "path": "stealth-black/frames/stark-varg.png",
+      "sha256": "fbff84d17f1be6838946234a990c69c9e8aaf82ff31e303703fa802072e0291d",
+      "bytes": 3390
+    },
+    {
+      "path": "lime/frames/stark-varg.png",
+      "sha256": "80e49bf08cb4f9e6eee31315c5bf8db8924b59b0706b379e9e9fcb5eefc971cd",
+      "bytes": 3410
+    },
+    {
+      "path": "preview-x6.png",
+      "sha256": "3383e893ac06ec2461e65871ac989cdc4b94d7da6efc751cb87c2d4059667a9a",
+      "bytes": 21228
+    }
+  ],
+  "qa": {
+    "status": "fail",
+    "method": "render_pixelspec.py: every published frame PNG is read back and measured with codeart_core.qa_pixels against the resolved palette of its variant (alpha census, exact palette lookup and, with an outline, 4-neighbour outline gaps and L-corners); each check is the worst frame against its gate in codeart_core.QA_PIXEL_GATES",
+    "notProven": [
+      "Readability, silhouette and appeal at game scale; check them on a review sheet (pixel_qa.py --review).",
+      "Motion, timing and spacing between frames; numbers do not judge animation quality.",
+      "That the art matches the brief and the intent of the spec."
+    ],
+    "checks": [
+      {
+        "id": "partial_alpha",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "off_palette",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "outline_gaps",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "l_corners",
+        "status": "fail",
+        "value": 17,
+        "threshold": 10,
+        "failing": [
+          "white-orange/frames/stark-varg.png",
+          "stealth-black/frames/stark-varg.png",
+          "lime/frames/stark-varg.png"
+        ]
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../../specs/stark-varg.pixelspec.json",
+        "sha256": "5424e0fc33ee8eea3c1c3928cc8f062de029d598a8cf68745d18121f15ede420",
+        "bytes": 10355
+      }
+    ],
+    "outputs": [
+      {
+        "path": "white-orange/frames/stark-varg.png",
+        "sha256": "2bfad77be9abb96a846ef3741372b156f57b5f1fd42104cb63c79bd36a0ea8cf",
+        "bytes": 3423
+      },
+      {
+        "path": "stealth-black/frames/stark-varg.png",
+        "sha256": "fbff84d17f1be6838946234a990c69c9e8aaf82ff31e303703fa802072e0291d",
+        "bytes": 3390
+      },
+      {
+        "path": "lime/frames/stark-varg.png",
+        "sha256": "80e49bf08cb4f9e6eee31315c5bf8db8924b59b0706b379e9e9fcb5eefc971cd",
+        "bytes": 3410
+      }
+    ],
+    "tool": {
+      "name": "render_pixelspec.py",
+      "version": "0.7.0"
+    },
+    "frames": [
+      {
+        "file": "white-orange/frames/stark-varg.png",
+        "variant": "white-orange",
+        "frame": "stark-varg",
+        "visible": 4388,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 24,
+        "orphans": 227,
+        "l_corners": 17,
+        "outline_gaps": 0,
+        "bbox": [
+          8,
+          12,
+          116,
+          75
+        ]
+      },
+      {
+        "file": "stealth-black/frames/stark-varg.png",
+        "variant": "stealth-black",
+        "frame": "stark-varg",
+        "visible": 4388,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 25,
+        "orphans": 227,
+        "l_corners": 17,
+        "outline_gaps": 0,
+        "bbox": [
+          8,
+          12,
+          116,
+          75
+        ]
+      },
+      {
+        "file": "lime/frames/stark-varg.png",
+        "variant": "lime",
+        "frame": "stark-varg",
+        "visible": 4388,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 25,
+        "orphans": 227,
+        "l_corners": 17,
+        "outline_gaps": 0,
+        "bbox": [
+          8,
+          12,
+          116,
+          75
+        ]
+      }
+    ]
+  },
+  "pixelspec": {
+    "name": "stark-varg",
+    "schema": "codeart2d.pixelspec.v1",
+    "canvas": [
+      120,
+      76
+    ],
+    "anchor_px": [
+      60,
+      74
+    ],
+    "outline": "solid",
+    "variants": {
+      "white-orange": "white-orange",
+      "stealth-black": "stealth-black",
+      "lime": "lime"
+    },
+    "frames": [
+      {
+        "index": null,
+        "name": null,
+        "file": "frames/stark-varg.png"
+      }
+    ],
+    "preview": {
+      "file": "preview-x6.png",
+      "scale": 6,
+      "layout": "rows are variants, columns are distinct frames"
+    }
+  }
+}

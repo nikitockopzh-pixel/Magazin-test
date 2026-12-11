@@ -1,0 +1,234 @@
+{
+  "schema": "codeart2d.codeart_meta.v1",
+  "art_source": "code",
+  "placeholder": false,
+  "disclosure": "code-drawn, no image model",
+  "generator": "render_pixelspec.py",
+  "spec_sha256": "a7ca07db2978ce6a612b6f67b5be5bd04cd09101e19ea810af94e1f1de50fcb6",
+  "renderer": {
+    "name": "codeart_core.render_pixelspec",
+    "version": "1.1"
+  },
+  "palette": {
+    "colors": {
+      "k": "#0e1016",
+      "t": "#1d2027",
+      "T": "#3d4450",
+      "u": "#0f1115",
+      "s": "#f4f6fa",
+      "S": "#c3ccd8",
+      "m": "#8995a5",
+      "M": "#566070",
+      "n": "#2a2f39",
+      "W": "#ffffff",
+      "X": "#e8ecf2",
+      "Y": "#b6bfcc",
+      "Z": "#7a8494",
+      "q": "#4c525e",
+      "Q": "#2c303a",
+      "r": "#181b21",
+      "g": "#ffe9a2",
+      "G": "#e8b74a",
+      "h": "#a87a1c",
+      "j": "#5a3e0a",
+      "p": "#8be9ff",
+      "P": "#17a8d0",
+      "e": "#ff3b30",
+      "A": "#6a7280",
+      "B": "#3a404b",
+      "C": "#262a33",
+      "D": "#13161b"
+    },
+    "variants": {
+      "black": {},
+      "orange": {
+        "A": "#ffd08a",
+        "B": "#ff8a1f",
+        "C": "#d9560a",
+        "D": "#8f3306"
+      },
+      "white": {
+        "A": "#ffffff",
+        "B": "#e8ecf2",
+        "C": "#b6bfcc",
+        "D": "#7a8494"
+      }
+    }
+  },
+  "outputs": [
+    {
+      "path": "black/frames/sur-ron-light-bee.png",
+      "sha256": "e90361a957fd584f3cf1504f4f646154e2159785ad1174e9621d3e9cace2c80c",
+      "bytes": 2941
+    },
+    {
+      "path": "orange/frames/sur-ron-light-bee.png",
+      "sha256": "c7851a1eab1b23857f147f9881ec02e7c4d18355e24ee87c2c0ca6893db72281",
+      "bytes": 2965
+    },
+    {
+      "path": "white/frames/sur-ron-light-bee.png",
+      "sha256": "8811cbf12428006afaefca08b8afb47149374b5a2e556b19546a635f589d27e6",
+      "bytes": 2938
+    },
+    {
+      "path": "preview-x6.png",
+      "sha256": "bb41395846dcfdccbf319bc8e524dd501f38d5f3dcb6b51e0e1eef009175c839",
+      "bytes": 19462
+    }
+  ],
+  "qa": {
+    "status": "fail",
+    "method": "render_pixelspec.py: every published frame PNG is read back and measured with codeart_core.qa_pixels against the resolved palette of its variant (alpha census, exact palette lookup and, with an outline, 4-neighbour outline gaps and L-corners); each check is the worst frame against its gate in codeart_core.QA_PIXEL_GATES",
+    "notProven": [
+      "Readability, silhouette and appeal at game scale; check them on a review sheet (pixel_qa.py --review).",
+      "Motion, timing and spacing between frames; numbers do not judge animation quality.",
+      "That the art matches the brief and the intent of the spec."
+    ],
+    "checks": [
+      {
+        "id": "partial_alpha",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "off_palette",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "outline_gaps",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "l_corners",
+        "status": "fail",
+        "value": 19,
+        "threshold": 10,
+        "failing": [
+          "black/frames/sur-ron-light-bee.png",
+          "orange/frames/sur-ron-light-bee.png",
+          "white/frames/sur-ron-light-bee.png"
+        ]
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../../specs/sur-ron-light-bee.pixelspec.json",
+        "sha256": "a7ca07db2978ce6a612b6f67b5be5bd04cd09101e19ea810af94e1f1de50fcb6",
+        "bytes": 10285
+      }
+    ],
+    "outputs": [
+      {
+        "path": "black/frames/sur-ron-light-bee.png",
+        "sha256": "e90361a957fd584f3cf1504f4f646154e2159785ad1174e9621d3e9cace2c80c",
+        "bytes": 2941
+      },
+      {
+        "path": "orange/frames/sur-ron-light-bee.png",
+        "sha256": "c7851a1eab1b23857f147f9881ec02e7c4d18355e24ee87c2c0ca6893db72281",
+        "bytes": 2965
+      },
+      {
+        "path": "white/frames/sur-ron-light-bee.png",
+        "sha256": "8811cbf12428006afaefca08b8afb47149374b5a2e556b19546a635f589d27e6",
+        "bytes": 2938
+      }
+    ],
+    "tool": {
+      "name": "render_pixelspec.py",
+      "version": "0.7.0"
+    },
+    "frames": [
+      {
+        "file": "black/frames/sur-ron-light-bee.png",
+        "variant": "black",
+        "frame": "sur-ron-light-bee",
+        "visible": 4345,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 23,
+        "orphans": 169,
+        "l_corners": 19,
+        "outline_gaps": 0,
+        "bbox": [
+          7,
+          10,
+          116,
+          75
+        ]
+      },
+      {
+        "file": "orange/frames/sur-ron-light-bee.png",
+        "variant": "orange",
+        "frame": "sur-ron-light-bee",
+        "visible": 4345,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 23,
+        "orphans": 169,
+        "l_corners": 19,
+        "outline_gaps": 0,
+        "bbox": [
+          7,
+          10,
+          116,
+          75
+        ]
+      },
+      {
+        "file": "white/frames/sur-ron-light-bee.png",
+        "variant": "white",
+        "frame": "sur-ron-light-bee",
+        "visible": 4345,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 21,
+        "orphans": 169,
+        "l_corners": 19,
+        "outline_gaps": 0,
+        "bbox": [
+          7,
+          10,
+          116,
+          75
+        ]
+      }
+    ]
+  },
+  "pixelspec": {
+    "name": "sur-ron-light-bee",
+    "schema": "codeart2d.pixelspec.v1",
+    "canvas": [
+      120,
+      76
+    ],
+    "anchor_px": [
+      60,
+      74
+    ],
+    "outline": "solid",
+    "variants": {
+      "black": "black",
+      "orange": "orange",
+      "white": "white"
+    },
+    "frames": [
+      {
+        "index": null,
+        "name": null,
+        "file": "frames/sur-ron-light-bee.png"
+      }
+    ],
+    "preview": {
+      "file": "preview-x6.png",
+      "scale": 6,
+      "layout": "rows are variants, columns are distinct frames"
+    }
+  }
+}

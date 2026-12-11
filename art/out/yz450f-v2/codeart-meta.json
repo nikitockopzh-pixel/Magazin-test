@@ -1,0 +1,234 @@
+{
+  "schema": "codeart2d.codeart_meta.v1",
+  "art_source": "code",
+  "placeholder": false,
+  "disclosure": "code-drawn, no image model",
+  "generator": "render_pixelspec.py",
+  "spec_sha256": "091f83691b451130cc856b4843bb4a5d3529763e48b1df8442ef4cc9096142ca",
+  "renderer": {
+    "name": "codeart_core.render_pixelspec",
+    "version": "1.1"
+  },
+  "palette": {
+    "colors": {
+      "k": "#0e1016",
+      "t": "#1d2027",
+      "T": "#3d4450",
+      "u": "#0f1115",
+      "s": "#f4f6fa",
+      "S": "#c3ccd8",
+      "m": "#8995a5",
+      "M": "#566070",
+      "n": "#2a2f39",
+      "W": "#ffffff",
+      "X": "#e8ecf2",
+      "Y": "#b6bfcc",
+      "Z": "#7a8494",
+      "q": "#4c525e",
+      "Q": "#2c303a",
+      "r": "#181b21",
+      "g": "#ffe9a2",
+      "G": "#e8b74a",
+      "h": "#a87a1c",
+      "j": "#5a3e0a",
+      "p": "#8be9ff",
+      "P": "#17a8d0",
+      "e": "#ff3b30",
+      "A": "#9fd0ff",
+      "B": "#2f7bff",
+      "C": "#1747c9",
+      "D": "#0c2a80"
+    },
+    "variants": {
+      "team-blue": {},
+      "black-edition": {
+        "A": "#9aa3b2",
+        "B": "#4a515d",
+        "C": "#2c3039",
+        "D": "#14171c"
+      },
+      "racing-yellow": {
+        "A": "#fff3a0",
+        "B": "#ffd21f",
+        "C": "#e0a400",
+        "D": "#8a5a00"
+      }
+    }
+  },
+  "outputs": [
+    {
+      "path": "team-blue/frames/yz450f.png",
+      "sha256": "5cd5609337203be1a3a5a00f88136aa32a4aa6abec93e99ac1b33cea88ffe2b6",
+      "bytes": 3553
+    },
+    {
+      "path": "black-edition/frames/yz450f.png",
+      "sha256": "2d86946edc484707a1215aa93ebea00248e29886ea74ee9e3af12dc66eb7d6ee",
+      "bytes": 3513
+    },
+    {
+      "path": "racing-yellow/frames/yz450f.png",
+      "sha256": "71052722b4d2616a667b2f38dafcc084dbe916640065eadc4ee9f30f6947414b",
+      "bytes": 3551
+    },
+    {
+      "path": "preview-x6.png",
+      "sha256": "f67a0882d59b05104258733d1b7da1fdb03528f5ca175421c5311c6ca6556e1d",
+      "bytes": 21722
+    }
+  ],
+  "qa": {
+    "status": "fail",
+    "method": "render_pixelspec.py: every published frame PNG is read back and measured with codeart_core.qa_pixels against the resolved palette of its variant (alpha census, exact palette lookup and, with an outline, 4-neighbour outline gaps and L-corners); each check is the worst frame against its gate in codeart_core.QA_PIXEL_GATES",
+    "notProven": [
+      "Readability, silhouette and appeal at game scale; check them on a review sheet (pixel_qa.py --review).",
+      "Motion, timing and spacing between frames; numbers do not judge animation quality.",
+      "That the art matches the brief and the intent of the spec."
+    ],
+    "checks": [
+      {
+        "id": "partial_alpha",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "off_palette",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "outline_gaps",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "l_corners",
+        "status": "fail",
+        "value": 14,
+        "threshold": 10,
+        "failing": [
+          "team-blue/frames/yz450f.png",
+          "black-edition/frames/yz450f.png",
+          "racing-yellow/frames/yz450f.png"
+        ]
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../../specs/yz450f.pixelspec.json",
+        "sha256": "091f83691b451130cc856b4843bb4a5d3529763e48b1df8442ef4cc9096142ca",
+        "bytes": 10293
+      }
+    ],
+    "outputs": [
+      {
+        "path": "team-blue/frames/yz450f.png",
+        "sha256": "5cd5609337203be1a3a5a00f88136aa32a4aa6abec93e99ac1b33cea88ffe2b6",
+        "bytes": 3553
+      },
+      {
+        "path": "black-edition/frames/yz450f.png",
+        "sha256": "2d86946edc484707a1215aa93ebea00248e29886ea74ee9e3af12dc66eb7d6ee",
+        "bytes": 3513
+      },
+      {
+        "path": "racing-yellow/frames/yz450f.png",
+        "sha256": "71052722b4d2616a667b2f38dafcc084dbe916640065eadc4ee9f30f6947414b",
+        "bytes": 3551
+      }
+    ],
+    "tool": {
+      "name": "render_pixelspec.py",
+      "version": "0.7.0"
+    },
+    "frames": [
+      {
+        "file": "team-blue/frames/yz450f.png",
+        "variant": "team-blue",
+        "frame": "yz450f",
+        "visible": 4376,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 24,
+        "orphans": 232,
+        "l_corners": 14,
+        "outline_gaps": 0,
+        "bbox": [
+          8,
+          12,
+          116,
+          75
+        ]
+      },
+      {
+        "file": "black-edition/frames/yz450f.png",
+        "variant": "black-edition",
+        "frame": "yz450f",
+        "visible": 4376,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 24,
+        "orphans": 232,
+        "l_corners": 14,
+        "outline_gaps": 0,
+        "bbox": [
+          8,
+          12,
+          116,
+          75
+        ]
+      },
+      {
+        "file": "racing-yellow/frames/yz450f.png",
+        "variant": "racing-yellow",
+        "frame": "yz450f",
+        "visible": 4376,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 24,
+        "orphans": 232,
+        "l_corners": 14,
+        "outline_gaps": 0,
+        "bbox": [
+          8,
+          12,
+          116,
+          75
+        ]
+      }
+    ]
+  },
+  "pixelspec": {
+    "name": "yz450f",
+    "schema": "codeart2d.pixelspec.v1",
+    "canvas": [
+      120,
+      76
+    ],
+    "anchor_px": [
+      60,
+      74
+    ],
+    "outline": "solid",
+    "variants": {
+      "team-blue": "team-blue",
+      "black-edition": "black-edition",
+      "racing-yellow": "racing-yellow"
+    },
+    "frames": [
+      {
+        "index": null,
+        "name": null,
+        "file": "frames/yz450f.png"
+      }
+    ],
+    "preview": {
+      "file": "preview-x6.png",
+      "scale": 6,
+      "layout": "rows are variants, columns are distinct frames"
+    }
+  }
+}
