@@ -173,6 +173,7 @@
       else if (rpm < sp.rpmPeak * 0.42 && s.gear > 1) { P.shift(s, -1); G.shiftCd = 0.45; }
     }
     const n = Math.min(60, Math.ceil(dt / 0.001));
+    I.assist = !!G.stunt;
     for (let i = 0; i < n && !s.crashed; i++) P.step(s, I, dt / n);
     // гроші за козла
     const dW = s.totalWheelie - G.lastTotal; G.lastTotal = s.totalWheelie;

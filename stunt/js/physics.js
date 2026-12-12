@@ -192,6 +192,9 @@
       s.vf += (w0 * w0 * (tf - s.sf) - 2 * zeta * w0 * s.vf) * dt; s.sf += s.vf * dt;
       s.sr = Math.max(-0.4, Math.min(1.2, s.sr)); s.sf = Math.max(-0.4, Math.min(1.2, s.sf));
     }
+    // передпідготовка: гальмом стиснута вилка «заряджає» підйом; без неї мотоцикл гірше встає від самого газу
+    s.pre = Math.max((s.pre || 0) * Math.exp(-dt / 0.7), Math.max(0, Math.min(1, s.sf * 1.3)));
+    if (inp.assist) s.pre = 1;
     // --- раскачка: гальмо стискає вилку, різке відпускання + газ → віддача вилки підкидає передок (не завжди)
     if (inp.brake > 0.4 && s.brk < 0.45) s.rock = 0.45 + Math.random() * 0.9;
     s.rocked = 0;
@@ -201,7 +204,8 @@
     const d = Math.hypot(b, h), phi = Math.atan2(h, b);
     const I = m * (d * d + sp.k * sp.k);
     const ang = phi + s.theta;
-    let alpha = m * d * (s.a * Math.sin(ang) - G * Math.cos(ang)) / I;
+    const kPre = 1 - 0.45 * (1 - s.pre) * Math.max(0, Math.min(1, 1 - s.theta / 0.3));
+    let alpha = m * d * (s.a * kPre * Math.sin(ang) - G * Math.cos(ang)) / I;
     // реакція: розкручування заднього колеса підкидає перед
     alpha += Iw * (s.ww - wwPrev) / dt / I;
     alpha -= s.omega * sp.pitchDamp + 0.55 * Math.abs(s.omega) * s.omega; // квадратичний опір: підйом без «вильоту»

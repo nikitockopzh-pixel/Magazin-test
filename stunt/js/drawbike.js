@@ -849,9 +849,13 @@
     // --- підвіска: вилка телескопічно, маятник на шарнірі, пружина амортизатора
     const sr = Math.max(-0.4, Math.min(1.2, st.sr || 0)), sf = Math.max(-0.4, Math.min(1.2, st.sf || 0));
     const g = geo(bike);
-    // мотоцикл суцільний (вилка і маятник не розділяються); стискається лише пружина
+    // мотоцикл суцільний: сидіння/рама плавно опускаються до маятника, пружина стискається разом з ними
+    const wb = bike.wb, xm = wb * 0.42, xe = wb * 0.92, sm = t => t * t * (3 - 2 * t);
+    const dr = (sr - 0.2) * g.tr * 1.5;
+    const warp = x => (x <= 0 ? 0 : x < xm ? sm(x / xm) : x < xe ? 1 - sm((x - xm) / (xe - xm)) : 0) * dr;
+    if (spr) drawBody(ctx, bike, spr, opt.bend || 0, opt.wear != null ? opt.wear : (tune.wear || 0), warp);
     ctx.save();
-    if (spr) drawBody(ctx, bike, spr, opt.bend || 0, opt.wear != null ? opt.wear : (tune.wear || 0));
+    ctx.translate(0, warp(bike.a.hip[0]));
     drawAcc(ctx, bike, tune, 0);
     if (opt.rider !== false) {
       const A = bike.a;
@@ -860,8 +864,10 @@
     }
     drawAcc(ctx, bike, tune, 1);
     ctx.restore();
-    // амортизатор: верхня точка на рамі, нижня на маятнику
-    drawShock(ctx, bike, tune, g, 0, 0, 0, sr);
+    // пружина йде знизу з верху маятника і ховається під сидінням
+    ctx.save(); ctx.beginPath(); ctx.rect(SP.x0, g.seatY + warp(g.sTop[0]), SP.w, SP.h); ctx.clip();
+    drawShock(ctx, bike, tune, [g.sTop[0], g.sTop[1] + warp(g.sTop[0])], [g.sBot[0], g.sBot[1] + warp(g.sBot[0])]);
+    ctx.restore();
   }
 
   // видимі аксесуари: щиток двигуна, захист рук, скло, кофр
@@ -908,17 +914,11 @@
     const L = Math.hypot(pivot[0], pivot[1]), dx = pivot[0] / L, dy = pivot[1] / L, ax = -dy, ay = dx, aw = wb * 0.05;
     const armPoly = [[-bike.R * 0.1 * dx - ax * aw, -bike.R * 0.1 * dy - ay * aw], [-bike.R * 0.1 * dx + ax * aw, -bike.R * 0.1 * dy + ay * aw], [pivot[0] + dx * wb * 0.03 + ax * aw, pivot[1] + dy * wb * 0.03 + ay * aw], [pivot[0] + dx * wb * 0.03 - ax * aw, pivot[1] + dy * wb * 0.03 - ay * aw]];
     bike._geo = { rake, fl, forkPoly, armPoly, pivot, tr: wb * 0.1, tf: wb * 0.115,
-      sTop: [pivot[0] - wb * 0.02, pivot[1] - wb * 0.2], sBot: [pivot[0] * 0.48, pivot[1] * 0.48 + 4] };
+      sTop: [pivot[0] * 0.5 + wb * 0.05, bike.a.hip[1] + (t === 'scooter' ? 95 : 62)], sBot: [pivot[0] * 0.5, pivot[1] * 0.5 - 8], seatY: bike.a.hip[1] + (t === 'scooter' ? 115 : 82) };
     return bike._geo;
   }
   const SHOCK_COL = { stock: '#9aa0aa', soft: '#d9a441', sport: '#d9d9de', race: '#e0603a' };
-  function drawShock(ctx, bike, tune, g, al, dr, beta, sr) {
-    if (bike.type === 'scooter' && false) return;
-    const ca = Math.cos(al), sa = Math.sin(al);
-    const T = ([x, y]) => [x * ca - y * sa, x * sa + y * ca + dr];
-    const A = T(g.sTop), cb = Math.cos(beta), sb = Math.sin(beta), B0 = [g.sBot[0], g.sBot[1]];
-    { const ddx = B0[0] - A[0], ddy = B0[1] - A[1], dl = Math.hypot(ddx, ddy) || 1, k = Math.max(-0.25, Math.min(0.5, (sr - 0.2))) * dl * 0.55; B0[0] -= ddx / dl * k; B0[1] -= ddy / dl * k; }
-    const B = B0;
+  function drawShock(ctx, bike, tune, A, B) {
     const dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
     const col = SHOCK_COL[tune.eq.suspension] || SHOCK_COL.stock;
     ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -939,13 +939,18 @@
   }
 
   // корпус; хвіст (заднє крило) окремо: гнеться від удару об асфальт і стирається
-  function drawBody(ctx, bike, spr, bend, wear) {
-    if (bend < 0.004 && wear < 0.02) { ctx.drawImage(spr.c, SP.x0, SP.y0, SP.w, SP.h); return; }
-    const wb = bike.wb, fx = -0.01 * wb, fy = -0.47 * wb;
-    ctx.save();
-    ctx.beginPath(); ctx.rect(SP.x0, SP.y0, SP.w, SP.h); ctx.rect(SP.x0, SP.y0, fx - SP.x0, fy - SP.y0); ctx.clip('evenodd');
-    ctx.drawImage(spr.c, SP.x0, SP.y0, SP.w, SP.h);
-    ctx.restore();
+  function drawBody(ctx, bike, spr, bend, wear, warp) {
+    const wb = bike.wb, fx = -0.01 * wb, fy = -0.47 * wb, scl = spr.c.width / SP.w;
+    const split = !(bend < 0.004 && wear < 0.02);
+    const strips = (x1, x2, yTop) => { // колонки з вертикальним зсувом: суцільна деформація без розрізів
+      for (let x = x1; x < x2; x += 4) {
+        const w = Math.min(4, x2 - x), dy = warp ? warp(x + w / 2) : 0, top = Math.max(SP.y0, yTop);
+        ctx.drawImage(spr.c, (x - SP.x0) * scl, (top - SP.y0) * scl, (w + 0.9) * scl, (SP.y0 + SP.h - top) * scl, x, top + dy, w + 0.9, SP.y0 + SP.h - top);
+      }
+    };
+    if (!split && !warp) { ctx.drawImage(spr.c, SP.x0, SP.y0, SP.w, SP.h); return; }
+    if (!split) { strips(SP.x0, SP.x0 + SP.w, SP.y0); return; }
+    else { strips(SP.x0, fx, fy); strips(fx, SP.x0 + SP.w, SP.y0); }
     // хвіст: пластикове крило гнеться плавною дугою (кривизна росте до кінчика)
     const sc = spr.c.width / SP.w, cut = -0.3 * wb + Math.min(1, wear) * 0.22 * wb;
     const bd = Math.min(1.25, bend * 1.15), len = Math.max(40, fx - cut), SW = 7;
