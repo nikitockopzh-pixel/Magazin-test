@@ -325,5 +325,21 @@
     ctx.restore();
   }
 
-  window.World = { W, resize, drawScene, spawnCars, addPart, updParts, drawParts, drawRain, beam, groundGlow, X };
+  function addMark(x0, x1, a) {
+    const m = W.marks || (W.marks = []);
+    const l = m[m.length - 1];
+    if (l && Math.abs(l.x1 - x0) < 0.25 && l.live) { l.x1 = x1; l.a = Math.max(l.a, a); } else m.push({ x0, x1, a, live: true });
+    if (m.length > 140) m.shift();
+  }
+  function endMark() { const m = W.marks; if (m && m.length) m[m.length - 1].live = false; }
+  function drawMarks(ctx, camX, gY, ppm) {
+    const m = W.marks; if (!m) return;
+    for (const k of m) {
+      const xa = X(k.x0, 1, camX), xb = X(k.x1, 1, camX);
+      if (xb < -50 || xa > W.W + 50) continue;
+      ctx.strokeStyle = `rgba(6,6,9,${Math.min(0.7, k.a)})`; ctx.lineWidth = Math.max(2, ppm * 0.075); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(xa, gY + 3); ctx.lineTo(xb, gY + 3); ctx.stroke();
+    }
+  }
+  window.World = { addMark, endMark, drawMarks, W, resize, drawScene, spawnCars, addPart, updParts, drawParts, drawRain, beam, groundGlow, X };
 })();

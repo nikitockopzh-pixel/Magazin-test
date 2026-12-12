@@ -22,7 +22,7 @@
       we: spec.rpmIdle / RPM, // обороти двигуна (рад/с)
       ww: 0,                  // колесо (рад/с)
       wheelAngle: 0, frontAngle: 0,
-      theta: 0, omega: 0, brk: 0,
+      theta: 0, omega: 0, brk: 0, sr: 0, sf: 0, vr: 0, vf: 0, marks: 0,
       gear: 1, locked: false, spin: false, slip: 0,
       crashed: false, crashReason: '',
       wheelieDist: 0, wheelieTime: 0, bestWheelie: 0, totalWheelie: 0,
@@ -151,13 +151,25 @@
     }
     if (s.we < 0) s.we = 0;
     s.slip = s.ww * R - s.v;
+    s.skid = s.spin && s.theta < 0.05 && Math.abs(s.slip) > 1.4 && s.v + Math.abs(s.slip) > 1.5;
     const aInst = (s.v - vPrev) / dt;
-    s.a += (aInst - s.a) * Math.min(1, dt * 60); // легке згладжування
+    s.a += (aInst - s.a) * Math.min(1, dt * 22); // згладжування: підйом наростає плавно, а не за мілісекунди
     s.x += s.v * dt;
     s.wheelAngle += s.ww * dt;
     s.frontW = s.theta < 0.01 ? s.v / sp.Rf : (s.frontW || 0) * (1 - 0.25 * dt);
     s.frontAngle += s.frontW * dt;
 
+    // --- підвіска: пружина + демпфер; присідає ззаду при розгоні, пірнає спереду при гальмуванні
+    {
+      const grounded = s.theta < 0.03;
+      const tr = Math.max(-0.25, Math.min(1, s.a / 9 * 1.1 * (b ? 1 : 1) + (grounded ? 0.12 : 0.3)));
+      const tf = grounded ? Math.max(-0.1, Math.min(1, -s.a / 9 * 1.5 + 0.1)) : -0.2;
+      const w0 = 24, zeta = Math.min(0.95, 0.38 + 0.17 * (sp.pitchDamp / 0.5));
+      s.vr += (w0 * w0 * (tr - s.sr) - 2 * zeta * w0 * s.vr) * dt; s.sr += s.vr * dt;
+      s.vf += (w0 * w0 * (tf - s.sf) - 2 * zeta * w0 * s.vf) * dt; s.sf += s.vf * dt;
+      if (s.landed > 0.02) { s.vr += s.landed * 5; s.vf += s.landed * 9; }
+      s.sr = Math.max(-0.4, Math.min(1.2, s.sr)); s.sf = Math.max(-0.4, Math.min(1.2, s.sf));
+    }
     // --- тангаж навколо точки контакту заднього колеса
     const d = Math.hypot(b, h), phi = Math.atan2(h, b);
     const I = m * (d * d + sp.k * sp.k);
@@ -165,7 +177,8 @@
     let alpha = m * d * (s.a * Math.sin(ang) - G * Math.cos(ang)) / I;
     // реакція: розкручування заднього колеса підкидає перед
     alpha += Iw * (s.ww - wwPrev) / dt / I;
-    alpha -= s.omega * sp.pitchDamp;
+    alpha -= s.omega * sp.pitchDamp + 0.55 * Math.abs(s.omega) * s.omega; // квадратичний опір: підйом без «вильоту»
+    alpha += s.vr * 0.0; // присідання підвіски підштовхує нос, віддача — опускає
     // заднє гальмо на козлі: колесо гальмується, перед опускається назад на колесо
     if (s.brk > 0.01 && s.theta > 0.01) alpha -= s.brk * (sp.brakeTip || 0) * (3 + 4 * Math.min(1, s.theta)) + (s.omega > 0 ? s.brk * (sp.brakeTip || 0) * 1.8 * s.omega : 0);
     // --- заднє крило впирається в асфальт: пружинить, гнеться, стирається

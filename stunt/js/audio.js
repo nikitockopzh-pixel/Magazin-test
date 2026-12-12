@@ -88,7 +88,7 @@
       if (loud > 0 && st.throttle < 0.1 && rpm > 6000 && Math.random() < dt * 6 * loud) { pop(0.3); st.onPop && st.onPop(); }
     }
     lastThr = st.throttle;
-    A.sqg.gain.setTargetAtTime(Math.min(0.35, Math.max(0, st.slip - 0.8) * 0.06), t, 0.04);
+    A.sqg.gain.setTargetAtTime(Math.min(0.35, Math.max(0, Math.abs(st.slip) - 0.8) * 0.06), t, 0.04);
   }
   function burst(dur, freq, vol, type) {
     if (!A.on) return;

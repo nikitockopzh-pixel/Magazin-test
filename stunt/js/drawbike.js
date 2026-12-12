@@ -821,12 +821,19 @@
     const fy = opt.frontY || 0;
     ctx.save(); drawWheel(ctx, bike.R, st.wheelAngle || 0, bike.wheel, rim, tire, { spin: st.ww, disc: road, led: wled }); ctx.restore();
     ctx.save(); ctx.translate(bike.wb, fy); drawWheel(ctx, bike.R, st.frontAngle || 0, bike.wheel, rim, tire, { spin: st.frontW, disc: road || bike.type === 'emoto', led: wled }); ctx.restore();
+    // підвіска: ззаду присідає (поворот навколо переднього колеса), спереду пірнає (навколо заднього)
+    const sr = Math.max(-0.4, Math.min(1.2, st.sr || 0)), sf = Math.max(-0.4, Math.min(1.2, st.sf || 0));
+    ctx.save();
+    ctx.translate(0, sr * 7);
+    ctx.translate(bike.wb, 0); ctx.rotate(-sr * 0.04); ctx.translate(-bike.wb, 0);
+    ctx.rotate(sf * 0.032);
     if (spr) drawBody(ctx, bike, spr, opt.bend || 0, opt.wear != null ? opt.wear : (tune.wear || 0));
     if (opt.rider !== false) {
       const A = bike.a;
       const P = riderPose(A, st.theta || 0, opt.lean || 0);
       drawRider(ctx, P, tune, tune.eq.paint);
     }
+    ctx.restore();
   }
 
   // корпус; хвіст (заднє крило) окремо: гнеться від удару об асфальт і стирається

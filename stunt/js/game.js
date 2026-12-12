@@ -64,7 +64,7 @@
     G.sim = P.create(G.spec);
     G.camX = 2; G.earn = 0; G.crash = null; G.crashShown = false; G.lastTotal = 0; G.flame = 0;
     G.in = { throttle: 0, clutch: 0, brake: 0 }; G.gasHeld = false; G.keys = {}; G.clutchReturning = false; G.stunt = null;
-    WD.W.cars.length = 0; WD.W.parts.length = 0;
+    WD.W.cars.length = 0; WD.W.parts.length = 0; WD.W.marks = [];
     show('play');
     if (ST().hints) { $('hint').textContent = ST().clMode === 'stunt' ? tr('stuntNote') : tr('hint1'); $('hint').classList.add('on'); G.hintT = 7; }
     syncControlsUI();
@@ -173,9 +173,12 @@
     const BP = Math.PI / 2 - Math.atan2(sp.h, sp.b);
     G.mult = s.theta > BP - 0.17 && s.theta < BP + 0.05 ? 2.5 : s.theta > 0.26 ? 1.5 : 1;
     G.earn += dW * 0.5 * G.mult;
+    // чирки: чорні сліди шини на асфальті
+    if (s.skid) { WD.addMark(s.x - s.v * dt, s.x, Math.min(0.7, 0.25 + Math.abs(s.slip) * 0.05)); G.skidding = true; }
+    else if (G.skidding) { WD.endMark(); G.skidding = false; }
     // дим від пробуксовки
-    if (ST().particles && s.slip > 1.2 && s.v < 40) {
-      if (Math.random() < Math.min(1, s.slip * dt * 6)) WD.addPart({ type: 'smoke', x: s.x - 0.1, y: 0.1, vx: -s.slip * 0.4 + s.v * 0.5, vy: 0.4 + Math.random() * 0.5, life: 1.4, max: 1.4, size: 0.12 });
+    if (ST().particles && Math.abs(s.slip) > 1.2 && s.theta < 0.05 && (s.slip > 0 ? s.v < 40 : s.v > 2)) {
+      if (Math.random() < Math.min(1, Math.abs(s.slip) * dt * 6)) WD.addPart({ type: 'smoke', x: s.x - 0.1, y: 0.1, vx: -Math.abs(s.slip) * 0.4 + s.v * 0.5, vy: 0.4 + Math.random() * 0.5, life: 1.4, max: 1.4, size: 0.12 });
     }
     if (s.landed > 0) { if (ST().shake) G.shake = Math.max(G.shake, s.landed * 10); S.thump(s.landed); s.landed = 0; }
     if (s.limiter && I.throttle > 0.8) G.flame = Math.max(G.flame, 0.05);
@@ -275,6 +278,7 @@
     const rx = WD.X(bx, 1, G.camX), ry = gY - lift * ppm;
     const A = b.a, tune = src.tune;
     const toScr = (lx, ly) => { const x = k * lx, y = k * (ly - b.R); return [rx + x * Math.cos(theta) + y * Math.sin(theta), ry - x * Math.sin(theta) + y * Math.cos(theta)]; };
+    WD.drawMarks(ctx, G.camX, gY, ppm);
     // тінь
     ctx.fillStyle = 'rgba(0,0,0,0.45)';
     ctx.beginPath(); ctx.ellipse(rx + b.wb * k * Math.cos(theta) / 2, gY + 2, b.wb * k * Math.max(0.3, Math.cos(theta)) / 2 + ppm * 0.35, ppm * 0.07, 0, 0, Math.PI * 2); ctx.fill();
