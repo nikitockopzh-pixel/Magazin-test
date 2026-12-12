@@ -324,7 +324,7 @@
     const w = cv.width, h = cv.height;
     const ppm = Math.min(h * 0.24, w * 0.12) * ST().zoom;
     WD.resize(w, h, ppm);
-    const anc = G.mode === 'menu' ? (w > h * 1.2 ? 0.6 : 0.3) : 0.3;
+    const anc = G.mode === 'menu' ? (w > h * 1.2 ? (w < 900 ? 0.7 : 0.6) : 0.3) : 0.3;
     WD.W.anchor += (anc - WD.W.anchor) * Math.min(1, dt * 3);
     const live = (G.mode === 'menu' || G.mode === 'garage' || G.mode === 'settings') ? G.demo : null;
     const src = live ? { sim: G.demo.sim, bike: G.demo.bike, tune: G.demo.tune, in: G.demo.in } : G.sim ? { sim: G.sim, bike: G.bike, tune: G.tune, in: G.in } : G.demo ? { sim: G.demo.sim, bike: G.demo.bike, tune: G.demo.tune, in: G.demo.in } : null;
@@ -592,7 +592,7 @@
   // ---------------- кнопки меню/модалок
   const on = (id, f) => $(id).addEventListener('click', () => { S.init(); S.setVolumes(ST()); S.click(); f(); });
   on('b-play', startRun);
-  function updMapBtn() { const el = $('b-map'); if (el) el.textContent = tr('map') + ': ' + tr(ST().map === 'sand' ? 'mapSand' : 'mapCity'); }
+  function updMapBtn() { const mn = tr(ST().map === 'sand' ? 'mapSand' : 'mapCity'); const s2 = $('m-map-s'); if (s2) s2.textContent = tr('stuntMapS') + mn; }
   on('b-map', () => { ST().map = ST().map === 'sand' ? 'city' : 'sand'; persist(); updMapBtn(); S.click(); });
   on('b-garage', () => openGarage());
   on('b-city', () => show('city'));

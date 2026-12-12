@@ -3,7 +3,7 @@
   const L = {
     ua: {
       title: 'НІЧНИЙ СТАНТ', sub: 'козли по нічному місту',
-      play: 'ГРА', garage: 'ГАРАЖ', settings: 'НАЛАШТУВАННЯ',
+      play: 'ГРА', garage: 'ГАРАЖ', settings: 'НАЛАШТУВАННЯ', mStunt: 'СТАНТ', mCourier: 'КУР\'ЄР', mCourierS: 'Доставка по селу: ями, кочки, зустрічні', mRace: 'ЕНДУРО-ГОНКА', mRaceS: '6 гонщиків · приз за 1-е і 2-е місце', settingsS: 'Налашт.', mapS: 'Карта', stuntMapS: 'Козли й трюки · ',
       back: 'Назад', buy: 'Купити', equip: 'Поставити', equipped: 'Стоїть', owned: 'Куплено', select: 'Вибрати', selected: 'Вибрано',
       bikes: 'Мотоцикли', engine: 'Двигун', chassis: 'Ходова', look: 'Зовнішній вигляд',
       graphics: 'Графіка', controls: 'Керування', sound: 'Звук', game: 'Гра', about: 'Про гру',
@@ -39,7 +39,7 @@
     },
     ru: {
       title: 'НОЧНОЙ СТАНТ', sub: 'козлы по ночному городу',
-      play: 'ИГРА', garage: 'ГАРАЖ', settings: 'НАСТРОЙКИ',
+      play: 'ИГРА', garage: 'ГАРАЖ', settings: 'НАСТРОЙКИ', mStunt: 'СТАНТ', mCourier: 'КУРЬЕР', mCourierS: 'Доставка по деревне: ямы, кочки, встречные', mRace: 'ЭНДУРО-ГОНКА', mRaceS: '6 гонщиков · приз за 1-е и 2-е место', settingsS: 'Настр.', mapS: 'Карта', stuntMapS: 'Козлы и трюки · ',
       back: 'Назад', buy: 'Купить', equip: 'Поставить', equipped: 'Стоит', owned: 'Куплено', select: 'Выбрать', selected: 'Выбран',
       bikes: 'Мотоциклы', engine: 'Двигатель', chassis: 'Ходовая', look: 'Внешний вид',
       graphics: 'Графика', controls: 'Управление', sound: 'Звук', game: 'Игра', about: 'Об игре',
@@ -75,7 +75,7 @@
     },
     en: {
       title: 'NIGHT STUNT', sub: 'wheelies through the night city',
-      play: 'PLAY', garage: 'GARAGE', settings: 'SETTINGS',
+      play: 'PLAY', garage: 'GARAGE', settings: 'SETTINGS', mStunt: 'STUNT', mCourier: 'COURIER', mCourierS: 'Village deliveries: holes, bumps, oncoming traffic', mRace: 'ENDURO RACE', mRaceS: '6 riders · prize for 1st and 2nd', settingsS: 'Settings', mapS: 'Map', stuntMapS: 'Wheelies & tricks · ',
       back: 'Back', buy: 'Buy', equip: 'Equip', equipped: 'Equipped', owned: 'Owned', select: 'Select', selected: 'Selected',
       bikes: 'Bikes', engine: 'Engine', chassis: 'Chassis', look: 'Looks',
       graphics: 'Graphics', controls: 'Controls', sound: 'Sound', game: 'Game', about: 'About',

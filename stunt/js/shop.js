@@ -358,12 +358,7 @@
   function washLoop(ts) {
     if (!W.on) return;
     const L = washLayout(), x = L.c.getContext('2d'), DB = A.DB, save = A.save(), tune = A.tuneOf(save.current), bike = L.bike;
-    // фон: бокс мийки
-    const g = x.createLinearGradient(0, 0, 0, L.h); g.addColorStop(0, '#1d3c5a'); g.addColorStop(0.62, '#2b5779'); g.addColorStop(0.62, '#596470'); g.addColorStop(1, '#3a424c');
-    x.fillStyle = g; x.fillRect(0, 0, L.w, L.h);
-    x.strokeStyle = 'rgba(255,255,255,0.06)'; x.lineWidth = 2; const tz = L.h / 14; for (let y = 0; y < L.h * 0.62; y += tz) { x.beginPath(); x.moveTo(0, y); x.lineTo(L.w, y); x.stroke(); }
-    for (let xx = 0; xx < L.w; xx += tz * 1.6) { x.beginPath(); x.moveTo(xx, 0); x.lineTo(xx, L.h * 0.62); x.stroke(); }
-    x.fillStyle = 'rgba(160,210,255,0.08)'; for (let i = 0; i < 9; i++) x.fillRect((i * 137 + ts * 0.05) % L.w, 0, 2, L.h * 0.62);
+    drawBay(x, L, ts);
     // мотоцикл
     const res = Math.min(2, L.k * 1.4);
     const spr = DB.getSprite(bike, tune, res); if (!spr) { requestAnimationFrame(washLoop); return; }
@@ -408,6 +403,79 @@
       x.restore();
     }
     requestAnimationFrame(washLoop);
+  }
+  // бокс мийки самообслуговування: вид зсередини (задня стіна, бокові стіни в перспективі, стеля з лампами, мокра підлога з трапом)
+  function drawBay(x, L, ts) {
+    const w = L.w, h = L.h, gy = L.oy + L.bike.R * L.k;
+    const bx0 = w * 0.17, bx1 = w * 0.83, by0 = h * 0.1, by1 = Math.min(h * 0.86, gy - h * 0.07);
+    const quad = (pts, fill) => { x.beginPath(); x.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) x.lineTo(pts[i][0], pts[i][1]); x.closePath(); x.fillStyle = fill; x.fill(); };
+    // задня стіна: кахель
+    let g = x.createLinearGradient(0, by0, 0, by1); g.addColorStop(0, '#c9d3da'); g.addColorStop(1, '#9fb0bc');
+    quad([[bx0, by0], [bx1, by0], [bx1, by1], [bx0, by1]], g);
+    const tz = (by1 - by0) / 9;
+    x.strokeStyle = 'rgba(70,90,105,0.35)'; x.lineWidth = Math.max(1, tz * 0.06);
+    for (let y = by0 + tz; y < by1; y += tz) { x.beginPath(); x.moveTo(bx0, y); x.lineTo(bx1, y); x.stroke(); }
+    for (let xx = bx0 + tz; xx < bx1; xx += tz) { x.beginPath(); x.moveTo(xx, by0); x.lineTo(xx, by1); x.stroke(); }
+    // синя смуга кахлю
+    x.fillStyle = '#2f6e9c'; x.fillRect(bx0, by0 + tz * 5, bx1 - bx0, tz);
+    // вивіска
+    const sw = (bx1 - bx0) * 0.36, sh = tz * 1.5, sx = (w - sw) / 2, sy = by0 + tz * 0.9;
+    x.fillStyle = '#123049'; x.fillRect(sx, sy, sw, sh);
+    x.fillStyle = '#ffd23a'; x.font = `800 ${Math.round(sh * 0.48)}px Rubik, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText(t('washT').toUpperCase(), w / 2, sy + sh * 0.42);
+    x.fillStyle = '#9ec6e6'; x.font = `600 ${Math.round(sh * 0.2)}px Rubik, sans-serif`; x.fillText('24/7 · SELF SERVICE · №3', w / 2, sy + sh * 0.8);
+    x.textBaseline = 'alphabetic';
+    // мийний апарат на стіні: корпус, табло, кнопки, шланг
+    const ax = bx1 - tz * 3.1, ay = by0 + tz * 1.2, aw = tz * 2.1, ah = tz * 3.3;
+    x.fillStyle = '#d8dde1'; x.fillRect(ax, ay, aw, ah); x.fillStyle = '#1e4f78'; x.fillRect(ax, ay, aw, ah * 0.18);
+    x.fillStyle = '#0a1a10'; x.fillRect(ax + aw * 0.12, ay + ah * 0.25, aw * 0.76, ah * 0.17);
+    x.fillStyle = '#6dff8a'; x.font = `700 ${Math.round(ah * 0.1)}px monospace`; x.fillText(W.paid ? '$15' : '0:00', ax + aw / 2, ay + ah * 0.38);
+    const bc = ['#e24a3b', '#f2b33d', '#4aa3df', '#5ac46a'];
+    for (let i = 0; i < 4; i++) { x.fillStyle = bc[i]; x.beginPath(); x.arc(ax + aw * (0.22 + (i % 2) * 0.56), ay + ah * (0.56 + (i >> 1) * 0.18), aw * 0.1, 0, 7); x.fill(); }
+    x.strokeStyle = '#1b1d22'; x.lineWidth = Math.max(3, tz * 0.16); x.lineCap = 'round';
+    x.beginPath(); x.moveTo(ax + aw * 0.5, ay + ah); x.bezierCurveTo(ax + aw * 0.5, by1 + tz * 0.6, ax - aw * 1.5, by1 + tz * 0.2, ax - aw * 1.1, by1 - tz * 1.6); x.stroke();
+    x.fillStyle = '#2a2d33'; x.fillRect(ax - aw * 1.25, by1 - tz * 2.6, tz * 0.35, tz * 1.1); // пістолет на гачку
+    // бокові стіни: профнастил у перспективі
+    g = x.createLinearGradient(0, 0, bx0, 0); g.addColorStop(0, '#3d4b57'); g.addColorStop(1, '#5d6e7b');
+    quad([[0, 0], [bx0, by0], [bx0, by1], [0, h]], g);
+    g = x.createLinearGradient(w, 0, bx1, 0); g.addColorStop(0, '#34414c'); g.addColorStop(1, '#566673');
+    quad([[w, 0], [bx1, by0], [bx1, by1], [w, h]], g);
+    x.lineWidth = 1.5;
+    for (let i = 1; i < 9; i++) {
+      const f = i / 9, ff = 1 - Math.pow(1 - f, 1.6);
+      for (const [ex, side] of [[0, bx0], [w, bx1]]) {
+        const xx = ex + (side - ex) * ff, yt = by0 * ff, yb = h + (by1 - h) * ff;
+        x.strokeStyle = 'rgba(0,0,0,0.22)'; x.beginPath(); x.moveTo(xx, yt); x.lineTo(xx, yb); x.stroke();
+        x.strokeStyle = 'rgba(255,255,255,0.07)'; x.beginPath(); x.moveTo(xx + 2, yt); x.lineTo(xx + 2, yb); x.stroke();
+      }
+    }
+    // стеля і дві лампи-трубки
+    quad([[0, 0], [w, 0], [bx1, by0], [bx0, by0]], '#1a1f25');
+    for (const f of [0.36, 0.64]) {
+      const x0 = w * (f < 0.5 ? f - 0.12 : f + 0.12), x1 = bx0 + (bx1 - bx0) * f;
+      x.strokeStyle = 'rgba(230,245,255,0.95)'; x.lineWidth = Math.max(4, h * 0.012);
+      x.beginPath(); x.moveTo(x0, -2); x.lineTo(x1, by0 * 0.85); x.stroke();
+      const lg = x.createRadialGradient(x1, by0 * 0.5, 0, x1, by0 * 0.5, h * 0.45); lg.addColorStop(0, 'rgba(220,240,255,0.18)'); lg.addColorStop(1, 'rgba(220,240,255,0)');
+      x.fillStyle = lg; x.fillRect(0, 0, w, h);
+    }
+    // мокра бетонна підлога з трапом
+    g = x.createLinearGradient(0, by1, 0, h); g.addColorStop(0, '#59636b'); g.addColorStop(1, '#2d3339');
+    quad([[0, h], [bx0, by1], [bx1, by1], [w, h]], g);
+    x.strokeStyle = 'rgba(0,0,0,0.25)'; x.lineWidth = 1.5;
+    for (let i = 1; i < 6; i++) { const f = Math.pow(i / 6, 1.7), y = by1 + (h - by1) * f, xl = bx0 * (1 - f), xr = bx1 + (w - bx1) * f; x.beginPath(); x.moveTo(xl, y); x.lineTo(xr, y); x.stroke(); }
+    // трап по центру
+    const dy = by1 + (h - by1) * 0.55, dw = (bx1 - bx0) * 0.9 + (w - (bx1 - bx0)) * 0.3, dh = Math.max(8, (h - by1) * 0.09);
+    x.fillStyle = '#1c2024'; x.fillRect(w / 2 - dw / 2, dy, dw, dh);
+    x.strokeStyle = '#4a5259'; x.lineWidth = 2; for (let xx = w / 2 - dw / 2 + 6; xx < w / 2 + dw / 2; xx += 9) { x.beginPath(); x.moveTo(xx, dy + 1); x.lineTo(xx, dy + dh - 1); x.stroke(); }
+    // калюжі-відблиски ламп
+    x.fillStyle = 'rgba(200,225,245,0.08)'; for (const [fx, fy, r] of [[0.3, 0.3, 0.09], [0.72, 0.62, 0.12], [0.5, 0.85, 0.16]]) { x.beginPath(); x.ellipse(w * fx, by1 + (h - by1) * fy, w * r, (h - by1) * r * 0.5, 0, 0, 7); x.fill(); }
+    // рама входу в бокс (жовто-чорні стовпи) — ми стоїмо всередині, на краю кадру
+    const pw = w * 0.025;
+    for (const px of [0, w - pw]) { x.fillStyle = '#1b1c20'; x.fillRect(px, 0, pw, h); x.save(); x.beginPath(); x.rect(px, 0, pw, h); x.clip(); x.fillStyle = '#e8b923'; for (let y = -pw; y < h; y += pw * 2.4) { x.beginPath(); x.moveTo(px, y); x.lineTo(px + pw, y - pw); x.lineTo(px + pw, y + pw * 0.2); x.lineTo(px, y + pw * 1.2); x.fill(); } x.restore(); }
+    x.fillStyle = '#23262c'; x.fillRect(0, 0, w, h * 0.035);
+    // краплі зі стелі
+    x.fillStyle = 'rgba(190,225,255,0.55)';
+    for (let i = 0; i < 7; i++) { const px = bx0 + ((i * 211) % 1000) / 1000 * (bx1 - bx0), ph = ((ts * 0.0005 + i * 0.37) % 1); x.fillRect(px, by0 + ph * (by1 - by0), 2, 7); }
   }
   function sampleWeights(spr) {
     const c = document.createElement('canvas'); c.width = GW; c.height = GH;
@@ -633,7 +701,7 @@
     $('w-close').onclick = () => { A.click(); A.show('city'); };
   }
   function applyLang() {
-    for (const [id, k] of [['c-title', 'cityT'], ['c-salon-t', 'salon'], ['c-parts-t', 'parts'], ['c-flea-t', 'flea'], ['c-wash-t', 'wash'], ['c-salon-s', 'salonSub'], ['c-parts-s', 'partsSub'], ['c-flea-s', 'fleaSub'], ['c-wash-s', 'washSub'], ['b-city', 'city'], ['wash-rinse', 'washRinse']]) { const el = $(id); if (el) el.textContent = t(k); }
+    for (const [id, k] of [['c-title', 'cityT'], ['c-salon-t', 'salon'], ['c-parts-t', 'parts'], ['c-flea-t', 'flea'], ['c-wash-t', 'wash'], ['c-salon-s', 'salonSub'], ['c-parts-s', 'partsSub'], ['c-flea-s', 'fleaSub'], ['c-wash-s', 'washSub'], ['b-city-t', 'city'], ['wash-rinse', 'washRinse']]) { const el = $(id); if (el) el.textContent = t(k); }
     const d = A.save().bikes[A.save().current]; const el = $('c-wash-d'); if (el && d) el.textContent = `${t('washDirt')}: ${Math.round((d.dirt || 0) * 100)}%`;
   }
   window.Shop = {

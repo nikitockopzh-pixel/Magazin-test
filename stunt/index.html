@@ -19,13 +19,31 @@ h1,h2,h3,.disp{font-family:"Russo One",Impact,sans-serif;font-weight:400;margin:
 .screen{position:fixed;inset:0;display:none;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 .screen.on{display:flex}
 /* меню */
-#menu{flex-direction:column;justify-content:center;align-items:flex-start;gap:clamp(10px,2.4vh,22px);padding-left:max(6vw,env(safe-area-inset-left));background:linear-gradient(90deg,rgba(6,7,16,.86) 0%,rgba(6,7,16,.55) 38%,rgba(6,7,16,0) 62%)}
-#menu h1{font-size:clamp(34px,7.5vh,78px);line-height:1;color:#fff;}
-#menu .sub{color:var(--cyan);font-size:clamp(14px,2.4vh,20px);margin-top:-6px}
-.mbtn{display:block;width:min(340px,70vw);padding:clamp(10px,2.2vh,18px) 22px;font:clamp(18px,3.4vh,28px)/1 "Russo One",Impact,sans-serif;text-align:left;border-radius:var(--r);background:rgba(20,24,51,.85);border:2px solid rgba(255,255,255,.12);transition:transform .12s,border-color .12s,background .12s}
-.mbtn:hover,.mbtn:focus-visible{transform:translateX(6px);border-color:var(--pink);background:rgba(40,20,60,.9)}
-.mbtn.main{background:var(--pink);color:#14041a;border-color:var(--pink);}
-.mbtn.main:hover{background:#ff5ce0}
+#menu{align-items:stretch;padding-left:max(4vw,env(safe-area-inset-left));background:linear-gradient(90deg,rgba(8,9,13,.92) 0%,rgba(8,9,13,.78) 30%,rgba(8,9,13,0) 56%)}
+#menu .mside{display:flex;flex-direction:column;justify-content:center;gap:clamp(8px,2vh,16px);width:min(400px,52vw);max-height:100%}
+#menu .brand h1{font-size:clamp(28px,6.4vh,60px);line-height:1;color:#f3efe6}
+#menu .brand .sub{color:var(--mute);font-size:clamp(12px,2.2vh,17px);margin-top:4px}
+#menu .modes{display:flex;flex-direction:column;gap:clamp(6px,1.4vh,10px)}
+.mode{display:flex;align-items:center;gap:12px;width:100%;padding:clamp(6px,1.5vh,12px) 12px clamp(6px,1.5vh,12px) 10px;text-align:left;border-radius:12px;background:#17181e;border:1px solid #2a2c35;border-left:4px solid var(--ac,#c9a86a);transition:background .12s,transform .12s}
+.mode:hover,.mode:focus-visible{background:#1f2129;transform:translateX(3px)}
+.mode:active{transform:translateX(1px) scale(.99)}
+.mode .mi{flex:none;display:grid;place-items:center;width:clamp(34px,7vh,48px);height:clamp(34px,7vh,48px);border-radius:10px;background:#23252e;color:var(--ac,#c9a86a)}
+.mode .mi svg{width:70%;height:70%}
+.mode .mt{flex:1;display:flex;flex-direction:column;line-height:1.15}
+.mode b{font:clamp(15px,3vh,22px)/1.05 "Russo One",Impact,sans-serif;font-weight:400;color:#f3efe6}
+.mode small{color:var(--mute);font-size:clamp(11px,1.9vh,13.5px);margin-top:3px}
+.mode .go{flex:none;color:var(--ac,#c9a86a);font-size:13px;opacity:.8}
+.mode.m-stunt{--ac:#d9a441;background:#2a2316;border-color:#4a3c22;border-left-color:#d9a441}
+.mode.m-stunt:hover{background:#33291a}
+.mode.m-stunt .mi{background:#d9a441;color:#1b1407}
+.mode.m-courier{--ac:#8fbf7a}
+.mode.m-race{--ac:#d9605a}
+.mnav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.mnav button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:clamp(5px,1.2vh,9px) 2px;border-radius:10px;background:#17181e;border:1px solid #2a2c35;color:#d6d3cb;font-size:clamp(10.5px,1.8vh,13px);font-weight:700;line-height:1.1;text-align:center}
+.mnav button:hover,.mnav button:focus-visible{background:#22242c;color:#fff}
+.mnav svg{width:clamp(20px,4.2vh,28px);height:clamp(20px,4.2vh,28px);color:#b9c2cf}
+.mnav span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-height:420px){#menu .brand .sub{display:none}}
 .pill{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:rgba(10,12,28,.8);border:1px solid rgba(255,255,255,.14);font-weight:700}
 .money{color:var(--lime)}
 #menu .topbar{position:absolute;top:max(14px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
@@ -241,18 +259,28 @@ input[type=range]{width:min(260px,100%);accent-color:var(--pink);height:32px}
 <canvas id="cv"></canvas>
 
 <section id="menu" class="screen on">
+  <div class="mside">
+    <header class="brand">
+      <h1 data-t="title">НІЧНИЙ СТАНТ</h1>
+      <div class="sub" data-t="sub">козли по нічному місту</div>
+    </header>
+    <div class="modes">
+      <button class="mode m-stunt" id="b-play"><span class="mi"><svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="29" r="5.5"/><circle cx="29" cy="15" r="5.5"/><path d="M10 29 L18 24 M18 24 L29 15 M14 21 L23 15 M26 7 L28.5 11 M18 24 L22 18"/><path d="M3 36 H17" stroke-width="2"/></svg></span><span class="mt"><b data-t="mStunt">СТАНТ</b><small id="m-map-s"></small></span><span class="go">▶</span></button>
+      <button class="mode m-courier" id="b-courier"><span class="mi"><svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="14" width="26" height="20" rx="3"/><path d="M14 14 v-4 a6 6 0 0 1 12 0 v4 M7 21 h26"/></svg></span><span class="mt"><b data-t="mCourier">КУР'ЄР</b><small data-t="mCourierS"></small></span><span class="go">▶</span></button>
+      <button class="mode m-race" id="b-race"><span class="mi"><svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 35 V6"/><path d="M9 7 h22 v15 H9" /><path d="M9 7 h5.5 v5 H9 z M20 7 h5.5 v5 H20 z M14.5 12 h5.5 v5 h-5.5 z M25.5 12 H31 v5 h-5.5 z M9 17 h5.5 v5 H9 z M20 17 h5.5 v5 H20 z" fill="currentColor" stroke-width="0"/></svg></span><span class="mt"><b data-t="mRace">ЕНДУРО-ГОНКА</b><small data-t="mRaceS"></small></span><span class="go">▶</span></button>
+    </div>
+    <nav class="mnav">
+      <button id="b-garage"><svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17 L20 7 L35 17 V34 H5 Z"/><path d="M11 34 V21 h18 v13 M11 25.5 h18 M11 30 h18"/></svg><span data-t="garage">ГАРАЖ</span></button>
+      <button id="b-city"><svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 34 h32 M7 34 V16 h9 v18 M16 34 V8 h10 v26 M26 34 V20 h7 v14"/><path d="M19.5 13 h3 M19.5 18 h3 M19.5 23 h3 M10 21 h3 M10 26 h3" stroke-width="2"/></svg><span id="b-city-t">МІСТО</span></button>
+      <button id="b-map"><svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10 L14 6 L26 10 L35 6 V30 L26 34 L14 30 L5 34 Z M14 6 V30 M26 10 V34"/></svg><span data-t="mapS">Карта</span></button>
+      <button id="b-settings"><svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11 H34 M6 20 H34 M6 29 H34"/><circle cx="14" cy="11" r="3.6" fill="#17181e"/><circle cx="26" cy="20" r="3.6" fill="#17181e"/><circle cx="17" cy="29" r="3.6" fill="#17181e"/></svg><span data-t="settingsS">НАЛАШТ.</span></button>
+    </nav>
+  </div>
   <div class="topbar">
+    <span class="pill" id="m-best"></span>
     <span class="pill money" id="m-money">$0</span>
     <button class="ibtn" id="b-full" aria-label="Fullscreen">⛶</button>
   </div>
-  <h1 data-t="title">НІЧНИЙ СТАНТ</h1>
-  <div class="sub" data-t="sub">козли по нічному місту</div>
-  <button class="mbtn main" id="b-play" data-t="play">ГРА</button>
-  <button class="mbtn" id="b-map">КАРТА</button>
-  <button class="mbtn" id="b-garage" data-t="garage">ГАРАЖ</button>
-  <button class="mbtn" id="b-city">МІСТО</button>
-  <button class="mbtn" id="b-settings" data-t="settings">НАЛАШТУВАННЯ</button>
-  <span class="pill" id="m-best"></span>
 </section>
 
 <section id="garage" class="screen sheet">
