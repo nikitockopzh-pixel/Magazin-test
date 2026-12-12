@@ -51,6 +51,13 @@
     pt(x + h * rr(7, 9) * (big ? 1.4 : 1), base, 0);     // довге приземлення
     flat(rr(10, 18));
   }
+  // великі кочки: серія високих круглих горбів
+  function bumps(n, h) {
+    features.push({ x, kind: 'bumps' });
+    const base = y; flat(rr(10, 16));
+    for (let i = 0; i < n; i++) { pt(x + rr(5, 8), base + h * rr(0.75, 1.15), 0); pt(x + rr(5, 8), base, 0); }
+    flat(rr(8, 14));
+  }
   function pit(w, depth) {
     features.push({ x, kind: 'pit' });
     const base = y; flat(rr(8, 14));
@@ -69,12 +76,13 @@
   while (x < LEN) {
     const d = Math.min(1, (x - 450) / 9000), k = r();
     flat(rr(25, 60));
-    if (k < 0.2) dunes((3 + r() * 4) | 0, 0.9 + 1.5 * d);
-    else if (k < 0.38) whoops((5 + r() * 5) | 0, 0.28 + 0.22 * d);
-    else if (k < 0.5) table(0.8 + rr(0.1, 0.9) + 1.1 * d);
-    else if (k < 0.62) gap(1.0 + rr(0.1, 0.7) + 0.9 * d, 7 + rr(0, 5) + 4 * d, 0.5 + rr(0.1, 0.5));
-    else if (k < 0.74) kicker(1.1 + rr(0.1, 0.8) + 1.3 * d, r() < 0.3);
-    else if (k < 0.84) pit(7 + r() * 8, 0.6 + r() * (0.9 + 0.8 * d));
+    if (k < 0.14) dunes((3 + r() * 4) | 0, 0.9 + 1.5 * d);
+    else if (k < 0.27) whoops((5 + r() * 5) | 0, 0.28 + 0.22 * d);
+    else if (k < 0.38) table(0.8 + rr(0.1, 0.9) + 1.1 * d);
+    else if (k < 0.49) gap(1.0 + rr(0.1, 0.7) + 0.9 * d, 7 + rr(0, 5) + 4 * d, 0.5 + rr(0.1, 0.5));
+    else if (k < 0.66) kicker(1.1 + rr(0.1, 0.8) + 1.3 * d, r() < 0.35);
+    else if (k < 0.8) bumps((3 + r() * 3) | 0, 0.9 + rr(0, 0.5) + 0.8 * d);
+    else if (k < 0.88) pit(7 + r() * 8, 0.6 + r() * (0.9 + 0.8 * d));
     else hill(2.5 + r() * 2.5 + 2 * d, 38 + r() * 30, 18 + r() * 22);
   }
   pt(x + 200, y, 0);

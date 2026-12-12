@@ -226,8 +226,18 @@
     const hip = local2world(b.a.hip[0], b.a.hip[1], s.theta, s.x, b.R, 0);
     G.crash = { t: 0, phi: G.sand ? s.phi : 0, theta: s.theta, omega: Math.max(1, s.omega), v: s.v, x: s.x, down: false, lift: 0,
       pose: DB.riderPose(b.a, s.theta), r: { x: hip[0], y: hip[1], vx: s.v * 0.7, vy: 1.4, rot: s.theta, vr: 2.6 } };
+    // реальні пошкодження від падіння: чим швидше і кривіше впав — тим сильніше (лікується в гаражі)
+    const rnd = () => Math.random();
+    const hit = (0.6 + rnd() * 0.8) * (0.4 + s.v * 0.05 + Math.min(1.5, Math.abs(s.omega) * 0.15));
+    const dmgMap = { loop: { frame: 0.18, arm: 0.14 }, flip: { frame: 0.3, fork: 0.2, arm: 0.12 }, face: { fork: 0.38, frame: 0.18 }, wall: { fork: 0.45, frame: 0.3 } }[s.crashReason] || {};
+    G.crashDmg = {};
+    if (!s.spec.god && G.sand) for (const k in dmgMap) { const d = Math.min(1, dmgMap[k] * hit); const before = s.hp[k]; s.hp[k] = Math.max(0, s.hp[k] - d); G.crashDmg[k] = before - s.hp[k]; }
+    // якщо деталь не витримала — вона ламається по-справжньому (розвалюється)
+    if (s.crashReason === 'loop' || s.crashReason === 'flip' || s.crashReason === 'face' || s.crashReason === 'wall') {
+      if (s.hp.frame <= 0.001) s.crashReason = 'frame'; else if (s.hp.fork <= 0.001) s.crashReason = 'fork'; else if (s.hp.arm <= 0.001) s.crashReason = 'arm';
+    }
     // поломка конструкції: частини відлітають
-    const R0 = s.crashReason, rnd = () => Math.random();
+    const R0 = s.crashReason;
     const mk = (id, px, dir) => ({ id, px, ox: 0, oy: 0, vx: dir * (1.8 + rnd() * 3), vy: 2.5 + rnd() * 3, rot: 0, vr: dir * -(3 + rnd() * 4) });
     G.crash.parts = [];
     if (R0 === 'fork' || R0 === 'frame') G.crash.parts.push(mk('f', b.wb, 1));
@@ -283,15 +293,27 @@
     $('r-best').textContent = s.bestWheelie.toFixed(1) + ' м';
     $('r-dist').textContent = s.x.toFixed(0) + ' м';
     $('r-earn').textContent = '+' + fmtMoney(G.earn);
-    $('r-reason').textContent = s.crashReason ? (tr('reason' + s.crashReason[0].toUpperCase() + s.crashReason.slice(1)) || '') : '';
+    const dm = Object.entries(G.crashDmg || {}).filter(([, v]) => v > 0.005).map(([k, v]) => tr('hp' + k[0].toUpperCase() + k.slice(1)) + ' −' + Math.round(v * 100) + '%').join(', ');
+    $('r-reason').textContent = (s.crashReason ? (tr('reason' + s.crashReason[0].toUpperCase() + s.crashReason.slice(1)) || '') : '') + (dm ? ' · ' + dm : '');
     $('rec').style.display = rec ? 'block' : 'none';
     endRun();
     show('crash');
   }
 
   // ---------------- рендер
+  // адаптивна роздільність: якщо кадри повільні — малюємо в меншій роздільності (гра не лагає), якщо швидкі — повертаємо
+  const AR = { k: 1, acc: 0, n: 0, cd: 0 };
+  function adaptRes(dt) {
+    if (G.mode !== 'play') return;
+    AR.acc += dt; AR.n++; AR.cd -= dt;
+    if (AR.acc < 0.75) return;
+    const fps = AR.n / AR.acc; AR.acc = 0; AR.n = 0;
+    if (AR.cd > 0) return;
+    if (fps < 42 && AR.k > 0.55) { AR.k = Math.max(0.55, AR.k - 0.15); AR.cd = 1.5; }
+    else if (fps > 57 && AR.k < 1) { AR.k = Math.min(1, AR.k + 0.1); AR.cd = 4; }
+  }
   function resize() {
-    const dpr = Math.min(2, window.devicePixelRatio || 1) * ST().res;
+    const dpr = Math.min(2, window.devicePixelRatio || 1) * ST().res * AR.k;
     const w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr);
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     G.dpr = dpr;
@@ -915,7 +937,7 @@
   function tick(now) {
     let dt = Math.min(0.05, (now - last) / 1000); last = now;
     G.fpsN++; G.fpsT += dt; if (G.fpsT > 0.5) { G.fps = Math.round(G.fpsN / G.fpsT); G.fpsN = 0; G.fpsT = 0; }
-    resize();
+    adaptRes(dt); resize();
     const cam = G.mode === 'play' || G.mode === 'crash' || G.mode === 'pause' ? G.camX : G.camX;
     if (G.mode === 'play') {
       if (!G.crash) gameStep(dt); else crashStep(dt);

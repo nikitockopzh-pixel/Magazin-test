@@ -79,12 +79,15 @@
     if (s.air) N = 0;
     else if (s.theta > 0.002) N = m * G * Math.cos(s.phi);
     else N = Math.min(m * G, Math.max(0.15 * m * G, m * (G * (L - b) / L + s.a * h / L)));
-    const mu = sp.mu * (s.flat ? 0.5 : 1);
+    // наслідки поломок: кривий маятник гірше тримає зчеплення, погнута вилка/тріснута рама — опір і хитання
+    const hp = s.hp, bentF = Math.max(0, 0.75 - hp.fork) / 0.75, bentA = Math.max(0, 0.75 - hp.arm) / 0.75, crk = Math.max(0, 0.7 - hp.frame) / 0.7;
+    const mu = sp.mu * (s.flat ? 0.5 : 1) * (1 - 0.3 * bentA);
 
-    const drag = 0.5 * 1.2 * sp.cdA * s.v * s.v + (s.v > 0.05 ? 0.018 * m * G : 0) + (T && !s.air ? m * G * Math.sin(s.phi) : 0);
+    const drag = 0.5 * 1.2 * sp.cdA * s.v * s.v + (s.v > 0.05 ? (0.018 + 0.05 * bentF + 0.03 * bentA) * m * G : 0) + (T && !s.air ? m * G * Math.sin(s.phi) : 0);
     // гальмо наростає не миттєво: чим плавніше налаштовано — тим повільніше
-    s.brk += (inp.brake - s.brk) * Math.min(1, dt / (0.03 + (sp.brakeSoft || 0) * 0.5));
-    const Tb = s.brk * sp.brakeT * (s.ww > 0.01 ? 1 : 0);
+    // натискання плавне (налаштування), відпускання швидке — вилка одразу відбивається назад
+    s.brk += (inp.brake - s.brk) * Math.min(1, dt / (inp.brake < s.brk ? 0.04 : 0.03 + (sp.brakeSoft || 0) * 0.5));
+    const Tb = s.brk * sp.brakeT * (s.ww > 0.01 ? 1 : 0) * (1 - 0.35 * bentF);
 
     const vPrev = s.v, wwPrev = s.ww;
     const Iw = sp.Iw;
@@ -195,7 +198,9 @@
       // прогресивна пружина: наприкінці ходу (пробій) жорсткішає, ліміти ходу гасять удар
       const kP = x => 1 + 5 * Math.max(0, x - 0.75) * Math.max(0, x - 0.75) + 4 * Math.max(0, -0.25 - x);
       s.vr += (w0 * w0 * kP(s.sr) * (tr - s.sr) - 2 * zeta * w0 * s.vr) * dt; s.sr += s.vr * dt;
-      s.vf += (w0 * w0 * kP(s.sf) * (tf - s.sf) - 2 * zeta * w0 * s.vf) * dt; s.sf += s.vf * dt;
+      // вилка: відбій (розтягнення) швидкий — жорсткіша пружина й менше демпфування на відбої
+      const reb = tf < s.sf, wf = reb ? w0 * 1.45 : w0, zf = reb ? zeta * 0.8 : zeta;
+      s.vf += (wf * wf * kP(s.sf) * (tf - s.sf) - 2 * zf * wf * s.vf) * dt; s.sf += s.vf * dt;
       s.sr = Math.max(-0.4, Math.min(1.2, s.sr)); s.sf = Math.max(-0.4, Math.min(1.2, s.sf));
     }
     // передпідготовка: гальмом стиснута вилка «заряджає» підйом; без неї мотоцикл гірше встає від самого газу
@@ -215,7 +220,9 @@
     // реакція: розкручування заднього колеса підкидає перед
     alpha += Iw * (s.ww - wwPrev) / dt / I;
     alpha -= s.omega * sp.pitchDamp + 0.55 * Math.abs(s.omega) * s.omega; // квадратичний опір: підйом без «вильоту»
-    alpha += s.rocked * 2.6; // присідання підвіски підштовхує нос, віддача — опускає
+    alpha += s.rocked * 2.6;
+    // погнута вилка/тріснута рама: мотоцикл «гуляє» на козлі
+    if ((bentF > 0 || crk > 0) && s.theta > 0.05) alpha += (bentF * 0.8 + crk * 1.2) * Math.sin(s.x * 2.3 + s.theta * 7) * (2 + s.v * 0.15); // присідання підвіски підштовхує нос, віддача — опускає
     // заднє гальмо на козлі: колесо гальмується, перед опускається назад на колесо
     if (s.brk > 0.01 && s.theta > 0.01) alpha -= s.brk * (sp.brakeTip || 0) * (3 + 4 * Math.min(1, s.theta)) + (s.omega > 0 ? s.brk * (sp.brakeTip || 0) * 1.8 * s.omega : 0);
     // --- заднє крило впирається в асфальт: пружинить, гнеться, стирається
@@ -286,7 +293,7 @@
     const phiG = Math.atan(T.dH(hitX));
     const vn = -s.v * Math.sin(phiG) + s.vy * Math.cos(phiG);
     const impact = Math.max(0, -vn);
-    const vS = sp.landSafe || 7;
+    const vS = (sp.landSafe || 7) * (0.55 + 0.45 * s.hp.frame) * (0.7 + 0.3 * s.hp.fork); // пошкоджене витримує менше
     let sev = Math.max(0, impact - vS) / vS * 1.4 + Math.max(0, Math.abs(eps) - 0.22) * Math.min(1.5, impact / 3);
     const front = frontHit && !rearHit && eps < -0.05, rear = rearHit && !frontHit && eps > 0.05;
     const dmg = { frame: 0, arm: 0, fork: 0, tire: 0 };

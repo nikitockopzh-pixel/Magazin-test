@@ -854,29 +854,25 @@
     // Рух корпусу = поворот навколо точки P + зсув уздовж осі вилки, підібрані так, щоб
     // верх вилки йшов точно вздовж її осі (без зламу), а зад опускався на dr.
     const wb = bike.wb, r = g.rake, cr = Math.cos(r), srk = Math.sin(r);
-    const dr = Math.max(-0.25, Math.min(1, sr - 0.2)) * g.tr * 1.3, df = Math.max(0, Math.min(1, sf - 0.1)) * wb * 0.12;
+    const dr = Math.max(-0.25, Math.min(1, sr - 0.2)) * g.tr * 1.3, df = Math.max(0, Math.min(1, sf - 0.1)) * wb * 0.085;
     const Hd = g.head, D = -Hd[1] / srk, Px = Hd[0] - cr * D;
     const phi = (df - dr) / (D * cr + Px), tA = df / cr - phi * D;
     const cph = Math.cos(phi), sph = Math.sin(phi), ox = tA * srk, oy = tA * cr;
     const T = ([x, y]) => { const dx = x - Px, dy = y; return [Px + dx * cph - dy * sph + ox, dx * sph + dy * cph + oy]; };
     const Pv = g.pivot, P2 = T(Pv);
     const beta = Math.atan2(P2[1], P2[0]) - Math.atan2(Pv[1], Pv[0]);
-    const needSplit = Math.abs(dr) > 0.3 || Math.abs(df) > 0.3;
+    const bentF = opt.hp ? Math.max(0, 0.75 - opt.hp.fork) / 0.75 : 0; // погнута вилка
+    const needSplit = Math.abs(dr) > 0.3 || Math.abs(df) > 0.3 || bentF > 0;
     const bend = opt.bend || 0, wear = opt.wear != null ? opt.wear : (tune.wear || 0);
     // задній амортизатор позаду корпусу: від маятника вгору під пластик
     const cb = Math.cos(beta), sb = Math.sin(beta);
     drawShock(ctx, bike, tune, T(g.sTop), [g.sBot[0] * cb - g.sBot[1] * sb, g.sBot[0] * sb + g.sBot[1] * cb]);
-    if (spr && needSplit) {
-      // нижня частина вилки (подовжена вгору — верхня труба заходить на неї при будь-якому ході)
-      drawPiece(ctx, spr, g.forkLow);
-      drawPiece(ctx, spr, g.hubF);
-    }
     ctx.save();
     ctx.translate(ox, oy); ctx.translate(Px, 0); ctx.rotate(phi); ctx.translate(-Px, 0);
     if (spr) {
       if (needSplit) {
         ctx.save();
-        for (const pl of [g.forkPoly, g.hubF, g.armPoly, g.hubR]) { ctx.beginPath(); ctx.rect(SP.x0 - 50, SP.y0 - 50, SP.w + 100, SP.h + 100); polyPath(ctx, pl); ctx.clip('evenodd'); }
+        for (const pl of g.holes) { ctx.beginPath(); ctx.rect(SP.x0 - 50, SP.y0 - 50, SP.w + 100, SP.h + 100); polyPath(ctx, pl); ctx.clip('evenodd'); }
         drawBody(ctx, bike, spr, bend, wear);
         ctx.restore();
       } else drawBody(ctx, bike, spr, bend, wear);
@@ -890,6 +886,9 @@
     if (opt.hp) drawCracks(ctx, bike, opt.hp);
     ctx.restore();
     if (spr && needSplit) {
+      // нижня частина вилки (перо), маточина і крило на пері — поверх рами: верхня труба ховається в перо
+      if (bentF > 0) { ctx.save(); ctx.translate(wb, 0); ctx.rotate(-bentF * 0.16); ctx.translate(-wb, 0); drawPiece(ctx, spr, g.forkPoly); ctx.restore(); } else drawPiece(ctx, spr, g.forkPoly);
+      drawPiece(ctx, spr, g.hubF); if (g.fender) drawPiece(ctx, spr, g.fender);
       ctx.save(); ctx.rotate(beta); drawPiece(ctx, spr, g.armPoly); drawPiece(ctx, spr, g.hubR); ctx.restore();
       ctx.save(); ctx.fillStyle = '#2a2c33'; ctx.beginPath(); ctx.arc(P2[0], P2[1], 7, 0, 7); ctx.fill(); ctx.restore();
     }
@@ -960,16 +959,19 @@
     const wb = bike.wb, t = bike.type;
     const rake = (({ sport: 24, naked: 26, scooter: 29, moto: 27 })[t] || 27) * Math.PI / 180;
     const fl = wb * 0.74, hw = wb * 0.052, ux = -Math.sin(rake), uy = -Math.cos(rake), nx = Math.cos(rake), ny = -Math.sin(rake);
-    const Fx = wb, Fy = 0, up = fl * (t === 'sport' ? 0.27 : t === 'scooter' ? 0.35 : 0.42), dn = bike.R * 0.1;
+    const FK = { dirt: [0.42, null], scooter: [0.3, [0.2, 0.34]], pit: [0.52, null], emoto: [0.5, [0.35, 0.5]], moto: [0.52, [0.29, 0.45]], sport: [0.35, [0.27, 0.36]], naked: [0.46, [0.27, 0.43]] }[bike.id] || [0.42, null];
+    const Fx = wb, Fy = 0, up = fl * FK[0], dn = bike.R * 0.35;
     const forkPoly = [[Fx - ux * dn - nx * hw, Fy - uy * dn - ny * hw], [Fx - ux * dn + nx * hw, Fy - uy * dn + ny * hw], [Fx + ux * up + nx * hw, Fy + uy * up + ny * hw], [Fx + ux * up - nx * hw, Fy + uy * up - ny * hw]];
     const pivot = t === 'scooter' ? [wb * 0.2, -wb * 0.12] : [wb * 0.36, -wb * 0.15];
     const L = Math.hypot(pivot[0], pivot[1]), dx = pivot[0] / L, dy = pivot[1] / L, ax = -dy, ay = dx, aw = wb * 0.05;
     const armPoly = [[-bike.R * 0.1 * dx - ax * aw, -bike.R * 0.1 * dy - ay * aw], [-bike.R * 0.1 * dx + ax * aw, -bike.R * 0.1 * dy + ay * aw], [pivot[0] + dx * wb * 0.03 + ax * aw, pivot[1] + dy * wb * 0.03 + ay * aw], [pivot[0] + dx * wb * 0.03 - ax * aw, pivot[1] + dy * wb * 0.03 - ay * aw]];
     const hb = (cx) => [[cx - wb * 0.11, -wb * 0.1], [cx + wb * 0.11, -wb * 0.1], [cx + wb * 0.11, wb * 0.16], [cx - wb * 0.11, wb * 0.16]];
-    const ext = up + wb * 0.07;
-    const forkLow = [forkPoly[0], forkPoly[1], [Fx + ux * ext + nx * hw, Fy + uy * ext + ny * hw], [Fx + ux * ext - nx * hw, Fy + uy * ext - ny * hw]];
-    bike._geo = { rake, fl, head: [Fx + ux * up, Fy + uy * up], forkPoly, forkLow, armPoly, hubF: hb(wb), hubR: hb(0), pivot, tr: wb * 0.1, tf: wb * 0.115,
+    // переднє крило, що кріпиться до нижньої частини вилки (їде з колесом)
+    let fender = null;
+    if (FK[1]) { const ya = -fl * FK[1][1] * Math.cos(rake), yb = -fl * FK[1][0] * Math.cos(rake), xa = Fx + ux * fl * FK[1][1] - wb * 0.065; fender = [[xa, ya], [Fx + wb * 0.32, ya], [Fx + wb * 0.32, yb], [xa, yb]]; }
+    bike._geo = { rake, fl, head: [Fx + ux * up, Fy + uy * up], forkPoly, fender, armPoly, hubF: hb(wb), hubR: hb(0), pivot, tr: wb * 0.1, tf: wb * 0.115,
       sTop: [pivot[0] * 0.5 + wb * 0.05, bike.a.hip[1] + (t === 'scooter' ? 60 : 20)], sBot: [pivot[0] * 0.5, pivot[1] * 0.5 - 8], seatY: bike.a.hip[1] + (t === 'scooter' ? 85 : 45) };
+    bike._geo.holes = [forkPoly, bike._geo.hubF, armPoly, bike._geo.hubR].concat(fender ? [fender] : []);
     return bike._geo;
   }
   const SHOCK_COL = { stock: '#9aa0aa', soft: '#d9a441', sport: '#d9d9de', race: '#e0603a' };

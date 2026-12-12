@@ -410,7 +410,7 @@
       ctx.fillStyle = '#4b3a2b'; ctx.fillRect(px - 2, gy - sz * 1.9, 4, sz * 1.9);
       ctx.fillStyle = '#e9c35a'; ctx.save(); ctx.translate(px, gy - sz * 2.2); ctx.rotate(Math.PI / 4); ctx.fillRect(-sz * 0.5, -sz * 0.5, sz, sz); ctx.restore();
       ctx.fillStyle = '#2b2118'; ctx.font = `700 ${Math.round(sz * 0.62)}px Rubik, sans-serif`; ctx.textAlign = 'center';
-      ctx.fillText(f.kind === 'pit' ? '▽' : f.kind === 'whoops' ? '≈' : f.kind === 'hill' ? '▲' : '⌒', px, gy - sz * 2.2 + sz * 0.22);
+      ctx.fillText(f.kind === 'pit' ? '▽' : f.kind === 'whoops' ? '≈' : f.kind === 'hill' ? '▲' : f.kind === 'bumps' ? '∩∩' : f.kind === 'kicker' ? '◢' : '⌒', px, gy - sz * 2.2 + sz * 0.22);
     }
     const km = Math.floor(x0 / 100), km2 = Math.ceil((x0 + w / ppm) / 100);
     for (let i = km; i <= km2; i++) {
