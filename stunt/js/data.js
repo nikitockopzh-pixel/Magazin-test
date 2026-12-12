@@ -324,7 +324,7 @@
       Je: p.Je * Je, Iw: p.Iw, mu: (p.mu + mu) * (admin.grip || 1),
       clutchCap: Tmax * p.clutchK * clutch * (admin.clutch || 1), cdA: p.cdA, eta: 0.92,
       brakeT: m * 9.81 * R * 0.9, crashAngle: p.crash * Math.PI / 180, pitchDamp: 0.35,
-      electric: !!p.electric, god: !!admin.god, wear: tune.wear || 0, fenderK: 80,
+      electric: !!p.electric, god: !!admin.god, wear: tune.wear || 0, fenderK: 55,
       powerMult: pw, // для звуку/статів
     };
   }

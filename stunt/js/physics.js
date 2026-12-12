@@ -172,7 +172,7 @@
     if (s.pen > 0) {
       const K = sp.fenderK * (1 - 0.75 * Math.min(1, s.bend / cap));
       alpha -= K * s.pen + (s.omega > 0 ? 9 : 3) * s.omega;
-      if (s.pen > 0.035) s.bend += (s.pen - 0.035) * 11 * dt + Math.max(0, s.omega - 1) * 1.0 * dt + 0.2 * dt;
+      if (s.pen > 0.035) s.bend += (s.pen - 0.035) * 22 * dt + Math.max(0, s.omega - 1) * 2.0 * dt + 0.6 * dt;
       if (s.v > 0.3) {
         s.scrape = Math.min(1, 0.35 + s.pen * 8);
         s.wear = Math.min(1, s.wear + s.v * dt * 0.0012 * (0.5 + s.pen * 12));
