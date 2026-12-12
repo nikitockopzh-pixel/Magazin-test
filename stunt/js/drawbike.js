@@ -854,17 +854,19 @@
     // Газ → просідає лише зад (dr); гальмо → лише перед (df).
     const wb = bike.wb;
     const dr = Math.max(-0.5, (sr - 0.2)) * g.tr * 1.5, df = Math.max(-0.3, (sf - 0.1)) * wb * 0.14;
-    const al = Math.atan2(df - dr, wb), ca = Math.cos(al), sa = Math.sin(al);
-    const Pv = g.pivot, P2 = [Pv[0] * ca - Pv[1] * sa, Pv[0] * sa + Pv[1] * ca + dr];
+    // верх вилки їде вздовж осі вилки (не по вертикалі), тому труба лишається співвісною з нижньою частиною
+    const dxf = df * Math.tan(g.rake), fdx = wb + dxf, fdy = df - dr;
+    const al = Math.atan2(fdy, fdx), sx = Math.hypot(fdx, fdy) / wb, ca = Math.cos(al), sa = Math.sin(al);
+    const Pv = g.pivot, P2 = [Pv[0] * sx * ca - Pv[1] * sa, Pv[0] * sx * sa + Pv[1] * ca + dr];
     const beta = Math.atan2(P2[1], P2[0]) - Math.atan2(Pv[1], Pv[0]);
-    const T = ([x, y]) => [x * ca - y * sa, x * sa + y * ca + dr];
+    const T = ([x, y]) => [x * sx * ca - y * sa, x * sx * sa + y * ca + dr];
     const needSplit = Math.abs(dr) > 0.4 || Math.abs(df) > 0.4;
     if (spr && needSplit) {
       // нижня частина вилки (під рамою, щоб верхня труба заходила на неї)
       for (const pl of [g.forkPoly, g.hubF]) { ctx.save(); ctx.beginPath(); polyPath(ctx, pl); ctx.clip(); ctx.drawImage(spr.c, SP.x0, SP.y0, SP.w, SP.h); ctx.restore(); }
     }
     ctx.save();
-    ctx.translate(0, dr); ctx.rotate(al);
+    ctx.translate(0, dr); ctx.rotate(al); ctx.scale(sx, 1);
     if (spr) {
       if (needSplit) {
         ctx.save();
