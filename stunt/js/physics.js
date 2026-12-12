@@ -28,6 +28,7 @@
       wheelieDist: 0, wheelieTime: 0, bestWheelie: 0, totalWheelie: 0,
       maxTheta: 0, landed: 0, clutchEng: 1, Te: 0, Tcl: 0,
       limiter: false, backfire: 0,
+      bend: 0, scrape: 0, pen: 0, wear: spec.wear || 0, wear0: spec.wear || 0,
     };
     return s;
   }
@@ -163,6 +164,22 @@
     // реакція: розкручування заднього колеса підкидає перед
     alpha += Iw * (s.ww - wwPrev) / dt / I;
     alpha -= s.omega * sp.pitchDamp;
+    // --- заднє крило впирається в асфальт: пружинить, гнеться, стирається
+    const cap = Math.max(0.2, 1 - s.wear * 0.6);           // скільки згину витримає
+    const touch = sp.crashAngle + s.bend * 0.12;           // погнуте крило торкається пізніше
+    s.pen = Math.max(0, s.theta - touch);
+    s.scrape = 0;
+    if (s.pen > 0) {
+      const K = sp.fenderK * (1 - 0.75 * Math.min(1, s.bend / cap));
+      alpha -= K * s.pen + (s.omega > 0 ? 9 : 3) * s.omega;
+      if (s.pen > 0.035) s.bend += (s.pen - 0.035) * 7 * dt + Math.max(0, s.omega - 1) * 0.6 * dt;
+      if (s.v > 0.3) {
+        s.scrape = Math.min(1, 0.35 + s.pen * 8);
+        s.wear = Math.min(1, s.wear + s.v * dt * 0.0012 * (0.5 + s.pen * 12));
+        s.v = Math.max(0, s.v - s.scrape * 2.2 * dt);
+        s.ww = s.spin ? s.ww : s.v / R;
+      }
+    }
     if (s.theta <= 0 && alpha <= 0 && s.omega <= 0) {
       if (s.omega < -1.2) s.landed = Math.min(1, -s.omega / 4);
       s.theta = 0; s.omega = 0;
@@ -182,8 +199,11 @@
       if (s.wheelieDist > s.bestWheelie) s.bestWheelie = s.wheelieDist;
     } else if (s.theta <= 0.001) { s.wheelieDist = 0; s.wheelieTime = 0; }
 
-    if (!sp.god && s.theta > sp.crashAngle) { s.crashed = true; s.crashReason = 'loop'; }
-    if (sp.god && s.theta > sp.crashAngle) { s.theta = sp.crashAngle; s.omega = Math.min(0, s.omega); }
+    // падаєш тільки коли крило зігнулось до кінця або перегнув занадто
+    if (sp.god) {
+      s.bend = Math.min(s.bend, cap * 0.9);
+      if (s.pen > 0.3) { s.theta = touch + 0.3; s.omega = Math.min(0, s.omega); }
+    } else if (s.bend >= cap || s.pen > 0.34) { s.crashed = true; s.crashReason = 'loop'; }
   }
 
   function rpmOf(s) { return s.we * RPM; }

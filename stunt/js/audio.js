@@ -33,7 +33,12 @@
     A.sqf = c.createBiquadFilter(); A.sqf.type = 'bandpass'; A.sqf.frequency.value = 1900; A.sqf.Q.value = 6;
     A.sqg = c.createGain(); A.sqg.gain.value = 0;
     A.sq.connect(A.sqf); A.sqf.connect(A.sqg); A.sqg.connect(A.sfx);
-    for (const o of [A.o1, A.o2, A.o3, A.noise, A.sq]) o.start();
+    // скрегіт крила об асфальт
+    A.sc = c.createBufferSource(); A.sc.buffer = buf; A.sc.loop = true;
+    A.scf = c.createBiquadFilter(); A.scf.type = 'highpass'; A.scf.frequency.value = 2500;
+    A.scg = c.createGain(); A.scg.gain.value = 0;
+    A.sc.connect(A.scf); A.scf.connect(A.scg); A.scg.connect(A.sfx);
+    for (const o of [A.o1, A.o2, A.o3, A.noise, A.sq, A.sc]) o.start();
     A.on = true;
   }
   function setDrive(k) {
@@ -54,6 +59,7 @@
     if (!A.on) return;
     const c = A.ctx, t = c.currentTime;
     const ev = (A.engVol == null ? 0.8 : A.engVol);
+    A.scg.gain.setTargetAtTime(st.running ? (st.scrape || 0) * (0.25 + Math.random() * 0.15) : 0, t, 0.03);
     if (!st.running) { A.engBus.gain.setTargetAtTime(0, t, 0.1); A.sqg.gain.setTargetAtTime(0, t, 0.05); return; }
     const rpm = Math.max(0, st.rpm);
     if (st.electric) {

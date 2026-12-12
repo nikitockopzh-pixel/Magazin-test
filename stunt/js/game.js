@@ -63,7 +63,7 @@
     G.bike = b; G.tune = tn; G.spec = D.buildSpec(b, tn, save.admin);
     G.sim = P.create(G.spec);
     G.camX = 2; G.earn = 0; G.crash = null; G.crashShown = false; G.lastTotal = 0; G.flame = 0;
-    G.in = { throttle: 0, clutch: 0, brake: 0 }; G.gasHeld = false; G.keys = {};
+    G.in = { throttle: 0, clutch: 0, brake: 0 }; G.gasHeld = false; G.keys = {}; G.clutchReturning = false;
     WD.W.cars.length = 0; WD.W.parts.length = 0;
     show('play');
     if (ST().hints) { $('hint').textContent = tr('hint1'); $('hint').classList.add('on'); G.hintT = 7; }
@@ -75,6 +75,7 @@
     if (e > 0) { save.money += e; S.cash(); }
     G.earn = 0;
     if (G.sim.bestWheelie > save.best) save.best = G.sim.bestWheelie;
+    if (G.tune) G.tune.wear = Math.min(1, G.sim.wear || 0);
     persist(); updMoney();
   }
   function refreshSpec() {
@@ -132,6 +133,8 @@
     const kbCl = k.Space || k.ShiftLeft || k.ShiftRight || k.KeyC;
     if (kbCl) { G.clutchSrc = 'kb'; I.clutch = Math.min(1, I.clutch + dt * 9); }
     else if (G.clutchSrc === 'kb') { I.clutch = Math.max(0, I.clutch - dt * 30); if (I.clutch === 0) G.clutchSrc = 'touch'; }
+    // зчеплення пружинить назад, коли відпустив палець
+    else if (G.clutchReturning && ST().clRet) { I.clutch = Math.max(0, I.clutch - dt / Math.max(0.03, ST().clRetTime)); if (I.clutch === 0) G.clutchReturning = false; }
     // автомат
     G.shiftCd -= dt;
     if (ST().gearbox === 'auto' && !sp.cvt && G.shiftCd <= 0 && I.clutch < 0.3) {
@@ -152,6 +155,12 @@
     }
     if (s.landed > 0) { if (ST().shake) G.shake = Math.max(G.shake, s.landed * 10); S.thump(s.landed); s.landed = 0; }
     if (s.limiter && I.throttle > 0.8) G.flame = Math.max(G.flame, 0.05);
+    // іскри з крила по асфальту
+    if (s.scrape > 0) {
+      const wb = G.bike.wb, tp = local2world(-0.26 * wb, -0.53 * wb, s.theta, s.x, G.bike.R, 0);
+      if (ST().particles) { const nn = Math.random() < s.scrape * dt * 110 ? 1 + (Math.random() * 3 | 0) : 0; for (let j = 0; j < nn; j++) WD.addPart({ type: 'spark', x: tp[0], y: 0.02, vx: -1.5 + (Math.random() - 0.3) * 4, vy: 0.6 + Math.random() * 2.6, life: 0.45, max: 0.45 }); }
+      if (ST().shake) G.shake = Math.max(G.shake, 1.5 * s.scrape);
+    }
     if (s.crashed && !G.crash) beginCrash();
   }
 
@@ -247,7 +256,11 @@
     ctx.beginPath(); ctx.ellipse(rx + b.wb * k * Math.cos(theta) / 2, gY + 2, b.wb * k * Math.max(0.3, Math.cos(theta)) / 2 + ppm * 0.35, ppm * 0.07, 0, 0, Math.PI * 2); ctx.fill();
     // неон на асфальт
     const neon = D.PARTS.neon.items.find(i => i.id === tune.eq.neon);
-    if (neon && neon.c && q !== 'low') WD.groundGlow(ctx, rx + b.wb * k * Math.cos(theta) / 2, gY, ppm * 1.5, neon.c, 0.55);
+    if (neon && neon.c && q !== 'low') {
+      const led = tune.led || { under: true };
+      if (led.under) WD.groundGlow(ctx, rx + b.wb * k * Math.cos(theta) / 2, gY, ppm * 1.5, neon.c, 0.55);
+      if (led.wheels && !(crash && crash.down)) { WD.groundGlow(ctx, rx, gY, ppm * 0.6, neon.c, 0.4); if (theta < 0.25) WD.groundGlow(ctx, rx + b.wb * k * Math.cos(theta), gY, ppm * 0.6, neon.c, 0.4); }
+    }
     // фара
     if (q !== 'low' && !(crash && crash.down)) {
       const L = D.PARTS.light.items.find(i => i.id === tune.eq.light) || { c: '#fff6d8' };
@@ -259,7 +272,7 @@
     // мотоцикл
     ctx.save();
     ctx.translate(rx, ry); ctx.rotate(-theta); ctx.scale(k, k); ctx.translate(0, -b.R);
-    DB.drawBike(ctx, b, tune, s, { res: k > 0.55 ? 1 : 0.6, rider: !crash });
+    DB.drawBike(ctx, b, tune, s, { res: k > 0.55 ? 1 : 0.6, rider: !crash, bend: s.bend !== undefined ? Math.min(1.2, s.bend * 0.45 + (s.pen || 0) * 0.9) : 0, wear: s.wear !== undefined ? s.wear : undefined });
     // вогонь з прямотоку
     const loud = tune.eq.exhaust && tune.eq.exhaust !== 'stock' && !b.electric;
     if (G.flame > 0 && loud && A.can) {
@@ -314,7 +327,7 @@
     $('h-gear').textContent = s.spec.cvt ? 'A' : s.gear;
     $('rpmbar').firstElementChild.style.width = clamp(P.rpmOf(s) / s.spec.rpmRed * 100, 0, 100) + '%';
     $('wd').textContent = s.wheelieDist.toFixed(1) + ' м';
-    $('wl').textContent = s.wheelieDist > 0.3 ? tr('wheelie') + (G.mult > 1 ? '  ×' + G.mult : '') : '';
+    $('wl').textContent = s.scrape > 0 ? tr('scrape') : s.wheelieDist > 0.3 ? tr('wheelie') + (G.mult > 1 ? '  ×' + G.mult : '') : '';
     $('h-money').textContent = fmtMoney(save.money) + (G.earn >= 1 ? '  +' + Math.floor(G.earn) : '');
     $('h-best').textContent = tr('best') + ': ' + Math.max(save.best, s.bestWheelie).toFixed(1) + ' м';
     if (ST().fps) { $('fps').style.display = 'block'; $('fps').textContent = G.fps + ' FPS'; } else $('fps').style.display = 'none';
@@ -363,7 +376,7 @@
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('lostpointercapture', end);
   }
   const hideHint = () => { if (G.hintT > 0.5) G.hintT = 0.5; };
-  bindSlider($('c-clutch'), v => { G.clutchSrc = 'touch'; G.in.clutch = v; hideHint(); });
+  bindSlider($('c-clutch'), v => { G.clutchSrc = 'touch'; G.clutchReturning = false; G.in.clutch = v; hideHint(); }, () => { if (ST().clRet) G.clutchReturning = true; });
   bindSlider($('c-gas'), v => { G.gasSlider = true; G.lastGasKb = false; G.in.throttle = 1 - v; hideHint(); }, () => { G.gasSlider = false; });
   function bindHold(el, on, off) {
     el.addEventListener('pointerdown', e => { if (G.mode !== 'play') return; try { el.setPointerCapture(e.pointerId); } catch (er) { } on(); e.preventDefault(); });
@@ -425,7 +438,7 @@
     // секрет: набрати "admin" в меню чи налаштуваннях
     if (e.key && e.key.length === 1) {
       typed = (typed + e.key.toLowerCase()).slice(-5);
-      if (typed === 'admin' && (G.mode === 'menu' || G.mode === 'settings' || G.mode === 'garage')) { save.admin.unlocked = true; persist(); openAdmin(); }
+      if (typed === 'admin' && (G.mode === 'menu' || G.mode === 'settings' || G.mode === 'garage')) askAdmin();
     }
   });
   addEventListener('keyup', e => { G.keys[e.code] = false; });
@@ -521,9 +534,24 @@
         }
         html += '</div>';
         if (cat === 'stickers' && tune.eq.stickers === 'text') html += `<input class="txtin" id="in-text" maxlength="14" value="${esc(tune.text || '')}" placeholder="${esc(tr('customText'))}">`;
+        if (cat === 'neon') {
+          const nItem = c.items.find(i => i.id === tune.eq.neon);
+          if (nItem && nItem.c) { const led = tune.led || (tune.led = { under: true }); const LL = tr('led');
+            html += `<h3 style="margin-top:10px">${esc(tr('ledWhere'))}</h3><div class="opts">` + ['under', 'wheels', 'fork', 'tail', 'frame'].map(kk => `<button class="opt${led[kk] ? ' eq' : ''}" data-led="${kk}">${esc((LL && LL[kk]) || kk)}<small>${led[kk] ? '✓' : '—'}</small></button>`).join('') + '</div>';
+          } else html += `<div class="note">${esc(tr('ledNeed'))}</div>`;
+        }
         if (cat === 'plate' && tune.eq.plate === 'num') html += `<input class="txtin" id="in-num" maxlength="3" inputmode="numeric" value="${esc(tune.num || '')}" placeholder="${esc(tr('number'))}">`;
         return html + '</div>';
       }).join('');
+      if (GT.tab === 'chassis') {
+        const wr = tune.wear || 0, cost = Math.max(50, Math.round(wr * 400 / 10) * 10);
+        list.insertAdjacentHTML('beforeend', `<div class="cat"><h3>${esc(tr('fender'))}</h3><div class="note">${esc(tr('wear'))}: <b>${Math.round(wr * 100)}%</b>${wr < 0.01 ? ' · ' + esc(tr('fenderOk')) : ''}</div>${wr >= 0.01 ? `<button class="act" id="fx-rep">${esc(tr('repair'))} — ${fmtMoney(cost)}</button>` : ''}</div>`);
+        const rb = $('fx-rep'); if (rb) rb.onclick = () => {
+          if (save.money < cost) { toast(tr('notEnough')); return; }
+          save.money -= cost; tune.wear = 0; persist(); updMoney(); S.cash(); toast(tr('repaired')); buildGarage();
+        };
+      }
+      list.querySelectorAll('[data-led]').forEach(el => el.onclick = () => { S.click(); const led = tune.led || (tune.led = {}); led[el.dataset.led] = !led[el.dataset.led]; persist(); buildGarage(); });
       list.querySelectorAll('[data-c]').forEach(el => el.onclick = () => clickPart(el.dataset.c, el.dataset.i));
       const ti = $('in-text'); if (ti) ti.oninput = () => { tune.text = ti.value; persist(); };
       const ni = $('in-num'); if (ni) ni.oninput = () => { tune.num = ni.value.replace(/[^0-9]/g, ''); persist(); };
@@ -648,6 +676,8 @@
       btn(tr('editLayout'), () => { show('layout'); });
       seg('throttleMode', 'thrMode', [['slider', 'thrSlider'], ['button', 'thrButton']], layoutControls);
       tog('thrReturn', 'thrReturn');
+      tog('clRet', 'clRet');
+      rng('clRetTime', 'clRetTime', 0.05, 1, 0.05, v => v.toFixed(2) + (ST().lang === 'en' ? ' s' : ' с'));
       seg('gearbox', 'gearbox', [['manual', 'manual'], ['auto', 'auto']], layoutControls);
       rng('btnSize', 'btnSize', 0.6, 1.6, 0.05, v => v.toFixed(2) + '×', layoutControls);
       rng('btnAlpha', 'btnAlpha', 0.3, 1, 0.05, pct, layoutControls);
@@ -668,14 +698,33 @@
       }), 'alt');
     } else if (STab === 'about') {
       note(tr('aboutText'));
-      if (save.admin.unlocked) btn(tr('admin'), openAdmin);
       // адмінка схована далеко внизу: 7 разів тапнути по версії
       const sp = document.createElement('div'); sp.style.height = '60vh'; B.appendChild(sp);
       const v = document.createElement('div'); v.className = 'ver'; v.textContent = tr('version') + ' 1.0.0';
       let taps = 0, tt = 0;
-      v.onclick = () => { taps++; clearTimeout(tt); tt = setTimeout(() => taps = 0, 1500); if (taps >= 7) { taps = 0; save.admin.unlocked = true; persist(); toast(tr('adminOpen')); openAdmin(); } };
+      v.onclick = () => { taps++; clearTimeout(tt); tt = setTimeout(() => taps = 0, 1500); if (taps >= 7) { taps = 0; askAdmin(); } };
       B.appendChild(v);
     }
+    // адмінка в самому низу налаштувань (з паролем)
+    const sp2 = document.createElement('div'); sp2.style.height = '45vh'; B.appendChild(sp2);
+    btn(tr('adminBtn'), askAdmin, 'alt adminbtn');
+  }
+
+  // ---------------- ПАРОЛЬ АДМІНКИ
+  let adminOk = false;
+  function askAdmin() {
+    if (adminOk) { openAdmin(); return; }
+    const c = $('admincard');
+    c.innerHTML = `<h2>${esc(tr('adminBtn'))}</h2><input class="txtin" id="a-pwd" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="${esc(tr('password'))}">
+      <div class="grid2" style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><button class="act" id="a-pok">OK</button><button class="act alt" id="a-pno">${esc(tr('back'))}</button></div>`;
+    $('admin').classList.add('on');
+    const inp = $('a-pwd'); setTimeout(() => { try { inp.focus(); } catch (e) { } }, 50);
+    const go = () => {
+      if (inp.value === '8585') { adminOk = true; save.admin.unlocked = true; persist(); S.click(); openAdmin(); }
+      else { inp.value = ''; toast(tr('wrongPwd')); }
+    };
+    $('a-pok').onclick = go; inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') go(); };
+    $('a-pno').onclick = () => $('admin').classList.remove('on');
   }
 
   // ---------------- АДМІН-ПАНЕЛЬ
@@ -736,7 +785,7 @@
     const src = G.mode === 'play' && G.sim && !G.crash ? { s: G.sim, i: G.in, b: G.bike, t: G.tune } : (G.mode === 'menu' && G.demo ? { s: G.demo.sim, i: G.demo.in, b: G.demo.bike, t: G.demo.tune } : null);
     if (src) {
       const ex = src.t.eq.exhaust, loud = src.b.electric ? 0 : ex === 'titan' ? 1 : ex === 'straight' ? 0.85 : ex === 'carbon' ? 0.45 : 0;
-      S.engine({ running: true, rpm: P.rpmOf(src.s), throttle: src.i.throttle, slip: src.s.slip, electric: src.b.electric, cyl: src.b.sound.cyl, twoStroke: src.b.sound.twoStroke, twin: src.b.sound.twin, rough: src.b.sound.rough, loud, onPop: () => { G.flame = 0.09; } }, dt);
+      S.engine({ running: true, rpm: P.rpmOf(src.s), throttle: src.i.throttle, slip: src.s.slip, electric: src.b.electric, cyl: src.b.sound.cyl, twoStroke: src.b.sound.twoStroke, twin: src.b.sound.twin, rough: src.b.sound.rough, loud, scrape: src.s.scrape || 0, onPop: () => { G.flame = 0.09; } }, dt);
     } else S.engine({ running: false }, dt);
     render(dt);
     if (G.mode === 'garage') renderGarage(dt);

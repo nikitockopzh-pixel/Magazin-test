@@ -180,6 +180,10 @@
       ctx.fillStyle = '#5c5f68';
       for (let i = 0; i < 8; i++) { const a = ang * 1 + i * TAU / 8; ctx.beginPath(); ctx.arc(Math.cos(a) * R * 0.36, Math.sin(a) * R * 0.36, R * 0.025, 0, TAU); ctx.fill(); }
     }
+    if (opt.led) {
+      ctx.save(); ctx.shadowColor = opt.led; ctx.shadowBlur = 22; ctx.strokeStyle = opt.led; ctx.lineWidth = R * 0.05;
+      ctx.beginPath(); ctx.arc(0, 0, tireIn - R * 0.1, 0, TAU); ctx.stroke(); ctx.restore();
+    }
     if (opt.hub) {
       circle(ctx, 0, 0, opt.hub, '#d9dbe0', { lw: 3 });
       circle(ctx, 0, 0, opt.hub * 0.35, '#55585f', { lw: 2.5, grad: false });
@@ -479,15 +483,25 @@
     }
   }
 
-  function drawNeonStrip(ctx, tune, A) {
+  function ledColor(tune) {
     const n = window.GameData.PARTS.neon.items.find(i => i.id === tune.eq.neon);
-    if (!n || !n.c) return;
-    const [x0, x1, y] = A.glow;
-    ctx.save();
-    ctx.shadowColor = n.c; ctx.shadowBlur = 25;
-    ctx.strokeStyle = n.c; ctx.lineWidth = 7; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(x0 + 60, y + 10); ctx.lineTo(x1 - 90, y + 10); ctx.stroke();
+    return n && n.c ? n.c : null;
+  }
+  function ledLine(ctx, c, pts, w) {
+    ctx.save(); ctx.shadowColor = c; ctx.shadowBlur = 25; ctx.strokeStyle = c; ctx.lineWidth = w || 7; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = (w || 7) * 0.3; ctx.shadowBlur = 0; ctx.stroke();
     ctx.restore();
+  }
+  // LED у вибраних місцях (статичні частини; колеса — у drawWheel)
+  function drawNeonStrip(ctx, tune, A, bike) {
+    const c = ledColor(tune); if (!c) return;
+    const L = tune.led || { under: true }, wb = bike.wb / (bike.scale || 1);
+    const [x0, x1, y] = A.glow;
+    if (L.under) ledLine(ctx, c, [[x0 + 60, y + 10], [x1 - 90, y + 10]]);
+    if (L.frame) { const [sx, sy, sw, sh, sa] = A.sticker; ctx.save(); ctx.translate(sx + sw / 2, sy + sh / 2); ctx.rotate(sa || 0); ledLine(ctx, c, [[-sw / 2, sh / 2 + 6], [sw / 2, sh / 2 + 6]], 6); ctx.restore(); }
+    if (L.tail) ledLine(ctx, c, [[-0.24 * wb, -0.515 * wb], [-0.02 * wb, -0.485 * wb]], 6);
+    if (L.fork) ledLine(ctx, c, [[A.light[0] - 0.02 * wb, A.light[1] + 0.09 * wb], [wb * 0.955, -0.1 * wb]], 6);
   }
 
   function drawLightLens(ctx, tune, A, bike) {
@@ -669,7 +683,7 @@
 
   // ---------- кеш спрайтів
   const SP = { x0: -240, y0: -470, w: 1020, h: 640 };
-  function spriteKey(bike, tune) { return bike.id + JSON.stringify(tune.eq) + tune.text + tune.num; }
+  function spriteKey(bike, tune) { return bike.id + JSON.stringify(tune.eq) + tune.text + tune.num + JSON.stringify(tune.led || {}); }
 
   function buildSprite(bike, tune, res) {
     res = res || 1;
@@ -727,7 +741,7 @@
     drawEngineParts(ctx, bike, tune, kA);
     drawWeightParts(ctx, tune, kA);
     drawPlate(ctx, tune, kA);
-    drawNeonStrip(ctx, tune, kA);
+    drawNeonStrip(ctx, tune, kA, bike);
     drawLightLens(ctx, tune, kA, bike);
     ctx.restore();
     return { c, res };
@@ -799,15 +813,15 @@
     opt = opt || {};
     const res = opt.res || 1;
     const spr = getSprite(bike, tune, res);
-    const k = bike.scale || 1;
     const rim = tune.eq.paint2 && !(bike.sprite && tune.eq.paint2 === '#f0f0f0') ? tune.eq.paint2 : '#c9ccd4';
     const tire = tune.eq.tires || 'stock';
     const road = bike.type === 'sport' || bike.type === 'naked' || bike.type === 'moto';
+    const lc = ledColor(tune), wled = lc && tune.led && tune.led.wheels ? lc : null;
     // колеса
     const fy = opt.frontY || 0;
-    ctx.save(); drawWheel(ctx, bike.R, st.wheelAngle || 0, bike.wheel, rim, tire, { spin: st.ww, hub: bike.sprite ? 0 : 0, disc: road }); ctx.restore();
-    ctx.save(); ctx.translate(bike.wb, fy); drawWheel(ctx, bike.R, st.frontAngle || 0, bike.wheel, rim, tire, { spin: st.frontW, disc: road || bike.type === 'emoto' }); ctx.restore();
-    if (spr) ctx.drawImage(spr.c, SP.x0, SP.y0, SP.w, SP.h);
+    ctx.save(); drawWheel(ctx, bike.R, st.wheelAngle || 0, bike.wheel, rim, tire, { spin: st.ww, disc: road, led: wled }); ctx.restore();
+    ctx.save(); ctx.translate(bike.wb, fy); drawWheel(ctx, bike.R, st.frontAngle || 0, bike.wheel, rim, tire, { spin: st.frontW, disc: road || bike.type === 'emoto', led: wled }); ctx.restore();
+    if (spr) drawBody(ctx, bike, spr, opt.bend || 0, opt.wear != null ? opt.wear : (tune.wear || 0));
     if (opt.rider !== false) {
       const A = bike.a;
       const P = riderPose(A, st.theta || 0, opt.lean || 0);
@@ -815,5 +829,32 @@
     }
   }
 
-  window.DrawBike = { drawBike, drawWheel, prepImage, IMG, riderPose, drawRider, shade, rgba, hexRgb, cache, SP, getSprite, tube, shape, circle };
+  // корпус; хвіст (заднє крило) окремо: гнеться від удару об асфальт і стирається
+  function drawBody(ctx, bike, spr, bend, wear) {
+    if (bend < 0.004 && wear < 0.02) { ctx.drawImage(spr.c, SP.x0, SP.y0, SP.w, SP.h); return; }
+    const wb = bike.wb, fx = -0.01 * wb, fy = -0.47 * wb;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(SP.x0, SP.y0, SP.w, SP.h); ctx.rect(SP.x0, SP.y0, fx - SP.x0, fy - SP.y0); ctx.clip('evenodd');
+    ctx.drawImage(spr.c, SP.x0, SP.y0, SP.w, SP.h);
+    ctx.restore();
+    // хвіст
+    const px = fx, py = -0.5 * wb;
+    ctx.save();
+    ctx.translate(px, py); ctx.rotate(Math.min(0.9, bend)); ctx.translate(-px, -py);
+    const cut = -0.3 * wb + Math.min(1, wear) * 0.22 * wb;
+    ctx.beginPath();
+    ctx.moveTo(fx, SP.y0); ctx.lineTo(fx, fy);
+    // рваний край стертого крила
+    const n = 9;
+    for (let i = n; i >= 0; i--) { const y = SP.y0 + (fy - SP.y0) * i / n; ctx.lineTo(cut + (i % 2 ? 7 : -5) * Math.min(1, wear * 4), y); }
+    ctx.closePath(); ctx.clip();
+    ctx.drawImage(spr.c, SP.x0, SP.y0, SP.w, SP.h);
+    if (wear > 0.05) { // подряпини
+      ctx.strokeStyle = `rgba(30,30,34,${Math.min(0.6, wear)})`; ctx.lineWidth = 3;
+      for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(cut + 4, -0.5 * wb + i * 6); ctx.lineTo(cut + 30 + i * 12, -0.49 * wb + i * 5); ctx.stroke(); }
+    }
+    ctx.restore();
+  }
+
+  window.DrawBike = { drawBike, ledColor, drawWheel, prepImage, IMG, riderPose, drawRider, shade, rgba, hexRgb, cache, SP, getSprite, tube, shape, circle };
 })();
