@@ -853,7 +853,7 @@
     // маятник повертається навколо осі заднього колеса, верх вилки ковзає по нижній частині (телескоп).
     // Газ → просідає лише зад (dr); гальмо → лише перед (df).
     const wb = bike.wb;
-    const dr = Math.max(-0.5, (sr - 0.2)) * g.tr * 1.5, df = Math.max(-0.3, (sf - 0.1)) * wb * 0.14;
+    const dr = Math.max(0, (sr - 0.2)) * g.tr * 1.5, df = Math.max(0, (sf - 0.1)) * wb * 0.14; // лише стискання: розтягнення відкривало б щілину
     // верх вилки їде вздовж осі вилки (не по вертикалі), тому труба лишається співвісною з нижньою частиною
     const dxf = df * Math.tan(g.rake), fdx = wb + dxf, fdy = df - dr;
     const al = Math.atan2(fdy, fdx), sx = Math.hypot(fdx, fdy) / wb, ca = Math.cos(al), sa = Math.sin(al);
