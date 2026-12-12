@@ -56,25 +56,35 @@
     $('crash').classList.toggle('on', mode === 'crash' && G.crashShown);
     $('rotate').classList.toggle('want', mode === 'play');
     if (mode !== 'play') $('hint').classList.remove('on');
-    G.sand = !!(G.sim && G.simMap === 'sand' && (mode === 'play' || mode === 'pause' || mode === 'crash' || mode === 'layout'));
+    G.sand = !!(G.sim && G.simMap && G.simMap !== 'city' && (mode === 'play' || mode === 'pause' || mode === 'crash' || mode === 'layout'));
     WD.W.terrainOn = G.sand;
     if (mode === 'menu') { updMoney(); ensureDemo(); updMapBtn(); }
     layoutControls();
   }
 
   // ---------------- старт заїзду
-  function startRun() {
+  function startRun(mode) {
+    mode = typeof mode === 'string' ? mode : (G.lastMode || 'stunt');
     S.init(); S.setVolumes(ST());
+    if (mode === 'race') {
+      if (save.money < RACE.fee) { toast(tr('rNoMoney') + ' (' + fmtMoney(RACE.fee) + ')'); return; }
+      save.money -= RACE.fee; persist(); updMoney(); toast(tr('rFee') + ': −' + fmtMoney(RACE.fee));
+    }
+    G.lastMode = mode;
     const b = BIKE(save.current), tn = tuneOf(b.id);
-    G.simMap = ST().map === 'sand' ? 'sand' : 'city';
+    G.simMap = mode === 'courier' ? 'village' : mode === 'race' ? 'enduro' : (ST().map === 'sand' ? 'sand' : 'city');
+    if (G.simMap !== 'city' && window.Terrain) window.Terrain.use(G.simMap);
+    initMode(mode);
+    $('c-lane').textContent = tr('cLane'); $('c-lane').classList.remove('down');
     G.bike = b; G.tune = tn; G.spec = D.buildSpec(b, tn, save.admin, G.simMap);
     G.camZ = 0; G.lastLandN = 0; G.flatShown = false; G.skidding = false;
     G.sim = P.create(G.spec);
     G.camX = 2; G.earn = 0; G.crash = null; G.crashShown = false; G.lastTotal = 0; G.flame = 0;
     G.in = { throttle: 0, clutch: 0, brake: 0 }; G.gasHeld = false; G.keys = {}; G.clutchReturning = false; G.stunt = null; G.pose = 'sit'; updPoseBtn();
     WD.W.cars.length = 0; WD.W.parts.length = 0; WD.W.marks = [];
+    $('crash').querySelector('[data-t="crashSub"]').style.display = '';
     show('play');
-    if (ST().hints) { $('hint').textContent = ST().clMode === 'stunt' ? tr('stuntNote') : tr('hint1'); $('hint').classList.add('on'); G.hintT = 7; }
+    if (ST().hints || mode !== 'stunt') { $('hint').textContent = mode === 'courier' ? tr('cHint') : mode === 'race' ? tr('rHint') : ST().clMode === 'stunt' ? tr('stuntNote') : tr('hint1'); $('hint').classList.add('on'); G.hintT = 7; }
     syncControlsUI();
   }
   function endRun() {
@@ -179,12 +189,17 @@
     }
     const n = Math.min(60, Math.ceil(dt / 0.001));
     I.assist = !!G.stunt;
+    const Rn = G.run;
+    I.roll = Rn && Rn.mode === 'courier' && Rn.laneA > 0.5 ? 0.09 : 0; // трава на узбіччі гальмує
+    if (Rn && Rn.mode === 'race' && Rn.count > 0) I.brake = 1;       // на старті тримаємо гальмо
     for (let i = 0; i < n && !s.crashed; i++) P.step(s, I, dt / n);
-    // гроші за козла
+    // гроші за козла — тільки в режимі «Стант» (тепер значно менше)
     const dW = s.totalWheelie - G.lastTotal; G.lastTotal = s.totalWheelie;
     const BP = Math.PI / 2 - Math.atan2(sp.h, sp.b);
     G.mult = s.theta > BP - 0.17 && s.theta < BP + 0.05 ? 2.5 : s.theta > 0.26 ? 1.5 : 1;
-    G.earn += dW * 0.5 * G.mult;
+    if (!Rn || Rn.mode === 'stunt') G.earn += dW * 0.18 * G.mult;
+    if (Rn && Rn.mode === 'courier') courierStep(dt, s);
+    if (Rn && Rn.mode === 'race') raceStep(dt, s);
     // чирки: чорні сліди шини на асфальті
     if (s.skid) { WD.addMark(s.x - s.v * dt, s.x, Math.min(0.7, 0.25 + Math.abs(s.slip) * 0.05)); G.skidding = true; }
     else if (G.skidding) { WD.endMark(); G.skidding = false; }
@@ -224,8 +239,13 @@
     if (l.sev >= 0.05) {
       const top = Object.keys(l.dmg).sort((a, b2) => l.dmg[b2] - l.dmg[a])[0];
       toast(tr('hardLand') + ' ' + tr('hp' + top[0].toUpperCase() + top.slice(1)) + ' −' + Math.round(l.dmg[top] * 100) + '%');
-    } else if (l.air > 0.35 && Math.abs(l.eps) < 0.4) {
-      const bonus = Math.round(l.air * 18 + l.dist * 0.9); G.earn += bonus; toast(tr('cleanLand') + ' +$' + bonus);
+    } else if (l.air > 0.35 && Math.abs(l.eps) < 0.4 && (!G.run || G.run.mode === 'stunt')) {
+      const bonus = Math.round(l.air * 7 + l.dist * 0.35); G.earn += bonus; toast(tr('cleanLand') + ' +$' + bonus);
+    }
+    // кур'єр: жорстке приземлення — продукти вилітають із сумки
+    if (G.run && G.run.mode === 'courier') {
+      const thr = 3.3 * (s.spec.landSafe || 7) / 7;
+      if (l.impact > thr) loseItems(l.impact > thr + 2.4 ? 2 : 1);
     }
   }
 
@@ -242,7 +262,7 @@
     // реальні пошкодження від падіння: чим швидше і кривіше впав — тим сильніше (лікується в гаражі)
     const rnd = () => Math.random();
     const hit = (0.6 + rnd() * 0.8) * (0.4 + s.v * 0.05 + Math.min(1.5, Math.abs(s.omega) * 0.15)) * (G.spec && G.spec.cage ? 0.55 : 1);
-    const dmgMap = { loop: { frame: 0.18, arm: 0.14 }, flip: { frame: 0.3, fork: 0.2, arm: 0.12 }, face: { fork: 0.38, frame: 0.18 }, wall: { fork: 0.45, frame: 0.3 } }[s.crashReason] || {};
+    const dmgMap = { headon: { fork: 0.4, frame: 0.2 }, loop: { frame: 0.18, arm: 0.14 }, flip: { frame: 0.3, fork: 0.2, arm: 0.12 }, face: { fork: 0.38, frame: 0.18 }, wall: { fork: 0.45, frame: 0.3 } }[s.crashReason] || {};
     G.crashDmg = {};
     if (!s.spec.god && G.sand) for (const k in dmgMap) { const d = Math.min(1, dmgMap[k] * hit); const before = s.hp[k]; s.hp[k] = Math.max(0, s.hp[k] - d); G.crashDmg[k] = before - s.hp[k]; }
     // якщо деталь не витримала — вона ламається по-справжньому (розвалюється)
@@ -258,6 +278,8 @@
     if (G.crash.parts.length) { S.crash(); if (ST().particles) for (let i = 0; i < 16; i++) WD.addPart({ type: 'spark', x: s.x + b.wb * 0.4 / 300, y: (G.sand ? window.Terrain.H(s.x) : 0) + 0.5, vx: s.v * 0.5 + (rnd() - 0.5) * 8, vy: 1 + rnd() * 5, life: 0.6, max: 0.6 }); }
     S.crash(); if (ST().shake) G.shake = 14;
     G.in.throttle = 0;
+    const Rn = G.run;
+    if (Rn && Rn.mode === 'courier' && !Rn.done) { loseItems(Rn.items); Rn.done = true; Rn.res = { ok: false, why: s.crashReason === 'headon' ? 'cHeadon' : 'cSpill' }; G.earn = 0; }
   }
   function crashStep(dt) {
     const c = G.crash, b = G.bike;
@@ -298,10 +320,17 @@
       const tgt = Math.PI / 2 + Math.round((r.rot - Math.PI / 2) / (Math.PI * 2)) * Math.PI * 2;
       r.rot += (tgt - r.rot) * Math.min(1, 3 * dt);
     }
-    if (c.t > 2.3 && !G.crashShown) showCrashPanel();
+    if (c.t > 2.3 && !G.crashShown) {
+      const Rn = G.run;
+      if (Rn && Rn.mode === 'race' && !Rn.done) respawn();
+      else if (Rn && Rn.mode === 'courier') showResult();
+      else showCrashPanel();
+    }
   }
   function showCrashPanel() {
     G.crashShown = true;
+    $('r-title').textContent = tr('crashed'); $('r-l1').textContent = tr('best'); $('r-l2').textContent = tr('dist');
+    $('crash').querySelector('[data-t="crashSub"]').style.display = '';
     const s = G.sim, rec = s.bestWheelie > save.best;
     $('r-best').textContent = s.bestWheelie.toFixed(1) + ' м';
     $('r-dist').textContent = s.x.toFixed(0) + ' м';
@@ -311,6 +340,254 @@
     $('rec').style.display = rec ? 'block' : 'none';
     endRun();
     show('crash');
+  }
+
+  // ---------------- режими: кур'єр (село) і ендуро-гонка
+  const RACE = { fee: 30, prize: [300, 100] };
+  const BOT_NAMES = ['Вітьок', 'Сєрий', 'Толян', 'Макс', 'Дімон'];
+  const BOT_COL = ['#2d7fd6', '#e0a21b', '#3aa860', '#8e44ad', '#d35400'];
+  const ITEMS = ['milk', 'bread', 'eggs', 'apple', 'sausage', 'tomato', 'kefir', 'cheese'];
+  const TT = () => window.Terrain;
+  function initMode(mode) {
+    const R = G.run = { mode, t: 0, done: false, fly: [] };
+    if (mode === 'courier') {
+      R.max = 6; R.items = 6; R.bag = ITEMS.slice().sort(() => Math.random() - 0.5).slice(0, 6);
+      R.dest = Math.round(430 + Math.random() * 360); R.lane = 0; R.laneA = 0; R.onc = null; R.nextOnc = 70 + Math.random() * 60;
+      R.wheelieT = 0; R.pvy = 0; R.jolt = 0; R.joltCd = 0; R.stopT = 0;
+    } else if (mode === 'race') {
+      R.count = 3.4; R.finish = TT().finish; R.bots = [];
+      const pool = ['crf450', 'yz450', 'ktm450', 'regul', 'ycf125'], depth = [0.55, 0.3, -0.32, -0.6, 0.8];
+      for (let i = 0; i < 5; i++) {
+        const bike = BIKE(pool[i]), skill = [0.97, 0.9, 0.84, 0.78, 0.72][i] - Math.random() * 0.06;
+        R.bots.push({ name: BOT_NAMES[i], col: BOT_COL[i], bike, tune: D.defaultTune(bike), skill, dz: depth[i], vmax: 11 + skill * 7.5, acc: 2.6 + skill * 2.4,
+          x: [1.6, 0.8, -2.2, -3.4, 2.4][i], y: 0, vy: 0, v: 0, air: false, th: 0, wa: 0, crashT: 0, fin: 0, react: 0.12 + Math.random() * 0.4 });
+      }
+    }
+  }
+  // бот гонки: кінематика по профілю з польотами з трамплінів і падіннями на жорстких приземленнях
+  function botStep(b, dt) {
+    const T = TT(), R = G.run;
+    b.wa += b.v / (b.bike.R / 300) * dt;
+    if (b.crashT > 0) { b.crashT -= dt; b.v = 0; b.y = T.H(b.x); b.th += (Math.atan(T.dH(b.x)) - b.th) * Math.min(1, dt * 4); return; }
+    if (R.t < b.react) return;
+    const sl = T.dH(b.x);
+    let vt = b.vmax * (1 - 0.4 * Math.max(0, sl) + 0.15 * Math.max(0, -sl));
+    for (const f of T.features) { const d = f.x - b.x; if (d > 0 && d < 26) { if (f.kind === 'pit') vt *= 0.62; else if (f.kind === 'kicker' || f.kind === 'table') vt *= 0.82; else if (f.kind === 'bumps' || f.kind === 'whoops') vt *= 0.78; break; } }
+    vt *= 1 + Math.sin(R.t * 0.7 + b.dz * 9) * 0.05;
+    if (b.x > R.finish + 25) vt = 0;
+    if (!b.air) {
+      b.v += clamp(vt - b.v, -7 * dt, b.acc * dt * (b.v < 6 ? 1.4 : 1));
+      b.x += b.v * dt;
+      if (b.v > 6 && b.v * b.v * T.d2H(b.x) < -11) { b.air = true; b.vy = b.v * sl; b.y = T.H(b.x - b.v * dt); }
+      else b.y = T.H(b.x);
+      b.th += (Math.atan(T.dH(b.x)) - b.th) * Math.min(1, dt * 10);
+    } else {
+      b.vy -= 9.8 * dt; b.y += b.vy * dt; b.x += b.v * dt;
+      b.th += (Math.atan(T.dH(b.x)) * 0.5 + 0.06 - b.th) * Math.min(1, dt * 2.2);
+      const gh = T.H(b.x);
+      if (b.y <= gh) {
+        const imp = -(b.vy - b.v * T.dH(b.x));
+        b.air = false; b.y = gh;
+        if (imp > 6 && Math.random() < (imp - 5.5) * 0.07 * (1.25 - b.skill)) { b.crashT = 2.4 + Math.random(); b.v = 0; }
+        else b.v *= imp > 5 ? 0.86 : 0.97;
+      }
+    }
+    if (!b.fin && b.x >= R.finish) b.fin = R.t;
+  }
+  function placeOf() {
+    const R = G.run, s = G.sim; let p = 1;
+    for (const b of R.bots) {
+      if (R.done) { if (b.fin && b.fin < R.ptime) p++; }
+      else if (b.fin || b.x > s.x) p++;
+    }
+    return p;
+  }
+  function loseItems(n, why) {
+    const R = G.run, s = G.sim, b = G.bike; if (!R || R.mode !== 'courier' || R.done) return;
+    n = Math.min(n, R.items); if (n <= 0) return;
+    const bag = local2world(b.a.hip[0] - 0.3 * b.wb, b.a.hip[1] - 0.1 * b.wb, s.thW || s.theta, s.x, b.R, 0);
+    for (let i = 0; i < n; i++) {
+      R.items--; const kind = R.bag[R.items];
+      R.fly.push({ kind, x: bag[0], y: bag[1] + (G.sand ? s.y : 0), vx: s.v * 0.55 - 1.5 - Math.random() * 2, vy: 2 + Math.random() * 2.5, rot: 0, vr: (Math.random() - 0.5) * 12, rest: false });
+    }
+    toast(tr('cLost') + ' ' + R.items + '/' + R.max); S.thump(0.5);
+  }
+  function courierStep(dt, s) {
+    const R = G.run, T = TT();
+    R.t += dt; if (R.done) return;
+    R.laneA += clamp(R.lane - R.laneA, -dt * 3.2, dt * 3.2);
+    // високий козел — продукти висипаються з сумки
+    if (s.theta > 0.5) { R.wheelieT += dt; if (R.wheelieT > 0.7) { loseItems(1); R.wheelieT = 0; } } else R.wheelieT = Math.max(0, R.wheelieT - dt * 2);
+    // різкий поштовх на кочці (без польоту)
+    R.joltCd -= dt;
+    if (!s.air) { const av = (s.vy - R.pvy) / Math.max(1e-3, dt); R.jolt += (av - R.jolt) * Math.min(1, dt * 25); } else R.jolt = 0;
+    R.pvy = s.vy;
+    const js = 85 * (s.spec.landSafe || 7) / 7;
+    if (R.jolt > js && R.joltCd <= 0) { R.joltCd = 0.8; if (Math.random() < 0.35) loseItems(1); }
+    // зустрічний мотоцикл
+    if (!R.onc && s.x > R.nextOnc && s.x < R.dest - 50) {
+      const bk = BIKE(['delta', 'alpha', 'jog', 'regul'][Math.random() * 4 | 0]);
+      R.onc = { x: s.x + 55 + s.v * 1.6, v: 8 + Math.random() * 4, bike: bk, tune: D.defaultTune(bk), wa: 0, hit: false };
+      R.warn = 2.5; S.click();
+    }
+    if (R.warn > 0) R.warn -= dt;
+    const o = R.onc;
+    if (o) {
+      if (!o.hit) o.x -= o.v * dt;
+      o.wa += o.v / (o.bike.R / 300) * dt;
+      const wbP = G.bike.wb / 300, wbO = o.bike.wb / 300;
+      if (!o.hit && R.laneA < 0.5 && o.x - wbO < s.x + wbP && o.x > s.x - 0.3 && !s.crashed) { o.hit = true; s.crashed = true; s.crashReason = 'headon'; }
+      if (o.x < s.x - 40 || (o.hit && G.crash && G.crash.t > 3)) { R.onc = null; R.nextOnc = s.x + 100 + Math.random() * 110; }
+    }
+    // доставка
+    if (s.x > R.dest - 7 && s.x < R.dest + 10 && s.v < 1.6) { R.stopT += dt; if (R.stopT > 0.4) finishCourier(true); }
+    else R.stopT = 0;
+    if (s.x > R.dest + 32) finishCourier(false, 'cMissed');
+    else if (R.items <= 0) finishCourier(false, 'cEmpty');
+  }
+  function finishCourier(ok, why) {
+    const R = G.run; if (R.done) return; R.done = true;
+    let pay = 0, tip = 0;
+    if (ok) {
+      pay = Math.round((35 + R.dest * 0.05) * R.items / R.max);
+      if (R.t < R.dest / 9 && R.items === R.max) tip = Math.round(pay * 0.2);
+      G.earn = pay + tip;
+    } else G.earn = 0;
+    R.res = { ok, why, pay, tip };
+    setTimeout(() => { if (G.run === R && (G.mode === 'play' || G.mode === 'pause')) showResult(); }, ok ? 900 : 600);
+  }
+  function raceStep(dt, s) {
+    const R = G.run;
+    if (R.count > 0) {
+      const c0 = Math.ceil(R.count); R.count -= dt;
+      if (Math.ceil(R.count) !== c0) S.click();
+      if (R.count <= 0) toast(tr('rGo'));
+      return;
+    }
+    R.t += dt;
+    for (const b of R.bots) botStep(b, dt);
+    if (!R.done && s.x >= R.finish) {
+      R.done = true; R.ptime = R.t; R.place = placeOf();
+      const pr = RACE.prize[R.place - 1] || 0; G.earn = pr;
+      S.cash();
+      setTimeout(() => { if (G.run === R && (G.mode === 'play' || G.mode === 'pause')) showResult(); }, 1500);
+    }
+  }
+  function respawn() {
+    const c = G.crash, T = TT(), hp = Object.assign({}, G.sim.hp);
+    const sp = G.spec; sp.hp = hp;
+    const s = P.create(sp);
+    let x = Math.max(1, c.x - 3); for (let k = 0; k < 40 && Math.abs(T.dH(x)) > 0.08; k++) x -= 1; // ставимо на рівне місце
+    s.x = x; s.y = T.H(x); s.hp = hp; s.flat = hp.tire <= 0.001; s.stalled = !!sp.noStart; s.wear = G.sim.wear; s.engWear = G.sim.engWear;
+    G.sim = s; G.crash = null; G.crashShown = false; G.lastTotal = 0; G.lastLandN = 0; G.camX = x + 2;
+    G.in.throttle = 0; G.in.clutch = 0; G.stunt = null; toast(tr('rUp'));
+  }
+  function showResult() {
+    const R = G.run, s = G.sim;
+    G.crashShown = true;
+    const L1 = $('r-l1'), L2 = $('r-l2'), H = $('r-title');
+    $('rec').style.display = 'none';
+    if (R.mode === 'courier') {
+      const r = R.res || { ok: false, why: 'cSpill' };
+      H.textContent = tr(r.ok ? 'cDone' : 'cFail');
+      $('r-reason').textContent = r.ok ? (r.tip ? '+' + fmtMoney(r.tip) + ' ' + tr('cTip') : '') : tr(r.why || 'cSpill');
+      L1.textContent = tr('cItems'); $('r-best').textContent = R.items + '/' + R.max;
+      L2.textContent = tr('cTime'); $('r-dist').textContent = R.t.toFixed(1) + ' c';
+    } else {
+      H.textContent = tr('rRes');
+      $('r-reason').textContent = R.place <= 2 ? '' : tr('rNoPrize');
+      L1.textContent = tr('rPlace'); $('r-best').textContent = R.place + ' / ' + (R.bots.length + 1);
+      L2.textContent = tr('cTime'); $('r-dist').textContent = R.ptime.toFixed(1) + ' c';
+    }
+    $('r-earn').textContent = '+' + fmtMoney(G.earn);
+    $('crash').querySelector('[data-t="crashSub"]').style.display = 'none';
+    endRun();
+    show('crash');
+  }
+  // предмети з сумки: маленькі фігурки, що летять і котяться по землі
+  function drawItem(c, kind, sz) {
+    const f = (col, x, y, w, h, r) => { c.fillStyle = col; c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r || 0) : c.rect(x, y, w, h); c.fill(); };
+    if (kind === 'milk' || kind === 'kefir') { f('#f5f5f0', -sz * 0.3, -sz * 0.6, sz * 0.6, sz * 1.2, 2); f(kind === 'milk' ? '#2d7fd6' : '#3aa860', -sz * 0.3, -sz * 0.1, sz * 0.6, sz * 0.35); }
+    else if (kind === 'bread') f('#c98a3e', -sz * 0.6, -sz * 0.3, sz * 1.2, sz * 0.6, sz * 0.3);
+    else if (kind === 'eggs') { f('#c8b48a', -sz * 0.6, -sz * 0.25, sz * 1.2, sz * 0.5, 2); c.fillStyle = '#f7f1e3'; for (const dx of [-0.35, 0, 0.35]) { c.beginPath(); c.ellipse(dx * sz, -sz * 0.3, sz * 0.15, sz * 0.2, 0, 0, 7); c.fill(); } }
+    else if (kind === 'sausage') f('#c0605a', -sz * 0.7, -sz * 0.17, sz * 1.4, sz * 0.34, sz * 0.17);
+    else if (kind === 'cheese') { c.fillStyle = '#f2c94c'; c.beginPath(); c.moveTo(-sz * 0.5, sz * 0.3); c.lineTo(sz * 0.5, sz * 0.3); c.lineTo(sz * 0.5, -sz * 0.3); c.closePath(); c.fill(); }
+    else { c.fillStyle = kind === 'apple' ? '#c0392b' : '#e74c3c'; c.beginPath(); c.arc(0, 0, sz * 0.38, 0, 7); c.fill(); c.fillStyle = '#3aa860'; c.fillRect(-1, -sz * 0.5, 3, sz * 0.18); }
+  }
+  // інший мотоцикл у світі (бот або зустрічний): позиція в метрах, нахил, глибина (dz>0 — далі від камери)
+  function drawOther(o, x, y, th, dz, flip, ppm, accent) {
+    const k = ppm / 300 * (1 - dz * 0.12), rx = WD.X(x, 1, G.camX), ry = WD.W.gY - y * ppm - dz * ppm * 0.55;
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(rx + (flip ? -1 : 1) * o.bike.wb * k / 2, ry + 2, o.bike.wb * k / 2 + ppm * 0.2, ppm * 0.05, 0, 0, 7); ctx.fill();
+    ctx.translate(rx, ry); ctx.rotate(-th); if (flip) ctx.scale(-1, 1); ctx.scale(k, k); ctx.translate(0, -o.bike.R);
+    DB.drawBike(ctx, o.bike, o.tune, { theta: 0, wheelAngle: o.wa, frontAngle: o.wa * o.bike.R / (o.bike.Rf || o.bike.R), ww: o.v / (o.bike.R / 300), frontW: o.v / (o.bike.R / 300), sr: 0, sf: 0 }, { res: k > 0.45 ? 1 : 0.75, rider: true, accent });
+    ctx.restore();
+  }
+  function drawBanner(x, ppm, text, checker) {
+    const T = TT(), px = WD.X(x, 1, G.camX), gy = WD.W.gY - T.H(x) * ppm, hgt = ppm * 3.2, wid = ppm * 4.2;
+    ctx.fillStyle = '#333'; ctx.fillRect(px - wid / 2, gy - hgt, ppm * 0.12, hgt + ppm * 0.6); ctx.fillRect(px + wid / 2, gy - hgt, ppm * 0.12, hgt + ppm * 0.6);
+    const bh = ppm * 0.55;
+    if (checker) { const n = 14; for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) { ctx.fillStyle = (i + j) % 2 ? '#111' : '#f4f4f4'; ctx.fillRect(px - wid / 2 + i * wid / n, gy - hgt + j * bh / 2, wid / n + 1, bh / 2 + 1); } }
+    else { ctx.fillStyle = '#c0392b'; ctx.fillRect(px - wid / 2, gy - hgt, wid, bh); }
+    ctx.fillStyle = checker ? '#ffd23a' : '#fff'; ctx.font = `800 ${Math.round(bh * 0.6)}px Rubik, sans-serif`; ctx.textAlign = 'center';
+    ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.lineWidth = 3; ctx.strokeText(text, px, gy - hgt + bh * 0.72); ctx.fillText(text, px, gy - hgt + bh * 0.72);
+    ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.fillRect(px - wid / 2, gy - ppm * 0.02, wid, ppm * 0.06);
+  }
+  function drawHouseMark(x, ppm, label, shop) {
+    const T = TT(), px = WD.X(x, 1, G.camX), gy = WD.W.gY - T.H(x) * ppm - ppm * 0.15, hw = ppm * 4.6, hh = ppm * 2.4;
+    ctx.fillStyle = shop ? '#c9d7dc' : '#f0e2b6'; ctx.fillRect(px - hw / 2, gy - hh, hw, hh);
+    ctx.fillStyle = shop ? '#2f6e9c' : '#8e3b2a';
+    if (shop) ctx.fillRect(px - hw / 2 - ppm * 0.2, gy - hh - ppm * 0.6, hw + ppm * 0.4, ppm * 0.6);
+    else { ctx.beginPath(); ctx.moveTo(px - hw / 2 - ppm * 0.3, gy - hh); ctx.lineTo(px, gy - hh - ppm * 1.5); ctx.lineTo(px + hw / 2 + ppm * 0.3, gy - hh); ctx.closePath(); ctx.fill(); }
+    ctx.fillStyle = '#ffcf7a'; ctx.fillRect(px - hw * 0.35, gy - hh * 0.7, ppm * 0.8, ppm * 0.7); ctx.fillRect(px + hw * 0.18, gy - hh * 0.7, ppm * 0.8, ppm * 0.7);
+    ctx.fillStyle = '#5a3d26'; ctx.fillRect(px - ppm * 0.4, gy - ppm * 1.5, ppm * 0.8, ppm * 1.5);
+    ctx.font = `800 ${Math.round(ppm * 0.36)}px Rubik, sans-serif`; ctx.textAlign = 'center';
+    if (shop) { ctx.fillStyle = '#fff'; ctx.fillText(label, px, gy - hh - ppm * 0.17); }
+    else {
+      // мітка адреси над хатою
+      const my = gy - hh - ppm * 2.3 + Math.sin(performance.now() / 300) * ppm * 0.1;
+      ctx.fillStyle = '#ffd23a'; ctx.beginPath(); ctx.arc(px, my, ppm * 0.42, Math.PI * 0.85, Math.PI * 0.15); ctx.lineTo(px, my + ppm * 0.8); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#1b1407'; ctx.beginPath(); ctx.arc(px, my, ppm * 0.16, 0, 7); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 3; ctx.strokeText(label, px, my - ppm * 0.6); ctx.fillText(label, px, my - ppm * 0.6);
+      // зона зупинки
+      const z0 = WD.X(x - 7, 1, G.camX), z1 = WD.X(x + 10, 1, G.camX);
+      ctx.fillStyle = 'rgba(255,210,58,0.22)'; ctx.fillRect(z0, gy + ppm * 0.12, z1 - z0, ppm * 0.3);
+    }
+  }
+  // усе, що режим малює позаду гравця
+  function drawModeBack(ppm, s) {
+    const R = G.run; if (!R) return;
+    if (R.mode === 'courier') {
+      drawHouseMark(-3, ppm, tr('shopName'), true);
+      drawHouseMark(R.dest, ppm, tr('cHouse') + ' №' + (R.dest % 97 + 3), false);
+      const o = R.onc; if (o) { const T = TT(); drawOther(o, o.x, T.H(o.x), Math.atan(T.dH(o.x)), 0.05, true, ppm, '#2d7fd6'); if (WD.beam && ST().quality !== 'low') WD.beam(ctx, WD.X(o.x - o.bike.wb / 300 * 0.95, 1, G.camX), WD.W.gY - (T.H(o.x) + 0.85) * ppm, Math.PI - 0.06, ppm * 9, 'rgba(255,246,216,A)', 0.14); }
+    } else if (R.mode === 'race') {
+      drawBanner(-1.2, ppm, 'START', false);
+      drawBanner(R.finish, ppm, tr('rFinish'), true);
+      const T = TT();
+      for (const b of R.bots.filter(b => b.dz > 0).sort((a, c) => c.dz - a.dz)) drawOther(b, b.x, b.y, b.th, b.dz, false, ppm, b.col);
+    }
+  }
+  function drawModeFront(ppm, s) {
+    const R = G.run; if (!R) return;
+    if (R.mode === 'race') for (const b of R.bots.filter(b => b.dz <= 0).sort((a, c) => c.dz - a.dz)) drawOther(b, b.x, b.y, b.th, b.dz, false, ppm, b.col);
+    if (R.fly && R.fly.length) {
+      const T = TT();
+      for (const f of R.fly) {
+        if (!f.rest) { f.vy -= 9.8 * 0.016; f.x += f.vx * 0.016; f.y += f.vy * 0.016; f.rot += f.vr * 0.016; const gh = T.H(f.x) + 0.08; if (f.y < gh) { f.y = gh; if (f.vy < -2) { f.vy *= -0.3; f.vx *= 0.6; } else { f.vy = 0; f.vx *= 0.9; if (Math.abs(f.vx) < 0.2) f.rest = true; } } }
+        ctx.save(); ctx.translate(WD.X(f.x, 1, G.camX), WD.W.gY - f.y * ppm + R.laneA * ppm * 0.5); ctx.rotate(-f.rot); drawItem(ctx, f.kind, ppm * 0.22); ctx.restore();
+      }
+    }
+  }
+  // термосумка кур'єра на багажнику (локальні координати мотоцикла)
+  function drawBag(b, R) {
+    const hp = b.a.hip, w = 0.3 * b.wb, h = 0.32 * b.wb, x = hp[0] - w * 1.3, y = hp[1] - h * 0.78;
+    ctx.fillStyle = '#f39c12'; ctx.strokeStyle = '#7a4a05'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, 14) : ctx.rect(x, y, w, h); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#d35400'; ctx.fillRect(x, y + h * 0.12, w, h * 0.1);
+    ctx.fillStyle = '#fff'; ctx.font = `800 ${Math.round(h * 0.17)}px Rubik, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('ЇЖА', x + w / 2, y + h * 0.62);
+    // скільки лишилось — кришка трохи відкрита, коли продукти вже випадали
+    if (R.items < R.max) { ctx.save(); ctx.translate(x + w, y); ctx.rotate(-0.35); ctx.fillStyle = '#e67e22'; ctx.fillRect(-w, -h * 0.08, w, h * 0.1); ctx.restore(); }
   }
 
   // ---------------- рендер
@@ -349,13 +626,15 @@
     const gY = WD.W.gY, k = ppm / 300;
     const zb = sand ? (crash ? TT.H(crash.x) : s.y) : 0, gB = gY - zb * ppm;
     const theta = sand ? (crash ? crash.theta + crash.phi : s.thW) : (crash ? crash.theta : s.theta), lift = crash ? crash.lift : 0;
-    const rx = WD.X(bx, 1, G.camX), ry = gB - lift * ppm;
+    const laneDy = !live && G.run && G.run.mode === 'courier' ? (0.12 + G.run.laneA * 0.5) * ppm : 0;
+    if (sand && !live) drawModeBack(ppm, s);
+    const rx = WD.X(bx, 1, G.camX), ry = gB - lift * ppm + laneDy;
     const A = b.a, tune = src.tune;
     const toScr = (lx, ly) => { const x = k * lx, y = k * (ly - b.R); return [rx + x * Math.cos(theta) + y * Math.sin(theta), ry - x * Math.sin(theta) + y * Math.cos(theta)]; };
     if (!sand) WD.drawMarks(ctx, G.camX, gY, ppm);
     // тінь
     ctx.fillStyle = 'rgba(0,0,0,0.45)';
-    ctx.beginPath(); ctx.ellipse(rx + b.wb * k * Math.cos(theta) / 2, gB + 2, b.wb * k * Math.max(0.3, Math.cos(theta)) / 2 + ppm * 0.35, ppm * 0.07, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(rx + b.wb * k * Math.cos(theta) / 2, gB + 2 + laneDy, b.wb * k * Math.max(0.3, Math.cos(theta)) / 2 + ppm * 0.35, ppm * 0.07, 0, 0, Math.PI * 2); ctx.fill();
     // неон на асфальт
     const neon = D.PARTS.neon.items.find(i => i.id === tune.eq.neon);
     if (neon && neon.c && q !== 'low') {
@@ -401,7 +680,7 @@
         tear(p.id === 'f' ? eF : eR);
         ctx.restore();
       }
-    } else DB.drawBike(ctx, b, tune, s, dbo);
+    } else { DB.drawBike(ctx, b, tune, s, dbo); if (!live && !crash && G.run && G.run.mode === 'courier') drawBag(b, G.run); }
     // вогонь з прямотоку
     const loud = tune.eq.exhaust && tune.eq.exhaust !== 'stock' && !b.electric;
     if (G.flame > 0 && loud && A.can) {
@@ -423,6 +702,7 @@
       DB.drawRider(ctx, P0, tune, tune.eq.paint);
       ctx.restore();
     }
+    if (sand && !live) drawModeFront(ppm, s);
     WD.drawParts(ctx, G.camX, q);
     if (ST().rain && !sand) WD.drawRain(ctx, dt, s.v);
     if ((G.mode === 'play' || G.mode === 'pause') && ST().showAngle && !crash) drawAngleGauge(s, w, h);
@@ -458,7 +738,18 @@
     $('wd').textContent = s.wheelieDist.toFixed(1) + ' м';
     $('wl').textContent = s.stalled ? (s.spec.noStart ? tr('ns_' + s.spec.noStart) : s.crankT > 0 ? tr('cranking') : tr('stalled') + (s.stallWhy ? ' · ' + tr('sw_' + s.stallWhy) : '')) : s.scrape > 0 ? tr('scrape') : s.wheelieDist > 0.3 ? tr('wheelie') + (G.mult > 1 ? '  ×' + G.mult : '') : '';
     $('h-money').textContent = fmtMoney(save.money) + (G.earn >= 1 ? '  +' + Math.floor(G.earn) : '');
-    $('h-best').textContent = (G.sand ? (s.x / 1000).toFixed(2) + ' ' + tr('km') + ' · ' : '') + tr('best') + ': ' + Math.max(save.best, s.bestWheelie).toFixed(1) + ' м';
+    const Rn = G.run;
+    if (Rn && Rn.mode === 'courier') {
+      const left = Math.round(Rn.dest - s.x);
+      $('h-best').textContent = '🛍 ' + Rn.items + '/' + Rn.max + ' · ' + (left > 7 ? left + ' м ' + tr('cTo') : left > -10 ? tr('cStop') : '—');
+      if (Rn.onc && !Rn.onc.hit && Rn.onc.x > s.x && Rn.laneA < 0.5) $('wl').textContent = tr('cOnc') + ' · ' + Math.round(Rn.onc.x - s.x) + ' м';
+      $('wd').textContent = Rn.t.toFixed(0) + ' c';
+    } else if (Rn && Rn.mode === 'race') {
+      const pl = Rn.done ? Rn.place : placeOf();
+      $('h-best').textContent = '🏁 ' + tr('rPlace') + ' ' + pl + '/' + (Rn.bots.length + 1) + ' · ' + Math.max(0, Math.round(Math.min(s.x, Rn.finish))) + '/' + Rn.finish + ' м';
+      $('wd').textContent = Rn.count > 0 ? String(Math.ceil(Rn.count)) : Rn.t.toFixed(1) + ' c';
+      if (Rn.count > 0) $('wl').textContent = tr('rFee') + ' ' + fmtMoney(RACE.fee) + ' · 1: ' + fmtMoney(RACE.prize[0]) + ' · 2: ' + fmtMoney(RACE.prize[1]);
+    } else $('h-best').textContent = (G.sand ? (s.x / 1000).toFixed(2) + ' ' + tr('km') + ' · ' : '') + tr('best') + ': ' + Math.max(save.best, s.bestWheelie).toFixed(1) + ' м';
     if (G.sand && s.hp) {
       const html = ['frame', 'arm', 'fork', 'tire'].filter(kk => s.hp[kk] < 0.99).map(kk => `<span class="${s.hp[kk] < 0.35 ? 'bad' : ''}">${esc(tr('hp' + kk[0].toUpperCase() + kk.slice(1)))} ${Math.round(s.hp[kk] * 100)}%</span>`).join('');
       if ($('dmg').innerHTML !== html) $('dmg').innerHTML = html;
@@ -467,14 +758,14 @@
   }
 
   // ---------------- керування (тач)
-  const DEF_LAYOUT = { clutch: [8, 58], gas: [92, 58], gasbtn: [89, 64], brake: [8, 87], stunt: [8, 62], pose: [19, 54], up: [19, 72], down: [19, 89] };
+  const DEF_LAYOUT = { lane: [79, 86], clutch: [8, 58], gas: [92, 58], gasbtn: [89, 64], brake: [8, 87], stunt: [8, 62], pose: [19, 54], up: [19, 72], down: [19, 89] };
   function layout() { return Object.assign({}, DEF_LAYOUT, ST().layout || {}); }
   function layoutControls() {
     const Lo = layout(), al = ST().btnAlpha;
     const sz = ST().btnSize * Math.max(0.5, Math.min(1, innerHeight / 640, innerWidth / 1000));
     const cvt = G.bike ? G.bike.phys.cvt : BIKE(save.current).phys.cvt;
     const stuntMode = ST().clMode === 'stunt';
-    const vis = { clutch: !stuntMode, gas: ST().thrMode === 'slider', gasbtn: ST().thrMode === 'button', brake: true, pose: true, stunt: stuntMode, up: ST().gearbox !== 'auto' && !cvt, down: ST().gearbox !== 'auto' && !cvt };
+    const vis = { lane: !!(G.run && G.run.mode === 'courier' && (G.mode === 'play' || G.mode === 'layout')) || G.mode === 'layout', clutch: !stuntMode, gas: ST().thrMode === 'slider', gasbtn: ST().thrMode === 'button', brake: true, pose: true, stunt: stuntMode, up: ST().gearbox !== 'auto' && !cvt, down: ST().gearbox !== 'auto' && !cvt };
     document.querySelectorAll('#controls .ctl').forEach(el => {
       const key = el.dataset.k, p = Lo[key];
       el.style.left = p[0] + '%'; el.style.top = p[1] + '%';
@@ -517,6 +808,8 @@
     for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(ev, () => off());
   }
   bindHold($('c-stunt'), () => startStunt(), () => stopStunt());
+  function toggleLane() { const Rn = G.run; if (!Rn || Rn.mode !== 'courier' || G.mode !== 'play') return; Rn.lane = Rn.lane ? 0 : 1; S.click(); $('c-lane').textContent = tr(Rn.lane ? 'cRoad' : 'cLane'); $('c-lane').classList.toggle('down', !!Rn.lane); }
+  $('c-lane').addEventListener('pointerdown', e => { e.preventDefault(); if (G.mode === 'play') toggleLane(); });
   bindHold($('c-brake'), () => { G.brakeHeld = true; }, () => { G.brakeHeld = false; });
   bindHold($('c-gasbtn'), () => { G.gasHeld = true; }, () => { G.gasHeld = false; });
   function manualShift(d) { if (!G.sim) return; if (G.pose !== 'sit') { toast(tr('noShiftPose')); return; } P.shift(G.sim, d); S.click(); }
@@ -571,6 +864,7 @@
       if (e.code === 'KeyE') manualShift(1);
       if (e.code === 'KeyQ') manualShift(-1);
       if (e.code === 'KeyF' && !e.repeat) cyclePose();
+      if (e.code === 'KeyX' || e.code === 'ArrowLeft' || e.code === 'ArrowRight') toggleLane();
       if (e.code === 'Escape' || e.code === 'KeyP') show('pause');
     } else if (G.mode === 'pause') {
       if (e.code === 'Escape' || e.code === 'KeyP') show('play');
@@ -578,7 +872,7 @@
     } else if (G.mode === 'crash') {
       if (e.code === 'KeyR' || e.code === 'Enter' || e.code === 'Space') startRun();
     } else if (G.mode === 'menu') {
-      if (e.code === 'Enter') startRun();
+      if (e.code === 'Enter') startRun('stunt');
     }
     // секрет: набрати "admin" в меню чи налаштуваннях
     if (e.key && e.key.length === 1) {
@@ -591,7 +885,9 @@
 
   // ---------------- кнопки меню/модалок
   const on = (id, f) => $(id).addEventListener('click', () => { S.init(); S.setVolumes(ST()); S.click(); f(); });
-  on('b-play', startRun);
+  on('b-play', () => startRun('stunt'));
+  on('b-courier', () => startRun('courier'));
+  on('b-race', () => startRun('race'));
   function updMapBtn() { const mn = tr(ST().map === 'sand' ? 'mapSand' : 'mapCity'); const s2 = $('m-map-s'); if (s2) s2.textContent = tr('stuntMapS') + mn; }
   on('b-map', () => { ST().map = ST().map === 'sand' ? 'city' : 'sand'; persist(); updMapBtn(); S.click(); });
   on('b-garage', () => openGarage());
@@ -610,7 +906,7 @@
   on('p-garage', () => { endRun(); G.sim = null; openGarage(); });
   on('p-settings', () => { G.setFrom = 'pause'; show('settings'); buildSettings(); });
   on('p-menu', () => { endRun(); G.sim = null; show('menu'); });
-  on('r-restart', startRun);
+  on('r-restart', () => startRun());
   on('r-garage', () => { G.sim = null; openGarage(); });
   on('r-menu', () => { G.sim = null; show('menu'); });
   on('g-back', () => { G.gPrev = null; $('buybar').classList.remove('on'); show('menu'); });

@@ -347,53 +347,143 @@
   }
   // ---------- піщана карта (профіль із terrain.js)
   function hash(i) { let a = (i * 2654435761) >>> 0; a ^= a >>> 15; a = Math.imul(a, 2246822519) >>> 0; a ^= a >>> 13; return (a >>> 0) / 4294967296; }
+  // теми рельєфу: дюни (стант), село (кур'єр), ендуро-траса (гонка)
+  const THEMES = {
+    sand: { sky: ['#222c4a', '#6b5b74', '#d28f68', '#f0b57a'], sun: ['255,236,190', '#fff3d2', 0.74], layers: [[0.03, '#b9776b', 0.05, 90, 0.9], [0.07, '#a2655e', 0.035, 60, 1.3], [0.14, '#8c544e', 0.022, 38, 1.9]], ground: ['#dbb27c', '#c4965f', '#8f6a41'], shade: '90,52,30', lines: '110,70,38', edge: '#f3d8a4' },
+    village: { sky: ['#1b2a4a', '#3f5079', '#b9806a', '#e7b582'], sun: ['255,214,160', '#ffe0b0', 0.2], layers: [[0.03, '#4d5d63', 0.05, 70, 0.7], [0.07, '#3f5446', 0.035, 45, 1.1], [0.14, '#334a39', 0.022, 26, 1.6]], ground: ['#8a6d4c', '#5d4a33', '#3a2d1f'], shade: '40,28,16', lines: '50,36,22', edge: '#b0936c', grass: true },
+    enduro: { sky: ['#4f6f96', '#86a7c6', '#c4d4de', '#e2e8e2'], sun: ['255,250,230', '#fffbe8', 0.82], layers: [[0.03, '#6c8378', 0.05, 80, 0.8], [0.07, '#4f6a58', 0.035, 55, 1.3], [0.14, '#3c5545', 0.022, 34, 2]], ground: ['#7b5a3e', '#5e432d', '#3a2919'], shade: '40,24,12', lines: '45,30,18', edge: '#a07d58' },
+  };
   function drawSand(ctx, camX, camZ, q) {
-    const T = window.Terrain, w = W.W, h = W.H, ppm = W.ppm;
+    const T = window.Terrain, w = W.W, h = W.H, ppm = W.ppm, TH = THEMES[T.name] || THEMES.sand;
     const hor = W.gY0 - h * 0.1;
-    // небо: золотий захід
     const sg = ctx.createLinearGradient(0, 0, 0, hor + h * 0.08);
-    sg.addColorStop(0, '#222c4a'); sg.addColorStop(0.5, '#6b5b74'); sg.addColorStop(0.82, '#d28f68'); sg.addColorStop(1, '#f0b57a');
+    sg.addColorStop(0, TH.sky[0]); sg.addColorStop(0.5, TH.sky[1]); sg.addColorStop(0.82, TH.sky[2]); sg.addColorStop(1, TH.sky[3]);
     ctx.fillStyle = sg; ctx.fillRect(0, 0, w, h);
     // сонце
-    const sx = w * 0.74, sy = hor - h * 0.06, sr = h * 0.075;
+    const sx = w * TH.sun[2], sy = hor - h * 0.06, sr = h * 0.075;
     const sun = ctx.createRadialGradient(sx, sy, 0, sx, sy, sr * 5);
-    sun.addColorStop(0, 'rgba(255,236,190,0.95)'); sun.addColorStop(0.18, 'rgba(255,214,150,0.55)'); sun.addColorStop(1, 'rgba(255,190,120,0)');
+    sun.addColorStop(0, `rgba(${TH.sun[0]},0.95)`); sun.addColorStop(0.18, `rgba(${TH.sun[0]},0.5)`); sun.addColorStop(1, `rgba(${TH.sun[0]},0)`);
     ctx.fillStyle = sun; ctx.fillRect(sx - sr * 5, sy - sr * 5, sr * 10, sr * 10);
-    ctx.fillStyle = '#fff3d2'; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, TAU); ctx.fill();
-    // далекі дюни (паралакс)
-    const layers = [[0.03, '#b9776b', 0.05, 90, 0.9], [0.07, '#a2655e', 0.035, 60, 1.3], [0.14, '#8c544e', 0.022, 38, 1.9]];
-    for (const [f, col, off, amp, fr] of layers) {
+    ctx.fillStyle = TH.sun[1]; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, TAU); ctx.fill();
+    // далекі пагорби (паралакс); у селі/лісі — з деревами по гребеню
+    for (const [f, col, off, amp, fr] of TH.layers) {
       ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, h);
       const base = hor + h * off + camZ * ppm * f * 0.5;
       for (let px = 0; px <= w + 12; px += 12) {
         const wx = camX * f + px / ppm * 0.35;
-        const yy = base - (Math.sin(wx * 0.11 * fr) * 0.5 + Math.sin(wx * 0.047 * fr + 1.7) * 0.9 + Math.sin(wx * 0.23 * fr + 4) * 0.2) * amp * ppm / 100;
+        let yy = base - (Math.sin(wx * 0.11 * fr) * 0.5 + Math.sin(wx * 0.047 * fr + 1.7) * 0.9 + Math.sin(wx * 0.23 * fr + 4) * 0.2) * amp * ppm / 100;
+        if (T.name !== 'sand') yy -= Math.max(0, Math.sin(wx * 2.3 * fr) * Math.sin(wx * 0.9 + f * 40)) * amp * ppm / 260; // крони дерев
         ctx.lineTo(px, yy);
       }
       ctx.lineTo(w, h); ctx.closePath(); ctx.fill();
     }
-    // поверхня
     const x0 = camX - w * W.anchor / ppm, step = 6, pts = [];
     for (let px = -step; px <= w + step; px += step) { const wx = x0 + px / ppm; pts.push([px, W.gY - T.H(wx) * ppm, wx]); }
+    // декор за дорогою (стоїть на землі трохи далі від камери)
+    if (T.name === 'village') drawVillageBack(ctx, T, x0, camX, ppm);
+    if (T.name === 'enduro') drawEnduroBack(ctx, T, x0, camX, ppm);
+    // поверхня
     const gg = ctx.createLinearGradient(0, hor, 0, h);
-    gg.addColorStop(0, '#dbb27c'); gg.addColorStop(0.5, '#c4965f'); gg.addColorStop(1, '#8f6a41');
+    gg.addColorStop(0, TH.ground[0]); gg.addColorStop(0.5, TH.ground[1]); gg.addColorStop(1, TH.ground[2]);
     ctx.fillStyle = gg; ctx.beginPath(); ctx.moveTo(pts[0][0], h + 10);
     for (const p of pts) ctx.lineTo(p[0], p[1]);
     ctx.lineTo(pts[pts.length - 1][0], h + 10); ctx.closePath(); ctx.fill();
-    // тіні на схилах (проти сонця) і хвилі піску
     ctx.save(); ctx.clip();
     for (let i = 1; i < pts.length; i++) {
       const dy = pts[i][1] - pts[i - 1][1];
-      if (dy < -0.5) { ctx.fillStyle = `rgba(90,52,30,${Math.min(0.34, -dy * 0.04)})`; ctx.fillRect(pts[i - 1][0], pts[i][1], step + 1, h - pts[i][1]); }
+      if (dy < -0.5) { ctx.fillStyle = `rgba(${TH.shade},${Math.min(0.34, -dy * 0.04)})`; ctx.fillRect(pts[i - 1][0], pts[i][1], step + 1, h - pts[i][1]); }
     }
-    for (const [off, al] of [[14, 0.13], [38, 0.11], [74, 0.09], [130, 0.08]]) {
-      ctx.strokeStyle = `rgba(110,70,38,${al})`; ctx.lineWidth = 2; ctx.beginPath();
-      pts.forEach((p, i) => { const yy = p[1] + off * ppm / 120 + Math.sin(p[2] * 0.9 + off) * 2; i ? ctx.lineTo(p[0], yy) : ctx.moveTo(p[0], yy); });
-      ctx.stroke();
+    if (TH.grass) {
+      // село: смуга ґрунтової дороги, далі ближче до камери — трав'яне узбіччя
+      const band = (o0, o1, col) => { ctx.fillStyle = col; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1] + o0 * ppm) : ctx.moveTo(p[0], p[1] + o0 * ppm)); for (let i = pts.length - 1; i >= 0; i--) ctx.lineTo(pts[i][0], pts[i][1] + o1 * ppm); ctx.closePath(); ctx.fill(); };
+      band(0.3, 0.95, '#556f3b'); band(0.3, 0.36, 'rgba(30,40,18,0.5)'); band(0.95, 1.05, '#40562c');
+      ctx.strokeStyle = 'rgba(40,28,16,0.35)'; ctx.lineWidth = Math.max(2, ppm * 0.03);
+      for (const off of [0.1, 0.2]) { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1] + off * ppm) : ctx.moveTo(p[0], p[1] + off * ppm)); ctx.stroke(); }
+      // пучки трави на узбіччі
+      ctx.strokeStyle = '#6d8a48'; ctx.lineWidth = 2;
+      const a0 = Math.floor(x0 / 0.7), a1 = Math.ceil((x0 + w / ppm) / 0.7);
+      for (let i = a0; i <= a1; i++) { if (hash(i * 7 + 1) < 0.4) continue; const wx = i * 0.7, px = X(wx, 1, camX), gy = W.gY - T.H(wx) * ppm + ppm * (0.4 + hash(i) * 0.5); ctx.beginPath(); ctx.moveTo(px, gy); ctx.lineTo(px - 3, gy - ppm * 0.1); ctx.moveTo(px, gy); ctx.lineTo(px + 3, gy - ppm * 0.12); ctx.stroke(); }
+    } else {
+      for (const [off, al] of [[14, 0.13], [38, 0.11], [74, 0.09], [130, 0.08]]) {
+        ctx.strokeStyle = `rgba(${TH.lines},${al})`; ctx.lineWidth = 2; ctx.beginPath();
+        pts.forEach((p, i) => { const yy = p[1] + off * ppm / 120 + Math.sin(p[2] * 0.9 + off) * 2; i ? ctx.lineTo(p[0], yy) : ctx.moveTo(p[0], yy); });
+        ctx.stroke();
+      }
     }
     ctx.restore();
-    ctx.strokeStyle = '#f3d8a4'; ctx.lineWidth = Math.max(2, ppm * 0.03); ctx.beginPath();
+    ctx.strokeStyle = TH.edge; ctx.lineWidth = Math.max(2, ppm * 0.03); ctx.beginPath();
     pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke();
+    if (T.name === 'sand') drawSandDecor(ctx, T, x0, camX, ppm);
+    if (T.name === 'enduro') {
+      // кілометраж до фінішу
+      const a = Math.floor(x0 / 100), b = Math.ceil((x0 + w / ppm) / 100);
+      for (let i = Math.max(1, a); i <= b; i++) {
+        const wx = i * 100; if (wx >= T.finish) continue; const px = X(wx, 1, camX), gy = W.gY - T.H(wx) * ppm;
+        ctx.fillStyle = '#f4f1e8'; ctx.fillRect(px - ppm * 0.18, gy - ppm * 0.62, ppm * 0.36, ppm * 0.24); ctx.fillStyle = '#4a4a4a'; ctx.fillRect(px - 1, gy - ppm * 0.38, 3, ppm * 0.38);
+        ctx.fillStyle = '#c0392b'; ctx.font = `700 ${Math.round(ppm * 0.14)}px Rubik, sans-serif`; ctx.textAlign = 'center'; ctx.fillText((T.finish - wx) + ' м', px, gy - ppm * 0.45);
+      }
+    }
+  }
+  // село за дорогою: хати, паркани, дерева, стовпи з дротами
+  function drawVillageBack(ctx, T, x0, camX, ppm0) {
+    const w = W.W, ext = w / ppm0, ppm = ppm0 * 0.62; // декор далі від камери — менший
+    // стовпи й дроти
+    const P = 32, pa = Math.floor((x0 - P) / P), pb = Math.ceil((x0 + ext + P) / P);
+    let prev = null;
+    for (let i = pa; i <= pb; i++) {
+      const wx = i * P + 9, px = X(wx, 1, camX), gy = W.gY - T.H(wx) * ppm0 - ppm * 0.12, top = gy - ppm * 3.4;
+      ctx.fillStyle = '#4a3b2c'; ctx.fillRect(px - ppm * 0.05, top, ppm * 0.1, gy - top); ctx.fillRect(px - ppm * 0.35, top + ppm * 0.18, ppm * 0.7, ppm * 0.06);
+      if (prev) { ctx.strokeStyle = 'rgba(20,20,24,0.65)'; ctx.lineWidth = 1.2; for (const o of [-0.3, 0.3]) { ctx.beginPath(); ctx.moveTo(prev[0] + o * ppm, prev[1] + ppm * 0.2); ctx.quadraticCurveTo((prev[0] + px) / 2 + o * ppm, Math.max(prev[1], top) + ppm * 0.75, px + o * ppm, top + ppm * 0.2); ctx.stroke(); } }
+      prev = [px, top];
+    }
+    // хати / дерева / паркани з кроком 14 м
+    const S = 14, a = Math.floor((x0 - 20) / S), b = Math.ceil((x0 + ext + 20) / S);
+    for (let i = a; i <= b; i++) {
+      const k = hash(i * 31 + 11), wx = i * S + hash(i * 7 + 2) * 5, px = X(wx, 1, camX), gy = W.gY - T.H(wx) * ppm0 - ppm * 0.15;
+      if (k < 0.42) drawHut(ctx, px, gy, ppm, hash(i * 3 + 1));
+      else if (k < 0.72) drawTree(ctx, px, gy, ppm, hash(i * 5 + 4));
+      if (hash(i * 13 + 9) < 0.55) { // паркан-штахетник
+        ctx.fillStyle = '#7a6040'; const fw = S * 0.8 * ppm, fx = px - fw * 0.1;
+        ctx.fillRect(fx, gy - ppm * 0.62, fw, ppm * 0.06); ctx.fillRect(fx, gy - ppm * 0.3, fw, ppm * 0.06);
+        for (let xx = fx; xx < fx + fw; xx += ppm * 0.22) ctx.fillRect(xx, gy - ppm * 0.8, ppm * 0.08, ppm * 0.8);
+      }
+    }
+  }
+  function drawHut(ctx, px, gy, ppm, v) {
+    const hw = ppm * (3.4 + v * 1.4), hh = ppm * 2.1, wallC = v < 0.33 ? '#d9d2bf' : v < 0.66 ? '#c9d7dc' : '#e2cfa0';
+    ctx.fillStyle = wallC; ctx.fillRect(px, gy - hh, hw, hh);
+    ctx.fillStyle = v < 0.5 ? '#6b3f2a' : '#4d5b6b'; ctx.beginPath(); ctx.moveTo(px - ppm * 0.35, gy - hh); ctx.lineTo(px + hw / 2, gy - hh - ppm * 1.4); ctx.lineTo(px + hw + ppm * 0.35, gy - hh); ctx.closePath(); ctx.fill();
+    const lit = v > 0.25;
+    for (const f of [0.22, 0.62]) { ctx.fillStyle = lit ? '#ffcf7a' : '#2b3340'; ctx.fillRect(px + hw * f, gy - hh * 0.72, ppm * 0.7, ppm * 0.7); ctx.strokeStyle = '#5a4630'; ctx.lineWidth = 2; ctx.strokeRect(px + hw * f, gy - hh * 0.72, ppm * 0.7, ppm * 0.7); }
+    ctx.fillStyle = '#3e3a36'; ctx.fillRect(px + hw * 0.68, gy - hh - ppm * 1.1, ppm * 0.3, ppm * 0.7); // комин
+  }
+  function drawTree(ctx, px, gy, ppm, v) {
+    const th = ppm * (2.4 + v * 1.6);
+    ctx.fillStyle = '#4a3626'; ctx.fillRect(px - ppm * 0.09, gy - th * 0.55, ppm * 0.18, th * 0.55);
+    ctx.fillStyle = v < 0.5 ? '#3f5a35' : '#4d6a3a';
+    for (const [dx, dy, r] of [[0, 0.72, 0.36], [-0.25, 0.58, 0.28], [0.25, 0.6, 0.3], [0, 0.95, 0.26]]) { ctx.beginPath(); ctx.arc(px + dx * th, gy - dy * th, r * th, 0, TAU); ctx.fill(); }
+  }
+  // ендуро: стрічка-огорожа, ліс, тюки сіна, банери
+  function drawEnduroBack(ctx, T, x0, camX, ppm0) {
+    const ppm = ppm0 * 0.62, ext = W.W / ppm0, S = 11, a = Math.floor((x0 - 12) / S), b = Math.ceil((x0 + ext + 12) / S);
+    for (let i = a; i <= b; i++) {
+      const wx = i * S + hash(i * 9 + 1) * 4, px = X(wx, 1, camX), gy = W.gY - T.H(wx) * ppm0 - ppm * 0.2, k = hash(i * 17 + 3);
+      if (k < 0.5) drawTree(ctx, px, gy - ppm * 0.2, ppm * 1.15, hash(i * 3 + 7) * 0.4 + 0.5);
+      else if (k < 0.62) { ctx.fillStyle = '#d6b45c'; ctx.fillRect(px, gy - ppm * 0.55, ppm * 1.1, ppm * 0.55); ctx.strokeStyle = 'rgba(120,90,30,0.6)'; ctx.lineWidth = 2; ctx.strokeRect(px, gy - ppm * 0.55, ppm * 1.1, ppm * 0.55); }
+      else if (k < 0.7) { ctx.fillStyle = '#e8eef0'; ctx.fillRect(px, gy - ppm * 1.3, ppm * 2.6, ppm * 0.6); ctx.fillStyle = '#2d6db5'; ctx.font = `800 ${Math.round(ppm * 0.34)}px Rubik, sans-serif`; ctx.textAlign = 'left'; ctx.fillText('ENDURO CUP', px + ppm * 0.12, gy - ppm * 0.86); ctx.fillStyle = '#555'; ctx.fillRect(px + ppm * 0.1, gy - ppm * 0.7, ppm * 0.06, ppm * 0.7); ctx.fillRect(px + ppm * 2.4, gy - ppm * 0.7, ppm * 0.06, ppm * 0.7); }
+    }
+    // стрічка вздовж траси
+    const P = 4, pa = Math.floor(x0 / P), pb = Math.ceil((x0 + ext) / P);
+    let prev = null;
+    for (let i = pa; i <= pb; i++) {
+      const wx = i * P, px = X(wx, 1, camX), gy = W.gY - T.H(wx) * ppm0 - ppm * 0.08, top = gy - ppm * 0.75;
+      ctx.fillStyle = '#dcdcdc'; ctx.fillRect(px - 1.5, top, 3, gy - top);
+      if (prev) { ctx.strokeStyle = (i & 1) ? '#e23b30' : '#f4f4f4'; ctx.lineWidth = Math.max(2, ppm * 0.05); ctx.beginPath(); ctx.moveTo(prev[0], prev[1]); ctx.quadraticCurveTo((prev[0] + px) / 2, (prev[1] + top) / 2 + ppm * 0.08, px, top); ctx.stroke(); }
+      prev = [px, top];
+    }
+  }
+  function drawSandDecor(ctx, T, x0, camX, ppm) {
+    const w = W.W;
     // декор: камені, кущі, кактуси; знаки перед трамплінами; кілометрові стовпчики
     const a = Math.floor(x0 / 9), bnd = Math.ceil((x0 + w / ppm) / 9);
     for (let i = a; i <= bnd; i++) {

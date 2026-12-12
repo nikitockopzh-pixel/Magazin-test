@@ -1169,7 +1169,7 @@
       const A = rk === 1 ? A0 : Object.assign({}, A0, { grip: sc(A0.grip), peg: sc(A0.peg) });
       ctx.save(); if (rk !== 1) { ctx.translate(hp[0], hp[1]); ctx.scale(rk, rk); ctx.translate(-hp[0], -hp[1]); }
       const P = riderPose(A, st.theta || 0, opt.lean || 0, opt.pose);
-      drawRider(ctx, P, tune, bike.paintable ? tune.eq.paint : '#e3262b');
+      drawRider(ctx, P, tune, opt.accent || (bike.paintable ? tune.eq.paint : '#e3262b'));
       ctx.restore();
     }
     if (!bike.photo) drawAcc(ctx, bike, tune, 1);

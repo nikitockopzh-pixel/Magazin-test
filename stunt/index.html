@@ -137,6 +137,7 @@ input[type=range]{width:min(260px,100%);accent-color:var(--pink);height:32px}
 #dmg span.bad{border-color:var(--red);color:#ffb3ad}
 #c-stunt{width:104px;height:104px;background:rgba(201,168,106,.35);border-color:var(--pink);}
 .rbtn.sm{width:70px;height:70px;font-size:22px}
+.rbtn.lane{width:104px;height:64px;border-radius:16px;font-size:13px;background:rgba(60,90,40,.7);border-color:#8fbf7a}
 .rbtn.down,.rbtn:active{background:rgba(201,168,106,.35);border-color:var(--pink)}
 #c-gasbtn{width:110px;height:110px}
 .editing .ctl{outline:2px dashed var(--lime);outline-offset:4px;cursor:move}
@@ -152,6 +153,8 @@ input[type=range]{width:min(260px,100%);accent-color:var(--pink);height:32px}
 #crash h2{color:var(--red);font-size:clamp(30px,6vh,44px)}
 #crash{background:rgba(4,5,12,.35)}
 @media (min-width:760px){#crash{justify-items:end;padding-right:5vw}}
+.card>*{flex-shrink:0}
+@media (max-height:460px){#crash .card{gap:5px;padding:12px 16px}#crash h2{font-size:24px}#crash .act{min-height:38px;padding:7px 12px}#crash .kv{padding:4px 0}}
 .kv{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08)}
 .kv b{font-variant-numeric:tabular-nums}
 #rec{color:var(--lime);font-family:"Russo One",Impact,sans-serif;display:none}
@@ -351,6 +354,7 @@ input[type=range]{width:min(260px,100%);accent-color:var(--pink);height:32px}
   <button class="ctl rbtn sm" id="c-pose" data-k="pose" data-t="pose">ПОЗА</button>
   <button class="ctl rbtn sm" id="c-up" data-k="up">▲</button>
   <button class="ctl rbtn sm" id="c-down" data-k="down">▼</button>
+  <button class="ctl rbtn lane" id="c-lane" data-k="lane">УЗБІЧЧЯ</button>
 </div>
 <div id="layoutbar">
   <span data-t="layoutTip">Тягни кнопки</span>
@@ -370,12 +374,12 @@ input[type=range]{width:min(260px,100%);accent-color:var(--pink);height:32px}
 </div></div>
 
 <div id="crash" class="modal"><div class="card">
-  <h2 data-t="crashed">ТИ ВПАВ</h2>
+  <h2 id="r-title" data-t="crashed">ТИ ВПАВ</h2>
   <div class="note" id="r-reason"></div>
   <div class="note" data-t="crashSub"></div>
   <div id="rec" data-t="record">НОВИЙ РЕКОРД!</div>
-  <div class="kv"><span data-t="best">Найкращий козел</span><b id="r-best"></b></div>
-  <div class="kv"><span data-t="dist">Проїхав</span><b id="r-dist"></b></div>
+  <div class="kv"><span id="r-l1" data-t="best">Найкращий козел</span><b id="r-best"></b></div>
+  <div class="kv"><span id="r-l2" data-t="dist">Проїхав</span><b id="r-dist"></b></div>
   <div class="kv"><span data-t="earned">Зароблено</span><b id="r-earn" class="money"></b></div>
   <button class="act" id="r-restart" data-t="restart">Заново</button>
   <button class="act alt" id="r-garage" data-t="garage">Гараж</button>

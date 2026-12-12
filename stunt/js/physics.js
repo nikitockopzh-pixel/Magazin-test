@@ -122,7 +122,7 @@
     const hp = s.hp, bentF = Math.max(0, 0.75 - hp.fork) / 0.75, bentA = Math.max(0, 0.75 - hp.arm) / 0.75, crk = Math.max(0, 0.7 - hp.frame) / 0.7;
     const mu = sp.mu * (s.flat ? 0.5 : 1) * (1 - 0.3 * bentA);
 
-    const drag = 0.5 * 1.2 * sp.cdA * s.v * s.v + (s.v > 0.05 ? (0.018 + 0.05 * bentF + 0.03 * bentA) * m * G : 0) + (T && !s.air ? m * G * Math.sin(s.phi) : 0);
+    const drag = 0.5 * 1.2 * sp.cdA * s.v * s.v + (s.v > 0.05 ? (0.018 + 0.05 * bentF + 0.03 * bentA) * m * G : 0) + (T && !s.air ? m * G * Math.sin(s.phi) : 0) + (inp.roll && s.v > 0.05 && !s.air ? inp.roll * m * G : 0);
     // гальмо наростає не миттєво: чим плавніше налаштовано — тим повільніше
     // натискання плавне (налаштування), відпускання швидке — вилка одразу відбивається назад
     s.brk += (inp.brake - s.brk) * Math.min(1, dt / (inp.brake < s.brk ? 0.04 : 0.03 + (sp.brakeSoft || 0) * 0.5));
