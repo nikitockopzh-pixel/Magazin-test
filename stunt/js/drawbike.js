@@ -999,12 +999,12 @@
   // корпус; хвіст (заднє крило) гнеться/стирається — малюється у кеш і перемальовується лише коли змінився згин
   function drawBody(ctx, bike, spr, bend, wear) {
     if (bend < 0.004 && wear < 0.02) { ctx.drawImage(spr.c, SP.x0, SP.y0, SP.w, SP.h); return; }
-    const wb = bike.wb, fx = -0.01 * wb, fy = -0.47 * wb;
+    const wb = bike.wb, fx = 0.03 * wb, fy = -0.47 * wb;
     ctx.save(); ctx.beginPath(); ctx.rect(SP.x0, SP.y0, SP.w, SP.h); ctx.rect(SP.x0, SP.y0, fx - SP.x0, fy - SP.y0); ctx.clip('evenodd');
     ctx.drawImage(spr.c, SP.x0, SP.y0, SP.w, SP.h); ctx.restore();
-    const key = Math.round(bend * 60) + '|' + Math.round(wear * 40);
+    const key = Math.round(bend * 30) + '|' + Math.round(wear * 20);
     let tc = spr._tail;
-    const x0 = SP.x0, y0 = SP.y0 - 0.45 * wb, x1 = fx + 0.1 * wb, y1 = fy + 0.3 * wb;
+    const x0 = SP.x0, y0 = SP.y0 - 0.7 * wb, x1 = fx + 0.25 * wb, y1 = fy + 0.3 * wb;
     if (!tc) {
       const k = spr.c.width / SP.w, c = document.createElement('canvas');
       c.width = Math.ceil((x1 - x0) * k); c.height = Math.ceil((y1 - y0) * k);
@@ -1018,16 +1018,16 @@
     ctx.drawImage(tc.c, x0, y0, x1 - x0, y1 - y0);
   }
   function drawTail(ctx, bike, spr, bend, wear) {
-    const wb = bike.wb, fx = -0.01 * wb, fy = -0.47 * wb;
+    const wb = bike.wb, fx = 0.03 * wb, fy = -0.47 * wb;
     // хвіст: пластикове крило гнеться плавною дугою (кривизна росте до кінчика)
-    const sc = spr.c.width / SP.w, cut = -0.3 * wb + Math.min(1, wear) * 0.22 * wb;
-    const bd = Math.min(1.25, bend * 1.15), len = Math.max(40, fx - cut), SW = 7;
+    const sc = spr.c.width / SP.w, cut = -0.3 * wb + Math.min(1, wear) * 0.12 * wb;
+    const bd = Math.min(2.3, bend * 1.35), len = Math.max(40, fx - cut), SW = 7;
     const topY = SP.y0, hh = fy - SP.y0, cs = Math.cos, sn = Math.sin;
     let px = fx, py = fy, prevH = 0;
     ctx.save();
     for (let x = fx; x > cut; x -= SW) {
       const w = Math.min(SW, x - cut), u = (fx - x + w * 0.5) / len;
-      const h = bd * Math.pow(Math.min(1, u), 1.6);          // напрямок сегмента
+      const h = bd * Math.pow(Math.min(1, u), 0.85);          // напрямок сегмента
       // сегмент: ліва межа стику, нижня точка кріплення в (px,py)
       ctx.save();
       ctx.translate(px, py); ctx.rotate(h); ctx.translate(-x, -fy);

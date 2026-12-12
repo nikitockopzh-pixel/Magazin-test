@@ -235,7 +235,7 @@
       alpha -= K * s.pen + (s.omega > 0 ? 9 : 3) * s.omega;
       // легке чиркання (pen<0.06) лише стирає; сильний тиск за ~секунду гне пластик до кінця
       // крило гнеться завжди, коли на ньому їдеш: легке чиркання — за ~3 с до кінця, сильний тиск — за пів секунди
-      s.bend += (0.28 + Math.max(0, s.pen - 0.03) * 7 + Math.max(0, s.omega - 1) * 0.5) * dt; s.bendSet = Math.max(s.bendSet || 0, s.bend * 0.45);
+      s.bend += (0.55 + Math.max(0, s.pen - 0.02) * 14 + Math.max(0, s.omega - 0.8) * 0.9) * dt; s.bendSet = Math.max(s.bendSet || 0, s.bend * 0.6);
       if (s.v > 0.3) {
         s.scrape = Math.min(1, 0.35 + s.pen * 8);
         s.wear = Math.min(1, s.wear + s.v * dt * 0.0036 * (0.5 + s.pen * 12));
@@ -243,7 +243,7 @@
         s.ww = s.spin ? s.ww : s.v / R;
       }
     }
-    if (s.pen <= 0 && s.bend > (s.bendSet || 0)) s.bend = Math.max(s.bendSet || 0, s.bend - 0.5 * dt); // пластик пружинить назад
+    if (s.pen <= 0 && s.bend > (s.bendSet || 0)) s.bend = Math.max(s.bendSet || 0, s.bend - 0.35 * dt); // пластик пружинить назад
     if (s.theta <= 0 && alpha <= 0 && s.omega <= 0) {
       if (s.omega < -1.2) s.landed = Math.min(1, -s.omega / 4);
       s.theta = 0; s.omega = 0;

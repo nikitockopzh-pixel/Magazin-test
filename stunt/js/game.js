@@ -301,19 +301,8 @@
   }
 
   // ---------------- рендер
-  // адаптивна роздільність: якщо кадри повільні — малюємо в меншій роздільності (гра не лагає), якщо швидкі — повертаємо
-  const AR = { k: 1, acc: 0, n: 0, cd: 0 };
-  function adaptRes(dt) {
-    if (G.mode !== 'play') return;
-    AR.acc += dt; AR.n++; AR.cd -= dt;
-    if (AR.acc < 0.75) return;
-    const fps = AR.n / AR.acc; AR.acc = 0; AR.n = 0;
-    if (AR.cd > 0) return;
-    if (fps < 42 && AR.k > 0.55) { AR.k = Math.max(0.55, AR.k - 0.15); AR.cd = 1.5; }
-    else if (fps > 57 && AR.k < 1) { AR.k = Math.min(1, AR.k + 0.1); AR.cd = 4; }
-  }
   function resize() {
-    const dpr = Math.min(2, window.devicePixelRatio || 1) * ST().res * AR.k;
+    const dpr = Math.min(2, window.devicePixelRatio || 1) * Math.max(0.75, ST().res);
     const w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr);
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     G.dpr = dpr;
@@ -372,7 +361,7 @@
     // мотоцикл
     ctx.save();
     ctx.translate(rx, ry); ctx.rotate(-theta); ctx.scale(k, k); ctx.translate(0, -b.R);
-    const dbo = { res: k > 0.55 ? 1 : 0.6, rider: !crash, pose: !live && !crash ? G.pose : 'sit', bend: s.bend !== undefined ? Math.min(1.2, s.bend * 0.45 + (s.pen || 0) * 0.9) : 0, wear: s.wear !== undefined ? s.wear : undefined, hp: s.hp, flat: s.flat };
+    const dbo = { res: k > 0.95 ? 1.5 : k > 0.45 ? 1 : 0.75, rider: !crash, pose: !live && !crash ? G.pose : 'sit', bend: s.bend !== undefined ? Math.min(1.75, s.bend * 1.2 + (s.pen || 0) * 1.6) : 0, wear: s.wear !== undefined ? s.wear : undefined, hp: s.hp, flat: s.flat };
     if (crash && crash.parts && crash.parts.length) {
       // поломка: рама/маятник/вилка розвалюються, частини розлітаються окремо
       const wb = b.wb, hasF = crash.parts.some(p => p.id === 'f'), hasR = crash.parts.some(p => p.id === 'r');
@@ -830,7 +819,7 @@
     const pct = v => Math.round(v * 100) + '%';
     if (STab === 'graphics') {
       seg('quality', 'quality', [['low', 'low'], ['mid', 'mid'], ['high', 'high']], () => WD.W.cache.clear());
-      rng('res', 'res', 0.5, 1, 0.05, pct, resize);
+      rng('res', 'res', 0.75, 1, 0.05, pct, resize);
       rng('zoom', 'zoom', 0.6, 1.6, 0.05, v => v.toFixed(2) + '×');
       tog('rain', 'rain'); tog('particles', 'particles'); tog('traffic', 'traffic'); tog('shake', 'shake'); tog('fps', 'fps');
     } else if (STab === 'controls') {
@@ -937,7 +926,7 @@
   function tick(now) {
     let dt = Math.min(0.05, (now - last) / 1000); last = now;
     G.fpsN++; G.fpsT += dt; if (G.fpsT > 0.5) { G.fps = Math.round(G.fpsN / G.fpsT); G.fpsN = 0; G.fpsT = 0; }
-    adaptRes(dt); resize();
+    resize();
     const cam = G.mode === 'play' || G.mode === 'crash' || G.mode === 'pause' ? G.camX : G.camX;
     if (G.mode === 'play') {
       if (!G.crash) gameStep(dt); else crashStep(dt);
