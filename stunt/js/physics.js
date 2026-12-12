@@ -22,7 +22,7 @@
       we: spec.rpmIdle / RPM, // обороти двигуна (рад/с)
       ww: 0,                  // колесо (рад/с)
       wheelAngle: 0, frontAngle: 0,
-      theta: 0, omega: 0,
+      theta: 0, omega: 0, brk: 0,
       gear: 1, locked: false, spin: false, slip: 0,
       crashed: false, crashReason: '',
       wheelieDist: 0, wheelieTime: 0, bestWheelie: 0, totalWheelie: 0,
@@ -76,7 +76,9 @@
     const mu = sp.mu;
 
     const drag = 0.5 * 1.2 * sp.cdA * s.v * s.v + (s.v > 0.05 ? 0.018 * m * G : 0);
-    const Tb = inp.brake * sp.brakeT * (s.ww > 0.01 ? 1 : 0);
+    // гальмо наростає не миттєво: чим плавніше налаштовано — тим повільніше
+    s.brk += (inp.brake - s.brk) * Math.min(1, dt / (0.015 + (sp.brakeSoft || 0) * 0.35));
+    const Tb = s.brk * sp.brakeT * (s.ww > 0.01 ? 1 : 0);
 
     const vPrev = s.v, wwPrev = s.ww;
     const Iw = sp.Iw;
@@ -164,6 +166,8 @@
     // реакція: розкручування заднього колеса підкидає перед
     alpha += Iw * (s.ww - wwPrev) / dt / I;
     alpha -= s.omega * sp.pitchDamp;
+    // заднє гальмо на козлі: колесо гальмується, перед опускається назад на колесо
+    if (s.brk > 0.01 && s.theta > 0.01) alpha -= s.brk * (sp.brakeTip || 0) * (5 + 6 * Math.min(1, s.theta)) + (s.omega > 0 ? s.brk * (sp.brakeTip || 0) * 2.5 * s.omega : 0);
     // --- заднє крило впирається в асфальт: пружинить, гнеться, стирається
     const cap = Math.max(0.2, 1 - s.wear * 0.6);           // скільки згину витримає
     const touch = sp.crashAngle + s.bend * 0.12;           // погнуте крило торкається пізніше
