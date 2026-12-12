@@ -63,7 +63,7 @@
     G.bike = b; G.tune = tn; G.spec = D.buildSpec(b, tn, save.admin);
     G.sim = P.create(G.spec);
     G.camX = 2; G.earn = 0; G.crash = null; G.crashShown = false; G.lastTotal = 0; G.flame = 0;
-    G.in = { throttle: 0, clutch: 0, brake: 0 }; G.gasHeld = false; G.keys = {}; G.clutchReturning = false;
+    G.in = { throttle: 0, clutch: 0, brake: 0 }; G.gasHeld = false; G.keys = {}; G.clutchReturning = false; G.stunt = null;
     WD.W.cars.length = 0; WD.W.parts.length = 0;
     show('play');
     if (ST().hints) { $('hint').textContent = tr('hint1'); $('hint').classList.add('on'); G.hintT = 7; }
@@ -135,6 +135,20 @@
     else if (G.clutchSrc === 'kb') { I.clutch = Math.max(0, I.clutch - dt * 30); if (I.clutch === 0) G.clutchSrc = 'touch'; }
     // зчеплення пружинить назад, коли відпустив палець
     else if (G.clutchReturning && ST().clRet) { I.clutch = Math.max(0, I.clutch - dt / Math.max(0.03, ST().clRetTime)); if (I.clutch === 0) G.clutchReturning = false; }
+    // кнопка «Стант»: авто-вижим зчеплення з газом, потім кидок і підтримка газу
+    if (G.stunt) {
+      const st = G.stunt; st.t += dt; G.clutchReturning = false;
+      if (I.brake > 0 && st.t > 0.1) { G.stunt = null; G.clutchSrc = 'touch'; I.clutch = 0; }
+      else if (st.td == null && (st.t >= 0.55 || (st.t > 0.12 && P.rpmOf(s) > sp.rpmPeak * 0.95))) { st.td = st.t; }
+      else if (st.td == null) { G.clutchSrc = 'stunt'; I.clutch = Math.min(1, I.clutch + dt * 12); I.throttle = 1; }
+      else if (st.t < st.td + 1.4) {
+        // після кидка газ сам тримає кут біля ~50° (м'яко), далі керуєш ти
+        G.clutchSrc = 'touch'; I.clutch = 0;
+        const BPs = Math.PI / 2 - Math.atan2(sp.h, sp.b), tg = BPs * 0.85;
+        const ctl = clamp(0.35 + (tg - s.theta) * 4 - s.omega * 2.4, 0, 1);
+        I.throttle = ctl;
+      } else { G.stunt = null; G.clutchSrc = 'touch'; }
+    }
     // автомат
     G.shiftCd -= dt;
     if (ST().gearbox === 'auto' && !sp.cvt && G.shiftCd <= 0 && I.clutch < 0.3) {
@@ -334,13 +348,13 @@
   }
 
   // ---------------- керування (тач)
-  const DEF_LAYOUT = { clutch: [8, 58], gas: [92, 58], gasbtn: [89, 64], brake: [78, 84], up: [19, 72], down: [19, 89] };
+  const DEF_LAYOUT = { clutch: [8, 58], gas: [92, 58], gasbtn: [89, 64], brake: [78, 84], stunt: [78, 60], up: [19, 72], down: [19, 89] };
   function layout() { return Object.assign({}, DEF_LAYOUT, ST().layout || {}); }
   function layoutControls() {
     const Lo = layout(), al = ST().btnAlpha;
     const sz = ST().btnSize * Math.max(0.5, Math.min(1, innerHeight / 640, innerWidth / 1000));
     const cvt = G.bike ? G.bike.phys.cvt : BIKE(save.current).phys.cvt;
-    const vis = { clutch: true, gas: ST().thrMode === 'slider', gasbtn: ST().thrMode === 'button', brake: true, up: ST().gearbox !== 'auto' && !cvt, down: ST().gearbox !== 'auto' && !cvt };
+    const vis = { clutch: true, gas: ST().thrMode === 'slider', gasbtn: ST().thrMode === 'button', brake: true, stunt: !!ST().stuntBtn, up: ST().gearbox !== 'auto' && !cvt, down: ST().gearbox !== 'auto' && !cvt };
     document.querySelectorAll('#controls .ctl').forEach(el => {
       const key = el.dataset.k, p = Lo[key];
       el.style.left = p[0] + '%'; el.style.top = p[1] + '%';
@@ -382,6 +396,7 @@
     el.addEventListener('pointerdown', e => { if (G.mode !== 'play') return; try { el.setPointerCapture(e.pointerId); } catch (er) { } on(); e.preventDefault(); });
     for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(ev, () => off());
   }
+  bindHold($('c-stunt'), () => { if (G.sim && !G.sim.crashed) { G.stunt = { t: 0 }; hideHint(); } }, () => { });
   bindHold($('c-brake'), () => { G.brakeHeld = true; }, () => { G.brakeHeld = false; });
   bindHold($('c-gasbtn'), () => { G.gasHeld = true; }, () => { G.gasHeld = false; });
   bindHold($('c-up'), () => { if (G.sim) P.shift(G.sim, 1); S.click(); }, () => { });
@@ -424,6 +439,7 @@
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
     if (e.repeat) return;
     if (G.mode === 'play') {
+      if (e.code === 'KeyV' && ST().stuntBtn && !G.sim.crashed) { G.stunt = { t: 0 }; }
       if (e.code === 'KeyE') { P.shift(G.sim, 1); }
       if (e.code === 'KeyQ') { P.shift(G.sim, -1); }
       if (e.code === 'Escape' || e.code === 'KeyP') show('pause');
@@ -685,6 +701,7 @@
       btn(tr('editLayout'), () => { show('layout'); });
       seg('throttleMode', 'thrMode', [['slider', 'thrSlider'], ['button', 'thrButton']], layoutControls);
       tog('thrReturn', 'thrReturn');
+      tog('stuntBtn', 'stuntBtn', layoutControls);
       tog('clRet', 'clRet');
       rng('clRetTime', 'clRetTime', 0.05, 1, 0.05, v => v.toFixed(2) + (ST().lang === 'en' ? ' s' : ' с'));
       seg('gearbox', 'gearbox', [['manual', 'manual'], ['auto', 'auto']], layoutControls);
