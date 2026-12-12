@@ -28,7 +28,7 @@
       notEnough: 'Не вистачає грошей', bought: 'Куплено!', version: 'Версія', aboutText: 'Реалістичний стант: козел ставиться газом і кидком зчеплення, кут тримається газом і заднім гальмом. Перекинувся — заїзд закінчено.',
       gear: 'ПЕР', speed: 'км/год', rpm: 'об/хв', customText: 'Свій текст', number: 'Номер', color: 'Колір', free: 'Безкоштовно',
       elecNote: 'Електро: зчеплення віртуальне', cvtNote: 'Варіатор: передачі не потрібні', stats: 'Характеристики',
-      stunt: 'СТАНТ', stuntBtn: 'Кнопка «Стант» (авто-зчеплення для підйому)',
+      stunt: 'СТАНТ', stuntBtn: 'Кнопка «Стант» (авто-зчеплення для підйому)', clMode: 'Зчеплення', clModeClutch: 'Важіль зчеплення', clModeStunt: 'Кнопка «Стант»', stuntNote: 'Стант: тримаєш — мотоцикл сам піднімається і газує, відпустив — перестає. Натиснув знову — знову їде.',
       clRet: 'Зчеплення само повертається (відпустив палець — відпустив важіль)', clRetTime: 'Швидкість повернення зчеплення',
       ledWhere: 'Де світить LED', led: { under: 'Під двигуном', wheels: 'Колеса', fork: 'Вилка', tail: 'Хвіст', frame: 'Рама' }, ledNeed: 'Спочатку купи неон — тоді вибереш, де його ставити',
       fender: 'Заднє крило', wear: 'Стертість', repair: 'Відремонтувати', repaired: 'Крило як нове', fenderOk: 'Ціле',
@@ -64,7 +64,7 @@
       notEnough: 'Не хватает денег', bought: 'Куплено!', version: 'Версия', aboutText: 'Реалистичный стант: козёл ставится газом и броском сцепления, угол держится газом и задним тормозом. Перевернулся — заезд окончен.',
       gear: 'ПЕР', speed: 'км/ч', rpm: 'об/мин', customText: 'Свой текст', number: 'Номер', color: 'Цвет', free: 'Бесплатно',
       elecNote: 'Электро: сцепление виртуальное', cvtNote: 'Вариатор: передачи не нужны', stats: 'Характеристики',
-      stunt: 'СТАНТ', stuntBtn: 'Кнопка «Стант» (авто-сцепление для подъёма)',
+      stunt: 'СТАНТ', stuntBtn: 'Кнопка «Стант» (авто-сцепление для подъёма)', clMode: 'Сцепление', clModeClutch: 'Рычаг сцепления', clModeStunt: 'Кнопка «Стант»', stuntNote: 'Стант: держишь — мотоцикл сам поднимается и газует, отпустил — перестаёт. Нажал снова — снова едет.',
       clRet: 'Сцепление само возвращается (отпустил палец — отпустил рычаг)', clRetTime: 'Скорость возврата сцепления',
       ledWhere: 'Где светит LED', led: { under: 'Под двигателем', wheels: 'Колёса', fork: 'Вилка', tail: 'Хвост', frame: 'Рама' }, ledNeed: 'Сначала купи неон — потом выберешь, куда его ставить',
       fender: 'Заднее крыло', wear: 'Стёртость', repair: 'Отремонтировать', repaired: 'Крыло как новое', fenderOk: 'Целое',
@@ -100,7 +100,7 @@
       notEnough: 'Not enough money', bought: 'Bought!', version: 'Version', aboutText: 'Realistic stunting: lift the front with throttle and a clutch dump, hold the angle with throttle and rear brake. Flip it and the run is over.',
       gear: 'GEAR', speed: 'km/h', rpm: 'rpm', customText: 'Custom text', number: 'Number', color: 'Colour', free: 'Free',
       elecNote: 'Electric: virtual clutch', cvtNote: 'CVT: no gears needed', stats: 'Stats',
-      stunt: 'STUNT', stuntBtn: 'Stunt button (auto clutch kick to lift)',
+      stunt: 'STUNT', stuntBtn: 'Stunt button (auto clutch kick to lift)', clMode: 'Clutch', clModeClutch: 'Clutch lever', clModeStunt: 'Stunt button', stuntNote: 'Stunt: hold it and the bike lifts and revs by itself, release and it stops. Press again to go again.',
       clRet: 'Clutch springs back (lift finger = release lever)', clRetTime: 'Clutch return speed',
       ledWhere: 'LED placement', led: { under: 'Under engine', wheels: 'Wheels', fork: 'Fork', tail: 'Tail', frame: 'Frame' }, ledNeed: 'Buy a neon first, then choose where it goes',
       fender: 'Rear fender', wear: 'Wear', repair: 'Repair', repaired: 'Fender like new', fenderOk: 'Intact',
@@ -296,7 +296,7 @@
 
   const SETTINGS_DEFAULT = {
     lang: 'ua', quality: 'high', rain: false, particles: true, fps: false, zoom: 1, res: 1, shake: true, traffic: true,
-    btnSize: 1, btnAlpha: 0.85, thrMode: 'slider', thrReturn: true, clRet: true, clRetTime: 0.2, stuntBtn: true, mirror: false, gearbox: 'manual',
+    btnSize: 1, btnAlpha: 0.85, thrMode: 'slider', thrReturn: true, clRet: true, clRetTime: 0.2, stuntBtn: true, clMode: 'clutch', mirror: false, gearbox: 'manual',
     volume: 0.8, engVol: 0.8, sfxVol: 0.8, mute: false, units: 'kmh', showAngle: true, hints: true,
     layout: null,
   };
