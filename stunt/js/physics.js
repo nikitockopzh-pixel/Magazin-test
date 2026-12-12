@@ -187,6 +187,7 @@
       const grounded = !s.air && s.theta < 0.03;
       const tr = s.air ? -0.25 : Math.max(-0.25, Math.min(1, s.a / 9 * 1.1 + (grounded ? 0.12 : 0.3)));
       const tf = s.air ? -0.25 : grounded ? Math.max(-0.1, Math.min(1, -s.a / 9 * 1.5 + 0.1)) : -0.2;
+      if (s.kq) { s.kq.t -= dt; if (s.kq.t <= 0) { s.vr += s.kq.vr; s.vf += s.kq.vf; s.kq = null; } }
       const w0 = 24, zeta = Math.min(0.95, 0.38 + 0.17 * (sp.pitchDamp / 0.5));
       s.vr += (w0 * w0 * (tr - s.sr) - 2 * zeta * w0 * s.vr) * dt; s.sr += s.vr * dt;
       s.vf += (w0 * w0 * (tf - s.sf) - 2 * zeta * w0 * s.vf) * dt; s.sf += s.vf * dt;
@@ -300,8 +301,11 @@
     } else { s.theta = Math.max(0, eps < 0.05 ? 0 : eps); s.omega *= 0.4; }
     if (Math.abs(s.thW) > 2.4 && !sp.god) { s.crashed = true; s.crashReason = 'flip'; }
     s.thW = s.theta + phi;
-    const A = Math.min(40, impact / vS * 20), shR = rear ? 0.85 : front ? 0.15 : 0.5;
-    s.vr += A * shR; s.vf += A * (1 - shR);
+    // приземлення: першою провисає та підвіска, на яке колесо сів; друга — трохи пізніше, коли опускається інше колесо
+    const A = Math.min(40, impact / vS * 20);
+    if (rear) { s.vr += A * 0.95; s.kq = { t: 0.13, vr: 0, vf: A * 0.6 }; }
+    else if (front) { s.vf += A * 0.95; s.kq = { t: 0.13, vr: A * 0.6, vf: 0 }; }
+    else { s.vr += A * 0.5; s.vf += A * 0.5; }
     s.landed = Math.max(s.landed, Math.min(1, impact / 8));
     s.landN++; s.lastLand = { impact, eps, sev, air: s.airT, dist: s.x - s.airX0, dmg, rear, front, n: s.landN };
     if (!s.flat && s.hp.tire <= 0.001) s.flat = true;
