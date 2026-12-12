@@ -848,19 +848,9 @@
     // --- підвіска: вилка телескопічно, маятник на шарнірі, пружина амортизатора
     const sr = Math.max(-0.4, Math.min(1.2, st.sr || 0)), sf = Math.max(-0.4, Math.min(1.2, st.sf || 0));
     const g = geo(bike);
-    const dr = (sr - 0.2) * g.tr, df = (sf - 0.1) * g.tf;
-    const al = Math.atan2(df - dr, bike.wb), ca = Math.cos(al), sa = Math.sin(al);
-    const Pv = g.pivot, P2 = [Pv[0] * ca - Pv[1] * sa, Pv[0] * sa + Pv[1] * ca + dr];
-    const beta = Math.atan2(P2[1], P2[0]) - Math.atan2(Pv[1], Pv[0]);
-    // рамка + райдер
+    // мотоцикл суцільний (вилка і маятник не розділяються); стискається лише пружина
     ctx.save();
-    ctx.translate(0, dr); ctx.rotate(al);
-    if (spr) {
-      ctx.save();
-      ctx.beginPath(); ctx.rect(SP.x0 - 50, SP.y0 - 50, SP.w + 100, SP.h + 100); polyPath(ctx, g.forkPoly); polyPath(ctx, g.armPoly); ctx.clip('evenodd');
-      drawBody(ctx, bike, spr, opt.bend || 0, opt.wear != null ? opt.wear : (tune.wear || 0));
-      ctx.restore();
-    }
+    if (spr) drawBody(ctx, bike, spr, opt.bend || 0, opt.wear != null ? opt.wear : (tune.wear || 0));
     drawAcc(ctx, bike, tune, 0);
     if (opt.rider !== false) {
       const A = bike.a;
@@ -869,14 +859,8 @@
     }
     drawAcc(ctx, bike, tune, 1);
     ctx.restore();
-    if (spr) {
-      // нижня частина вилки (пера) і крило їдуть з колесом
-      ctx.save(); ctx.beginPath(); polyPath(ctx, g.forkPoly); ctx.clip(); ctx.drawImage(spr.c, SP.x0, SP.y0, SP.w, SP.h); ctx.restore();
-      // маятник повертається навколо заднього колеса так, щоб шарнір ішов за рамою
-      ctx.save(); ctx.rotate(beta); ctx.beginPath(); polyPath(ctx, g.armPoly); ctx.clip(); ctx.drawImage(spr.c, SP.x0, SP.y0, SP.w, SP.h); ctx.restore();
-    }
     // амортизатор: верхня точка на рамі, нижня на маятнику
-    drawShock(ctx, bike, tune, g, al, dr, beta);
+    drawShock(ctx, bike, tune, g, 0, 0, 0, sr);
   }
 
   // видимі аксесуари: щиток двигуна, захист рук, скло, кофр
@@ -927,11 +911,13 @@
     return bike._geo;
   }
   const SHOCK_COL = { stock: '#9aa0aa', soft: '#d9a441', sport: '#d9d9de', race: '#e0603a' };
-  function drawShock(ctx, bike, tune, g, al, dr, beta) {
+  function drawShock(ctx, bike, tune, g, al, dr, beta, sr) {
     if (bike.type === 'scooter' && false) return;
     const ca = Math.cos(al), sa = Math.sin(al);
     const T = ([x, y]) => [x * ca - y * sa, x * sa + y * ca + dr];
-    const A = T(g.sTop), cb = Math.cos(beta), sb = Math.sin(beta), B = [g.sBot[0] * cb - g.sBot[1] * sb, g.sBot[0] * sb + g.sBot[1] * cb];
+    const A = T(g.sTop), cb = Math.cos(beta), sb = Math.sin(beta), B0 = [g.sBot[0], g.sBot[1]];
+    { const ddx = B0[0] - A[0], ddy = B0[1] - A[1], dl = Math.hypot(ddx, ddy) || 1, k = Math.max(-0.25, Math.min(0.5, (sr - 0.2))) * dl * 0.55; B0[0] -= ddx / dl * k; B0[1] -= ddy / dl * k; }
+    const B = B0;
     const dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
     const col = SHOCK_COL[tune.eq.suspension] || SHOCK_COL.stock;
     ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
