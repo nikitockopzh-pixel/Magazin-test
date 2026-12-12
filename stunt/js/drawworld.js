@@ -16,7 +16,7 @@
 
   function resize(w, h, ppm) {
     if (w !== W.W || h !== W.H || Math.abs(ppm - W.ppm) > 0.5) W.cache.clear();
-    W.W = w; W.H = h; W.ppm = ppm; W.gY = Math.round(h * 0.7);
+    W.W = w; W.H = h; W.ppm = ppm; W.gY0 = Math.round(h * 0.7); W.gY = W.gY0;
     const r = rng(7); W.stars = [];
     for (let i = 0; i < 140; i++) W.stars.push([r() * w, r() * h * 0.45, r() * 1.6 + 0.3, r() * TAU]);
   }
@@ -175,7 +175,8 @@
   function updParts(dt) {
     for (const p of W.parts) {
       p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt;
-      if (p.type === 'spark') { p.vy -= 9.8 * dt; if (p.y < 0) { p.y = 0; p.vy *= -0.3; p.vx *= 0.6; } }
+      if (p.type === 'spark') { p.vy -= 9.8 * dt; const fl = W.terrainOn && window.Terrain ? window.Terrain.H(p.x) : 0; if (p.y < fl) { p.y = fl; p.vy *= -0.3; p.vx *= 0.6; } }
+      if (p.type === 'dust') { p.vx *= 1 - dt * 1.6; p.vy += (0.3 - p.vy) * dt; p.size += dt * 0.7; }
       if (p.type === 'smoke') { p.vx *= 1 - dt * 1.2; p.vy *= 1 - dt * 0.5; p.size += dt * 0.9; }
     }
     W.parts = W.parts.filter(p => p.life > 0);
@@ -184,7 +185,10 @@
     for (const p of W.parts) {
       const x = X(p.x, 1, camX), y = W.gY - p.y * W.ppm;
       const a = Math.max(0, p.life / p.max);
-      if (p.type === 'smoke') {
+      if (p.type === 'dust') {
+        ctx.fillStyle = `rgba(214,176,122,${0.26 * a})`;
+        ctx.beginPath(); ctx.arc(x, y, p.size * W.ppm, 0, TAU); ctx.fill();
+      } else if (p.type === 'smoke') {
         ctx.fillStyle = `rgba(190,195,210,${0.32 * a})`;
         ctx.beginPath(); ctx.arc(x, y, p.size * W.ppm, 0, TAU); ctx.fill();
       } else if (p.type === 'spark') {
@@ -341,5 +345,79 @@
       ctx.beginPath(); ctx.moveTo(xa, gY + 3); ctx.lineTo(xb, gY + 3); ctx.stroke();
     }
   }
-  window.World = { addMark, endMark, drawMarks, W, resize, drawScene, spawnCars, addPart, updParts, drawParts, drawRain, beam, groundGlow, X };
+  // ---------- піщана карта (профіль із terrain.js)
+  function hash(i) { let a = (i * 2654435761) >>> 0; a ^= a >>> 15; a = Math.imul(a, 2246822519) >>> 0; a ^= a >>> 13; return (a >>> 0) / 4294967296; }
+  function drawSand(ctx, camX, camZ, q) {
+    const T = window.Terrain, w = W.W, h = W.H, ppm = W.ppm;
+    const hor = W.gY0 - h * 0.1;
+    // небо: золотий захід
+    const sg = ctx.createLinearGradient(0, 0, 0, hor + h * 0.08);
+    sg.addColorStop(0, '#222c4a'); sg.addColorStop(0.5, '#6b5b74'); sg.addColorStop(0.82, '#d28f68'); sg.addColorStop(1, '#f0b57a');
+    ctx.fillStyle = sg; ctx.fillRect(0, 0, w, h);
+    // сонце
+    const sx = w * 0.74, sy = hor - h * 0.06, sr = h * 0.075;
+    const sun = ctx.createRadialGradient(sx, sy, 0, sx, sy, sr * 5);
+    sun.addColorStop(0, 'rgba(255,236,190,0.95)'); sun.addColorStop(0.18, 'rgba(255,214,150,0.55)'); sun.addColorStop(1, 'rgba(255,190,120,0)');
+    ctx.fillStyle = sun; ctx.fillRect(sx - sr * 5, sy - sr * 5, sr * 10, sr * 10);
+    ctx.fillStyle = '#fff3d2'; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, TAU); ctx.fill();
+    // далекі дюни (паралакс)
+    const layers = [[0.03, '#b9776b', 0.05, 90, 0.9], [0.07, '#a2655e', 0.035, 60, 1.3], [0.14, '#8c544e', 0.022, 38, 1.9]];
+    for (const [f, col, off, amp, fr] of layers) {
+      ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, h);
+      const base = hor + h * off + camZ * ppm * f * 0.5;
+      for (let px = 0; px <= w + 12; px += 12) {
+        const wx = camX * f + px / ppm * 0.35;
+        const yy = base - (Math.sin(wx * 0.11 * fr) * 0.5 + Math.sin(wx * 0.047 * fr + 1.7) * 0.9 + Math.sin(wx * 0.23 * fr + 4) * 0.2) * amp * ppm / 100;
+        ctx.lineTo(px, yy);
+      }
+      ctx.lineTo(w, h); ctx.closePath(); ctx.fill();
+    }
+    // поверхня
+    const x0 = camX - w * W.anchor / ppm, step = 6, pts = [];
+    for (let px = -step; px <= w + step; px += step) { const wx = x0 + px / ppm; pts.push([px, W.gY - T.H(wx) * ppm, wx]); }
+    const gg = ctx.createLinearGradient(0, hor, 0, h);
+    gg.addColorStop(0, '#dbb27c'); gg.addColorStop(0.5, '#c4965f'); gg.addColorStop(1, '#8f6a41');
+    ctx.fillStyle = gg; ctx.beginPath(); ctx.moveTo(pts[0][0], h + 10);
+    for (const p of pts) ctx.lineTo(p[0], p[1]);
+    ctx.lineTo(pts[pts.length - 1][0], h + 10); ctx.closePath(); ctx.fill();
+    // тіні на схилах (проти сонця) і хвилі піску
+    ctx.save(); ctx.clip();
+    for (let i = 1; i < pts.length; i++) {
+      const dy = pts[i][1] - pts[i - 1][1];
+      if (dy < -0.5) { ctx.fillStyle = `rgba(90,52,30,${Math.min(0.34, -dy * 0.04)})`; ctx.fillRect(pts[i - 1][0], pts[i][1], step + 1, h - pts[i][1]); }
+    }
+    for (const [off, al] of [[14, 0.13], [38, 0.11], [74, 0.09], [130, 0.08]]) {
+      ctx.strokeStyle = `rgba(110,70,38,${al})`; ctx.lineWidth = 2; ctx.beginPath();
+      pts.forEach((p, i) => { const yy = p[1] + off * ppm / 120 + Math.sin(p[2] * 0.9 + off) * 2; i ? ctx.lineTo(p[0], yy) : ctx.moveTo(p[0], yy); });
+      ctx.stroke();
+    }
+    ctx.restore();
+    ctx.strokeStyle = '#f3d8a4'; ctx.lineWidth = Math.max(2, ppm * 0.03); ctx.beginPath();
+    pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke();
+    // декор: камені, кущі, кактуси; знаки перед трамплінами; кілометрові стовпчики
+    const a = Math.floor(x0 / 9), bnd = Math.ceil((x0 + w / ppm) / 9);
+    for (let i = a; i <= bnd; i++) {
+      const r1 = hash(i * 31 + 7);
+      if (r1 < 0.34) continue;
+      const wx = i * 9 + hash(i * 17 + 3) * 7, px = X(wx, 1, camX), gy = W.gY - T.H(wx) * ppm, k = hash(i * 13 + 5);
+      if (k < 0.45) { ctx.fillStyle = '#7d5a40'; ctx.beginPath(); ctx.ellipse(px, gy, ppm * (0.12 + k * 0.2), ppm * (0.07 + k * 0.1), 0, Math.PI, 0); ctx.fill(); }
+      else if (k < 0.8) { ctx.strokeStyle = '#6f6a45'; ctx.lineWidth = 2; for (let j = -2; j <= 2; j++) { ctx.beginPath(); ctx.moveTo(px, gy); ctx.quadraticCurveTo(px + j * ppm * 0.05, gy - ppm * 0.12, px + j * ppm * 0.1, gy - ppm * (0.2 + (j & 1) * 0.06)); ctx.stroke(); } }
+      else { ctx.fillStyle = '#5f7a4a'; ctx.fillRect(px - ppm * 0.04, gy - ppm * 0.55, ppm * 0.08, ppm * 0.55); ctx.fillRect(px - ppm * 0.16, gy - ppm * 0.38, ppm * 0.12, ppm * 0.05); ctx.fillRect(px - ppm * 0.16, gy - ppm * 0.38, ppm * 0.05, ppm * 0.2); ctx.fillRect(px + ppm * 0.04, gy - ppm * 0.3, ppm * 0.12, ppm * 0.05); ctx.fillRect(px + ppm * 0.11, gy - ppm * 0.3, ppm * 0.05, ppm * 0.17); }
+    }
+    for (const f of T.features) {
+      const wx = f.x - 18; if (wx < x0 - 3 || wx > x0 + w / ppm + 3) continue;
+      const px = X(wx, 1, camX), gy = W.gY - T.H(wx) * ppm, sz = ppm * 0.42;
+      ctx.fillStyle = '#4b3a2b'; ctx.fillRect(px - 2, gy - sz * 1.9, 4, sz * 1.9);
+      ctx.fillStyle = '#e9c35a'; ctx.save(); ctx.translate(px, gy - sz * 2.2); ctx.rotate(Math.PI / 4); ctx.fillRect(-sz * 0.5, -sz * 0.5, sz, sz); ctx.restore();
+      ctx.fillStyle = '#2b2118'; ctx.font = `700 ${Math.round(sz * 0.62)}px Rubik, sans-serif`; ctx.textAlign = 'center';
+      ctx.fillText(f.kind === 'pit' ? '▽' : f.kind === 'whoops' ? '≈' : f.kind === 'hill' ? '▲' : '⌒', px, gy - sz * 2.2 + sz * 0.22);
+    }
+    const km = Math.floor(x0 / 100), km2 = Math.ceil((x0 + w / ppm) / 100);
+    for (let i = km; i <= km2; i++) {
+      const wx = i * 100; if (wx < 0) continue; const px = X(wx, 1, camX), gy = W.gY - T.H(wx) * ppm;
+      ctx.fillStyle = '#f3e6c8'; ctx.fillRect(px - 1, gy - ppm * 0.45, 3, ppm * 0.45);
+      ctx.font = `600 ${Math.round(ppm * 0.17)}px Rubik, sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(40,24,12,0.8)'; ctx.fillText(i * 100 >= 1000 ? (i / 10) + ' км' : i * 100 + ' м', px, gy - ppm * 0.52);
+    }
+  }
+  window.World = { drawSand, addMark, endMark, drawMarks, W, resize, drawScene, spawnCars, addPart, updParts, drawParts, drawRain, beam, groundGlow, X };
 })();

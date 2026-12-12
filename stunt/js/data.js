@@ -28,13 +28,13 @@
       notEnough: 'Не вистачає грошей', bought: 'Куплено!', version: 'Версія', aboutText: 'Реалістичний стант: козел ставиться газом і кидком зчеплення, кут тримається газом і заднім гальмом. Перекинувся — заїзд закінчено.',
       gear: 'ПЕР', speed: 'км/год', rpm: 'об/хв', customText: 'Свій текст', number: 'Номер', color: 'Колір', free: 'Безкоштовно',
       elecNote: 'Електро: зчеплення віртуальне', cvtNote: 'Варіатор: передачі не потрібні', stats: 'Характеристики',
-      stunt: 'СТАНТ', stuntBtn: 'Кнопка «Стант» (авто-зчеплення для підйому)', clMode: 'Зчеплення', clModeClutch: 'Важіль зчеплення', clModeStunt: 'Кнопка «Стант»', stuntNote: 'Стант: тримаєш — мотоцикл сам піднімається і газує, відпустив — перестає. Натиснув знову — знову їде.',
+      stunt: 'СТАНТ', stuntBtn: 'Кнопка «Стант» (авто-зчеплення для підйому)', clMode: 'Зчеплення', clModeClutch: 'Важіль зчеплення', clModeStunt: 'Кнопка «Стант»', pose: 'ПОЗА', poseSit: 'Сидячи', poseStand1: 'Стоячи: 1 нога на гальмі', poseStand2: 'Стоячи: на сидінні', noBrakePose: 'У цій позі гальмо недоступне', noShiftPose: 'У цій позі передачі недоступні', map: 'Карта', mapCity: 'Нічне місто', mapSand: 'Піщані дюни', hpFrame: 'Рама', hpArm: 'Маятник', hpFork: 'Вилка', hpTire: 'Шина', dmgRepair: 'Ремонт', dmgOk: 'Усе цілe', cleanLand: 'Чисте приземлення', hardLand: 'Жорстке приземлення!', flatTire: 'Шина пробита!', reasonFrame: 'Рама тріснула при приземленні', reasonArm: 'Маятник тріснув при приземленні', reasonFork: 'Вилка зламалась при приземленні', reasonFace: 'Приземлився на передок — перекинуло', reasonFlip: 'Приземлився догори колесами', reasonWall: 'Влетів у стінку ями', reasonLoop: 'Перекинуло через спину', km: 'км', stuntNote: 'Стант: тримаєш — мотоцикл сам піднімається і газує, відпустив — перестає. Натиснув знову — знову їде.',
       clRet: 'Зчеплення само повертається (відпустив палець — відпустив важіль)', clRetTime: 'Швидкість повернення зчеплення',
       ledWhere: 'Де світить LED', led: { under: 'Під двигуном', wheels: 'Колеса', fork: 'Вилка', tail: 'Хвіст', frame: 'Рама' }, ledNeed: 'Спочатку купи неон — тоді вибереш, де його ставити',
       fender: 'Заднє крило', wear: 'Стертість', repair: 'Відремонтувати', repaired: 'Крило як нове', fenderOk: 'Ціле',
       brkT: 'Налаштування гальм', brkForce: 'Сила гальмування', brkSoft: 'Плавність гальма', brkTip: 'Опускання назад з козла', brkReset: 'Скинути',
       adminBtn: 'Адмін-панель', password: 'Пароль', wrongPwd: 'Невірний пароль', scrape: 'КРИЛО!',
-      cats: { exhaust: 'Вихлоп', intake: 'Фільтр', head: 'Портинг', bore: 'Циліндр', ecu: 'Прошивка', battery: 'Батарея', controller: 'Контролер', sprocket: 'Зірка', clutch: 'Зчеплення', flywheel: 'Маховик', tires: 'Гума', weight: 'Полегшення', brakes: 'Гальма', suspension: 'Підвіска', fendermat: 'Матеріал крила',
+      cats: { exhaust: 'Вихлоп', intake: 'Фільтр', head: 'Портинг', bore: 'Циліндр', ecu: 'Прошивка', battery: 'Батарея', controller: 'Контролер', sprocket: 'Зірка', clutch: 'Зчеплення', flywheel: 'Маховик', tires: 'Гума', weight: 'Полегшення', rollers: 'Грузики варіатора', cspring: 'Пружина зчеплення', variator: 'Варіатор', belt: 'Ремінь', guards: 'Захист', extras: 'Обвіс', brakes: 'Гальма', suspension: 'Підвіска', fendermat: 'Матеріал крила',
         paint: 'Фарба', paint2: 'Рама і диски', stickers: 'Наклейки', plate: 'Номер', neon: 'Неон', light: 'Фара', seat: 'Сидіння', helmet: 'Шолом' },
     },
     ru: {
@@ -64,13 +64,13 @@
       notEnough: 'Не хватает денег', bought: 'Куплено!', version: 'Версия', aboutText: 'Реалистичный стант: козёл ставится газом и броском сцепления, угол держится газом и задним тормозом. Перевернулся — заезд окончен.',
       gear: 'ПЕР', speed: 'км/ч', rpm: 'об/мин', customText: 'Свой текст', number: 'Номер', color: 'Цвет', free: 'Бесплатно',
       elecNote: 'Электро: сцепление виртуальное', cvtNote: 'Вариатор: передачи не нужны', stats: 'Характеристики',
-      stunt: 'СТАНТ', stuntBtn: 'Кнопка «Стант» (авто-сцепление для подъёма)', clMode: 'Сцепление', clModeClutch: 'Рычаг сцепления', clModeStunt: 'Кнопка «Стант»', stuntNote: 'Стант: держишь — мотоцикл сам поднимается и газует, отпустил — перестаёт. Нажал снова — снова едет.',
+      stunt: 'СТАНТ', stuntBtn: 'Кнопка «Стант» (авто-сцепление для подъёма)', clMode: 'Сцепление', clModeClutch: 'Рычаг сцепления', clModeStunt: 'Кнопка «Стант»', pose: 'ПОЗА', poseSit: 'Сидя', poseStand1: 'Стоя: 1 нога на тормозе', poseStand2: 'Стоя: на сиденье', noBrakePose: 'В этой позе тормоз недоступен', noShiftPose: 'В этой позе передачи недоступны', map: 'Карта', mapCity: 'Ночной город', mapSand: 'Песчаные дюны', hpFrame: 'Рама', hpArm: 'Маятник', hpFork: 'Вилка', hpTire: 'Шина', dmgRepair: 'Ремонт', dmgOk: 'Всё цело', cleanLand: 'Чистое приземление', hardLand: 'Жёсткое приземление!', flatTire: 'Шина пробита!', reasonFrame: 'Рама треснула при приземлении', reasonArm: 'Маятник треснул при приземлении', reasonFork: 'Вилка сломалась при приземлении', reasonFace: 'Приземлился на перед — перекинуло', reasonFlip: 'Приземлился вверх колёсами', reasonWall: 'Влетел в стенку ямы', reasonLoop: 'Перекинуло через спину', km: 'км', stuntNote: 'Стант: держишь — мотоцикл сам поднимается и газует, отпустил — перестаёт. Нажал снова — снова едет.',
       clRet: 'Сцепление само возвращается (отпустил палец — отпустил рычаг)', clRetTime: 'Скорость возврата сцепления',
       ledWhere: 'Где светит LED', led: { under: 'Под двигателем', wheels: 'Колёса', fork: 'Вилка', tail: 'Хвост', frame: 'Рама' }, ledNeed: 'Сначала купи неон — потом выберешь, куда его ставить',
       fender: 'Заднее крыло', wear: 'Стёртость', repair: 'Отремонтировать', repaired: 'Крыло как новое', fenderOk: 'Целое',
       brkT: 'Настройка тормозов', brkForce: 'Сила торможения', brkSoft: 'Плавность тормоза', brkTip: 'Опускание назад с козла', brkReset: 'Сбросить',
       adminBtn: 'Админ-панель', password: 'Пароль', wrongPwd: 'Неверный пароль', scrape: 'КРЫЛО!',
-      cats: { exhaust: 'Выхлоп', intake: 'Фильтр', head: 'Портинг', bore: 'Цилиндр', ecu: 'Прошивка', battery: 'Батарея', controller: 'Контроллер', sprocket: 'Звезда', clutch: 'Сцепление', flywheel: 'Маховик', tires: 'Резина', weight: 'Облегчение', brakes: 'Тормоза', suspension: 'Подвеска', fendermat: 'Материал крыла',
+      cats: { exhaust: 'Выхлоп', intake: 'Фильтр', head: 'Портинг', bore: 'Цилиндр', ecu: 'Прошивка', battery: 'Батарея', controller: 'Контроллер', sprocket: 'Звезда', clutch: 'Сцепление', flywheel: 'Маховик', tires: 'Резина', weight: 'Облегчение', rollers: 'Грузики вариатора', cspring: 'Пружина сцепления', variator: 'Вариатор', belt: 'Ремень', guards: 'Защита', extras: 'Обвес', brakes: 'Тормоза', suspension: 'Подвеска', fendermat: 'Материал крыла',
         paint: 'Краска', paint2: 'Рама и диски', stickers: 'Наклейки', plate: 'Номер', neon: 'Неон', light: 'Фара', seat: 'Сиденье', helmet: 'Шлем' },
     },
     en: {
@@ -100,13 +100,13 @@
       notEnough: 'Not enough money', bought: 'Bought!', version: 'Version', aboutText: 'Realistic stunting: lift the front with throttle and a clutch dump, hold the angle with throttle and rear brake. Flip it and the run is over.',
       gear: 'GEAR', speed: 'km/h', rpm: 'rpm', customText: 'Custom text', number: 'Number', color: 'Colour', free: 'Free',
       elecNote: 'Electric: virtual clutch', cvtNote: 'CVT: no gears needed', stats: 'Stats',
-      stunt: 'STUNT', stuntBtn: 'Stunt button (auto clutch kick to lift)', clMode: 'Clutch', clModeClutch: 'Clutch lever', clModeStunt: 'Stunt button', stuntNote: 'Stunt: hold it and the bike lifts and revs by itself, release and it stops. Press again to go again.',
+      stunt: 'STUNT', stuntBtn: 'Stunt button (auto clutch kick to lift)', clMode: 'Clutch', clModeClutch: 'Clutch lever', clModeStunt: 'Stunt button', pose: 'POSE', poseSit: 'Seated', poseStand1: 'Standing: 1 foot on brake', poseStand2: 'Standing on seat', noBrakePose: 'No brake in this pose', noShiftPose: 'No gear shifts in this pose', map: 'Map', mapCity: 'Night city', mapSand: 'Sand dunes', hpFrame: 'Frame', hpArm: 'Swingarm', hpFork: 'Fork', hpTire: 'Tyre', dmgRepair: 'Repair', dmgOk: 'All intact', cleanLand: 'Clean landing', hardLand: 'Hard landing!', flatTire: 'Flat tyre!', reasonFrame: 'Frame cracked on landing', reasonArm: 'Swingarm cracked on landing', reasonFork: 'Fork broke on landing', reasonFace: 'Landed on the nose and flipped', reasonFlip: 'Landed upside down', reasonWall: 'Hit the pit wall', reasonLoop: 'Looped out backwards', km: 'km', stuntNote: 'Stunt: hold it and the bike lifts and revs by itself, release and it stops. Press again to go again.',
       clRet: 'Clutch springs back (lift finger = release lever)', clRetTime: 'Clutch return speed',
       ledWhere: 'LED placement', led: { under: 'Under engine', wheels: 'Wheels', fork: 'Fork', tail: 'Tail', frame: 'Frame' }, ledNeed: 'Buy a neon first, then choose where it goes',
       fender: 'Rear fender', wear: 'Wear', repair: 'Repair', repaired: 'Fender like new', fenderOk: 'Intact',
       brkT: 'Brake tuning', brkForce: 'Braking force', brkSoft: 'Brake smoothness', brkTip: 'Tip back down from wheelie', brkReset: 'Reset',
       adminBtn: 'Admin panel', password: 'Password', wrongPwd: 'Wrong password', scrape: 'FENDER!',
-      cats: { exhaust: 'Exhaust', intake: 'Air filter', head: 'Porting', bore: 'Cylinder', ecu: 'ECU', battery: 'Battery', controller: 'Controller', sprocket: 'Sprocket', clutch: 'Clutch', flywheel: 'Flywheel', tires: 'Tyres', weight: 'Weight', brakes: 'Brakes', suspension: 'Suspension', fendermat: 'Fender material',
+      cats: { exhaust: 'Exhaust', intake: 'Air filter', head: 'Porting', bore: 'Cylinder', ecu: 'ECU', battery: 'Battery', controller: 'Controller', sprocket: 'Sprocket', clutch: 'Clutch', flywheel: 'Flywheel', tires: 'Tyres', weight: 'Weight', brakes: 'Brakes', rollers: 'Variator weights', cspring: 'Clutch spring', variator: 'Variator', belt: 'Belt', guards: 'Guards', extras: 'Extras', suspension: 'Suspension', fendermat: 'Fender material',
         paint: 'Paint', paint2: 'Frame & rims', stickers: 'Stickers', plate: 'Number', neon: 'Neon', light: 'Headlight', seat: 'Seat', helmet: 'Helmet' },
     },
   };
@@ -179,6 +179,26 @@
       { id: 'pod', name: { ua: 'Нульовик', ru: 'Нулевик', en: 'Pod filter' }, price: 450, eff: { power: 1.05 } },
       { id: 'pod2', name: { ua: 'Нульовик гоночний', ru: 'Нулевик гоночный', en: 'Race pod filter' }, price: 900, eff: { power: 1.08 } },
     ] },
+    rollers: { group: 'engine', only: ['scooter'], items: [
+      { id: 'stock', name: { ua: 'Стокові ролики 12 г', ru: 'Стоковые ролики 12 г', en: 'Stock rollers 12 g' }, price: 0 },
+      { id: 'r10', name: { ua: 'Грузики 10 г', ru: 'Грузики 10 г', en: 'Weights 10 g' }, price: 350, eff: { gear: 1.07 } },
+      { id: 'r8', name: { ua: 'Грузики 8 г (разгін)', ru: 'Грузики 8 г (разгон)', en: 'Weights 8 g (launch)' }, price: 650, eff: { gear: 1.14 } },
+      { id: 'r14', name: { ua: 'Важкі 14 г (швидкість)', ru: 'Тяжёлые 14 г (скорость)', en: 'Heavy 14 g (top speed)' }, price: 450, eff: { gear: 0.93 } },
+    ] },
+    cspring: { group: 'engine', only: ['scooter'], items: [
+      { id: 'stock', name: { ua: 'Стокова пружина зчеплення', ru: 'Стоковая пружина сцепления', en: 'Stock clutch spring' }, price: 0 },
+      { id: 'sp1', name: { ua: 'Посилена пружина +10%', ru: 'Усиленная пружина +10%', en: 'Stiffer spring +10%' }, price: 300, eff: { clutch: 1.12 } },
+      { id: 'sp2', name: { ua: 'Спорт-пружина + контр-пружина', ru: 'Спорт-пружина + контр-пружина', en: 'Sport + contra spring' }, price: 700, eff: { clutch: 1.25, red: 300 } },
+    ] },
+    variator: { group: 'engine', only: ['scooter'], items: [
+      { id: 'stock', name: { ua: 'Стоковий варіатор', ru: 'Стоковый вариатор', en: 'Stock variator' }, price: 0 },
+      { id: 'kit', name: { ua: 'Тюнінг-варіатор (кіт)', ru: 'Тюнинг-вариатор (кит)', en: 'Variator kit' }, price: 1400, eff: { gear: 1.08, clutch: 1.08, Je: 0.92 } },
+      { id: 'race', name: { ua: 'Гоночний варіатор', ru: 'Гоночный вариатор', en: 'Race variator' }, price: 2800, eff: { gear: 1.14, clutch: 1.18, Je: 0.82 } },
+    ] },
+    belt: { group: 'engine', only: ['scooter'], items: [
+      { id: 'stock', name: { ua: 'Стоковий ремінь', ru: 'Стоковый ремень', en: 'Stock belt' }, price: 0 },
+      { id: 'kev', name: { ua: 'Посилений кевларовий ремінь', ru: 'Усиленный кевларовый ремень', en: 'Kevlar belt' }, price: 500, eff: { clutch: 1.15 } },
+    ] },
     head: { group: 'engine', noElectric: true, items: [
       { id: 'stock', name: { ua: 'Без портингу', ru: 'Без портинга', en: 'No porting' }, price: 0 },
       { id: 'port1', name: { ua: 'Портинг ГБЦ', ru: 'Портинг ГБЦ', en: 'Head porting' }, price: 1400, eff: { power: 1.1, red: 500 } },
@@ -235,15 +255,27 @@
     ] },
     suspension: { group: 'chassis', items: [
       { id: 'stock', name: { ua: 'Стокова підвіска', ru: 'Стоковая подвеска', en: 'Stock suspension' }, price: 0 },
-      { id: 'soft', name: { ua: 'М\'яка (плавний козел)', ru: 'Мягкая (плавный козёл)', en: 'Soft (smooth wheelie)' }, price: 700, eff: { damp: 1.5 } },
-      { id: 'sport', name: { ua: 'Спорт-амортизатор', ru: 'Спорт-амортизатор', en: 'Sport shock' }, price: 1500, eff: { damp: 2.1 } },
-      { id: 'race', name: { ua: 'Гоночна, регульована', ru: 'Гоночная, регулируемая', en: 'Race, adjustable' }, price: 3200, eff: { damp: 2.8 } },
+      { id: 'soft', name: { ua: 'М\'яка (плавний козел)', ru: 'Мягкая (плавный козёл)', en: 'Soft (smooth wheelie)' }, price: 700, eff: { damp: 1.5, sus: 1.15 } },
+      { id: 'sport', name: { ua: 'Спорт-амортизатор', ru: 'Спорт-амортизатор', en: 'Sport shock' }, price: 1500, eff: { damp: 2.1, sus: 1.35 } },
+      { id: 'race', name: { ua: 'Гоночна, регульована', ru: 'Гоночная, регулируемая', en: 'Race, adjustable' }, price: 3200, eff: { damp: 2.8, sus: 1.6 } },
     ] },
     fendermat: { group: 'chassis', items: [
       { id: 'stock', name: { ua: 'Пластикове крило', ru: 'Пластиковое крыло', en: 'Plastic fender' }, price: 0 },
       { id: 'flex', name: { ua: 'Гнучке крило (еластичне)', ru: 'Гибкое крыло (эластичное)', en: 'Flex fender (elastic)' }, price: 500, eff: { fcap: 1.35, fk: 0.75 } },
       { id: 'steel', name: { ua: 'Сталева дуга', ru: 'Стальная дуга', en: 'Steel loop' }, price: 1200, eff: { fcap: 1.9, fk: 1.5 } },
       { id: 'carbon', name: { ua: 'Карбонове, посилене', ru: 'Карбоновое, усиленное', en: 'Reinforced carbon' }, price: 2600, eff: { fcap: 2.6, fk: 1.2, mass: -2 } },
+    ] },
+    guards: { group: 'look', not: ['scooter'], items: [
+      { id: 'none', name: { ua: 'Без захисту', ru: 'Без защиты', en: 'No guards' }, price: 0 },
+      { id: 'hand', name: { ua: 'Захист рук', ru: 'Защита рук', en: 'Hand guards' }, price: 220 },
+      { id: 'skid', name: { ua: 'Захист двигуна (щиток)', ru: 'Защита двигателя (щиток)', en: 'Skid plate' }, price: 380 },
+      { id: 'both', name: { ua: 'Захист рук + двигуна', ru: 'Защита рук + двигателя', en: 'Hand guards + skid plate' }, price: 560 },
+    ] },
+    extras: { group: 'look', only: ['scooter'], items: [
+      { id: 'none', name: { ua: 'Без обвісу', ru: 'Без обвеса', en: 'No extras' }, price: 0 },
+      { id: 'screen', name: { ua: 'Вітрове скло', ru: 'Ветровое стекло', en: 'Windscreen' }, price: 260 },
+      { id: 'case', name: { ua: 'Кофр', ru: 'Кофр', en: 'Top case' }, price: 340 },
+      { id: 'both', name: { ua: 'Скло + кофр', ru: 'Стекло + кофр', en: 'Screen + top case' }, price: 540 },
     ] },
     paint: { group: 'look', color: true, list: COLORS, price: 250 },
     paint2: { group: 'look', color: true, list: ['#f0f0f0', '#9aa3ad', '#1b1b1f', '#c9a24a', '#e3262b', '#1f6bff', '#ffd400', '#7cff4f', '#ff3ea5', '#00e5ff'], price: 200 },
@@ -272,17 +304,19 @@
     seat: { group: 'look', color: true, list: ['#232323', '#7a1a1a', '#1d3a8a', '#5a3a22', '#e8e8e8', '#e3262b', '#2ec4b6'], price: 150 },
     helmet: { group: 'look', color: true, list: ['#f4f4f4', '#1b1b1f', '#e3262b', '#ffd400', '#1f6bff', '#7cff4f', '#ff3ea5', '#9b30ff', '#ff8a00'], price: 150 },
   };
-  const GROUPS = { engine: ['exhaust', 'intake', 'head', 'bore', 'ecu', 'battery', 'controller'], chassis: ['sprocket', 'clutch', 'flywheel', 'tires', 'weight', 'brakes', 'suspension', 'fendermat'], look: ['paint', 'paint2', 'stickers', 'plate', 'neon', 'light', 'seat', 'helmet'] };
+  const GROUPS = { engine: ['exhaust', 'intake', 'head', 'bore', 'ecu', 'battery', 'controller', 'variator', 'rollers', 'cspring', 'belt'], chassis: ['sprocket', 'clutch', 'flywheel', 'tires', 'weight', 'brakes', 'suspension', 'fendermat'], look: ['paint', 'paint2', 'stickers', 'plate', 'guards', 'extras', 'neon', 'light', 'seat', 'helmet'] };
 
   function catFits(cat, bike) {
     const c = PARTS[cat];
     if (c.noElectric && bike.electric) return false;
     if (c.onlyElectric && !bike.electric) return false;
+    if (c.only && !c.only.includes(bike.type)) return false;
+    if (c.not && c.not.includes(bike.type)) return false;
     return true;
   }
 
   function defaultTune(bike) {
-    const t = { owned: {}, eq: {}, text: 'NIGHT', num: '77', led: { under: true }, wear: 0, brk: { force: 1, soft: 0.65, tip: 0.8 } };
+    const t = { owned: {}, eq: {}, text: 'NIGHT', num: '77', led: { under: true }, wear: 0, hp: { frame: 1, arm: 1, fork: 1, tire: 1 }, brk: { force: 1, soft: 0.65, tip: 0.8 } };
     for (const cat in PARTS) {
       const c = PARTS[cat];
       if (c.color) {
@@ -296,7 +330,7 @@
 
   const SETTINGS_DEFAULT = {
     lang: 'ua', quality: 'high', rain: false, particles: true, fps: false, zoom: 1, res: 1, shake: true, traffic: true,
-    btnSize: 1, btnAlpha: 0.85, thrMode: 'slider', thrReturn: true, clRet: true, clRetTime: 0.2, stuntBtn: true, clMode: 'clutch', mirror: false, gearbox: 'manual',
+    btnSize: 1, btnAlpha: 0.85, thrMode: 'slider', thrReturn: true, clRet: true, clRetTime: 0.2, map: 'city', stuntBtn: true, clMode: 'clutch', mirror: false, gearbox: 'manual',
     volume: 0.8, engVol: 0.8, sfxVol: 0.8, mute: false, units: 'kmh', showAngle: true, hints: true,
     layout: null,
   };
@@ -317,7 +351,7 @@
         for (const b of BIKES) if (s.bikes[b.id]) {
           const d = defaultTune(b), t = s.bikes[b.id];
           for (const cat in PARTS) { if (!(cat in t.eq)) t.eq[cat] = d.eq[cat]; if (!t.owned[cat]) t.owned[cat] = d.owned[cat]; }
-          if (!t.led) t.led = { under: true }; if (typeof t.wear !== 'number') t.wear = 0; t.brk = Object.assign({ force: 1, soft: 0.65, tip: 0.8 }, t.brk || {});
+          if (!t.led) t.led = { under: true }; if (typeof t.wear !== 'number') t.wear = 0; if (!t.hp) t.hp = { frame: 1, arm: 1, fork: 1, tire: 1 }; t.brk = Object.assign({ force: 1, soft: 0.65, tip: 0.8 }, t.brk || {});
         }
         return s;
       }
@@ -327,16 +361,16 @@
   function save(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { } }
 
   // Зібрати фізичні параметри з урахуванням тюнінгу та адмінки
-  function buildSpec(bike, tune, admin) {
+  function buildSpec(bike, tune, admin, map) {
     const p = bike.phys;
-    let bsoft = 0, damp = 1, fcap = 1, fk = 1, brake = 1, power = 1, mass = 0, mu = 0, gear = 1, clutch = 1, Je = 1, red = 0;
+    let sus = 1, bsoft = 0, damp = 1, fcap = 1, fk = 1, brake = 1, power = 1, mass = 0, mu = 0, gear = 1, clutch = 1, Je = 1, red = 0;
     for (const cat in PARTS) {
       const c = PARTS[cat];
       if (c.color || !catFits(cat, bike)) continue;
       const it = c.items.find(i => i.id === tune.eq[cat]);
       if (!it || !it.eff) continue;
       const e = it.eff;
-      if (e.brake) brake *= e.brake; if (e.bsoft) bsoft += e.bsoft; if (e.damp) damp *= e.damp; if (e.fcap) fcap *= e.fcap; if (e.fk) fk *= e.fk; if (e.power) power *= e.power; if (e.mass) mass += e.mass; if (e.mu) mu += e.mu;
+      if (e.brake) brake *= e.brake; if (e.bsoft) bsoft += e.bsoft; if (e.sus) sus *= e.sus; if (e.damp) damp *= e.damp; if (e.fcap) fcap *= e.fcap; if (e.fk) fk *= e.fk; if (e.power) power *= e.power; if (e.mass) mass += e.mass; if (e.mu) mu += e.mu;
       if (e.gear) gear *= e.gear; if (e.clutch) clutch *= e.clutch; if (e.Je) Je *= e.Je; if (e.red) red += e.red;
     }
     const pw = power * (admin.power || 1);
@@ -346,10 +380,10 @@
     return {
       mass: m, b: p.b, h: p.h, k: p.k, R, Rf: R, wb: bike.wb / 300,
       Tmax, rpmPeak: p.rpmPeak, rpmIdle: p.rpmIdle, rpmRed: p.rpmRed + (bike.electric ? 0 : red),
-      gears: p.cvt ? p.gears.slice() : p.gears.map(g => g * gear), cvt: !!p.cvt, cvtSpeed: p.cvtSpeed,
+      gears: p.gears.map(g => g * gear), cvt: !!p.cvt, cvtSpeed: p.cvtSpeed,
       Je: p.Je * Je, Iw: p.Iw, mu: (p.mu + mu) * (admin.grip || 1),
       clutchCap: Tmax * p.clutchK * clutch * (admin.clutch || 1), cdA: p.cdA, eta: 0.92,
-      brakeT: m * 9.81 * R * 0.9 * brake * ((tune.brk && tune.brk.force) || 1), brakeSoft: Math.min(1.2, (tune.brk && tune.brk.soft != null ? tune.brk.soft : 0.65) + bsoft), brakeTip: ((tune.brk && tune.brk.tip != null) ? tune.brk.tip : 1) * (0.8 + 0.2 * brake) * ((tune.brk && tune.brk.force) || 1), crashAngle: p.crash * Math.PI / 180, pitchDamp: 0.5 * damp, fcap,
+      brakeT: m * 9.81 * R * 0.9 * brake * ((tune.brk && tune.brk.force) || 1), brakeSoft: Math.min(1.2, (tune.brk && tune.brk.soft != null ? tune.brk.soft : 0.65) + bsoft), brakeTip: ((tune.brk && tune.brk.tip != null) ? tune.brk.tip : 1) * (0.8 + 0.2 * brake) * ((tune.brk && tune.brk.force) || 1), crashAngle: p.crash * Math.PI / 180, pitchDamp: 0.5 * damp, fcap, landSafe: 7 * sus, hp: Object.assign({ frame: 1, arm: 1, fork: 1, tire: 1 }, tune.hp || {}), terrain: map === 'sand',
       electric: !!p.electric, god: !!admin.god, wear: tune.wear || 0, fenderK: 55 * fk,
       powerMult: pw, // для звуку/статів
     };

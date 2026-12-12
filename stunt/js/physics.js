@@ -22,13 +22,16 @@
       we: spec.rpmIdle / RPM, // обороти двигуна (рад/с)
       ww: 0,                  // колесо (рад/с)
       wheelAngle: 0, frontAngle: 0,
-      theta: 0, omega: 0, brk: 0, sr: 0, sf: 0, vr: 0, vf: 0, marks: 0,
+      theta: 0, omega: 0, brk: 0, sr: 0, sf: 0, vr: 0, vf: 0, marks: 0, rock: 1, rocked: 0,
       gear: 1, locked: false, spin: false, slip: 0,
       crashed: false, crashReason: '',
       wheelieDist: 0, wheelieTime: 0, bestWheelie: 0, totalWheelie: 0,
       maxTheta: 0, landed: 0, clutchEng: 1, Te: 0, Tcl: 0,
       limiter: false, backfire: 0,
       bend: 0, scrape: 0, pen: 0, wear: spec.wear || 0, wear0: spec.wear || 0,
+      // рельєф: висота заднього контакту, вертикальна швидкість, політ
+      y: 0, vy: 0, cool: 0, air: false, thW: 0, phi: 0, airT: 0, airX0: 0, landN: 0, lastLand: null,
+      hp: Object.assign({ frame: 1, arm: 1, fork: 1, tire: 1 }, spec.hp || {}), flat: !!(spec.hp && spec.hp.tire <= 0.001),
     };
     return s;
   }
@@ -47,9 +50,11 @@
   function step(s, inp, dt) {
     const sp = s.spec;
     if (s.crashed) return;
-    const m = sp.mass, R = sp.R, L = sp.wb, b = sp.b, h = sp.h;
+    const m = sp.mass, R = sp.R, L = sp.wb, b = sp.b, h = sp.h + (inp.dh || 0);
     const Gr = ratio(s);
     const rpm = s.we * RPM;
+    const T = sp.terrain && (root.Terrain || globalThis.Terrain);
+    if (T && !s.air) s.phi = chordSlope(T, s.x, L);
 
     // --- момент двигуна
     const t = inp.throttle;
@@ -71,17 +76,19 @@
 
     // --- навантаження на заднє колесо
     let N;
-    if (s.theta > 0.002) N = m * G;
+    if (s.air) N = 0;
+    else if (s.theta > 0.002) N = m * G * Math.cos(s.phi);
     else N = Math.min(m * G, Math.max(0.15 * m * G, m * (G * (L - b) / L + s.a * h / L)));
-    const mu = sp.mu;
+    const mu = sp.mu * (s.flat ? 0.5 : 1);
 
-    const drag = 0.5 * 1.2 * sp.cdA * s.v * s.v + (s.v > 0.05 ? 0.018 * m * G : 0);
+    const drag = 0.5 * 1.2 * sp.cdA * s.v * s.v + (s.v > 0.05 ? 0.018 * m * G : 0) + (T && !s.air ? m * G * Math.sin(s.phi) : 0);
     // гальмо наростає не миттєво: чим плавніше налаштовано — тим повільніше
     s.brk += (inp.brake - s.brk) * Math.min(1, dt / (0.03 + (sp.brakeSoft || 0) * 0.5));
     const Tb = s.brk * sp.brakeT * (s.ww > 0.01 ? 1 : 0);
 
     const vPrev = s.v, wwPrev = s.ww;
     const Iw = sp.Iw;
+    if (s.air) s.spin = true;
     if (!s.spin) {
       // колесо котиться без проковзування: v = ww*R
       const Jw = m * R * R + Iw;
@@ -147,7 +154,7 @@
       if (s.ww < 0) s.ww = 0;
       s.v = Math.max(0, s.v + (F - drag) / m * dt);
       const slip2 = s.ww * R - s.v;
-      if (Math.sign(slip2) !== Math.sign(slipV) || Math.abs(slip2) < 0.04) { s.spin = false; s.ww = s.v / R; if (s.locked) s.we = s.ww * Gr; }
+      if (!s.air && (Math.sign(slip2) !== Math.sign(slipV) || Math.abs(slip2) < 0.04)) { s.spin = false; s.ww = s.v / R; if (s.locked) s.we = s.ww * Gr; }
     }
     if (s.we < 0) s.we = 0;
     s.slip = s.ww * R - s.v;
@@ -159,17 +166,37 @@
     s.frontW = s.theta < 0.01 ? s.v / sp.Rf : (s.frontW || 0) * (1 - 0.25 * dt);
     s.frontAngle += s.frontW * dt;
 
+    // --- рельєф: слідування землі, зліт з гребеня, нахил землі повертає тангаж
+    if (T && !s.air) {
+      const Hn = T.H(s.x), yb = s.y + s.vy * dt - 0.5 * G * dt * dt, phiN = chordSlope(T, s.x, L), dphi = phiN - s.phi;
+      if (s.cool > 0) s.cool -= dt;
+      if (Hn < yb - 1.2 * G * dt * dt && s.v > 2 && s.cool <= 0) {
+        s.air = true; s.thW = s.theta + s.phi; s.airT = 0; s.airX0 = s.x;
+      } else {
+        s.y = Hn; s.vy = s.v * T.dH(s.x);
+        if (dphi !== 0) {
+          s.theta -= dphi;
+          if (s.theta < 0) { if (-s.theta > 0.02) s.landed = Math.max(s.landed, Math.min(1, -s.theta * 12)); s.theta = 0; if (s.omega < 0) s.omega = 0; }
+        }
+        s.phi = phiN; s.thW = s.theta + s.phi;
+        if (Math.abs(Math.atan(T.dH(s.x))) > 1.05 && s.v > 2.5 && !sp.god) { s.crashed = true; s.crashReason = 'wall'; return; }
+      }
+    }
     // --- підвіска: пружина + демпфер; присідає ззаду при розгоні, пірнає спереду при гальмуванні
     {
-      const grounded = s.theta < 0.03;
-      const tr = Math.max(-0.25, Math.min(1, s.a / 9 * 1.1 * (b ? 1 : 1) + (grounded ? 0.12 : 0.3)));
-      const tf = grounded ? Math.max(-0.1, Math.min(1, -s.a / 9 * 1.5 + 0.1)) : -0.2;
+      const grounded = !s.air && s.theta < 0.03;
+      const tr = s.air ? -0.25 : Math.max(-0.25, Math.min(1, s.a / 9 * 1.1 + (grounded ? 0.12 : 0.3)));
+      const tf = s.air ? -0.25 : grounded ? Math.max(-0.1, Math.min(1, -s.a / 9 * 1.5 + 0.1)) : -0.2;
       const w0 = 24, zeta = Math.min(0.95, 0.38 + 0.17 * (sp.pitchDamp / 0.5));
       s.vr += (w0 * w0 * (tr - s.sr) - 2 * zeta * w0 * s.vr) * dt; s.sr += s.vr * dt;
       s.vf += (w0 * w0 * (tf - s.sf) - 2 * zeta * w0 * s.vf) * dt; s.sf += s.vf * dt;
-      if (s.landed > 0.02) { s.vr += s.landed * 5; s.vf += s.landed * 9; }
       s.sr = Math.max(-0.4, Math.min(1.2, s.sr)); s.sf = Math.max(-0.4, Math.min(1.2, s.sf));
     }
+    // --- раскачка: гальмо стискає вилку, різке відпускання + газ → віддача вилки підкидає передок (не завжди)
+    if (inp.brake > 0.4 && s.brk < 0.45) s.rock = 0.45 + Math.random() * 0.9;
+    s.rocked = 0;
+    if (s.theta < 0.9 && inp.throttle > 0.35 && s.vf < -0.5 && s.sf > -0.05) s.rocked = Math.min(14, -s.vf) * s.rock * Math.min(1, 0.4 + inp.throttle);
+    if (T && s.air) { airStep(s, sp, T, dt, wwPrev); return; }
     // --- тангаж навколо точки контакту заднього колеса
     const d = Math.hypot(b, h), phi = Math.atan2(h, b);
     const I = m * (d * d + sp.k * sp.k);
@@ -178,7 +205,7 @@
     // реакція: розкручування заднього колеса підкидає перед
     alpha += Iw * (s.ww - wwPrev) / dt / I;
     alpha -= s.omega * sp.pitchDamp + 0.55 * Math.abs(s.omega) * s.omega; // квадратичний опір: підйом без «вильоту»
-    alpha += s.vr * 0.0; // присідання підвіски підштовхує нос, віддача — опускає
+    alpha += s.rocked * 4.2; // присідання підвіски підштовхує нос, віддача — опускає
     // заднє гальмо на козлі: колесо гальмується, перед опускається назад на колесо
     if (s.brk > 0.01 && s.theta > 0.01) alpha -= s.brk * (sp.brakeTip || 0) * (3 + 4 * Math.min(1, s.theta)) + (s.omega > 0 ? s.brk * (sp.brakeTip || 0) * 1.8 * s.omega : 0);
     // --- заднє крило впирається в асфальт: пружинить, гнеться, стирається
@@ -221,6 +248,62 @@
       s.bend = Math.min(s.bend, cap * 0.9);
       if (s.pen > 0.3) { s.theta = touch + 0.3; s.omega = Math.min(0, s.omega); }
     } else if (s.bend >= cap || s.pen > 0.34) { s.crashed = true; s.crashReason = 'loop'; }
+  }
+
+  function chordSlope(T, x, L) { return Math.atan2(T.H(x + L) - T.H(x), L); }
+  // ---- політ і приземлення
+  function airStep(s, sp, T, dt, wwPrev) {
+    const m = sp.mass, L = sp.wb, Iw = sp.Iw;
+    const Icm = m * (sp.k * sp.k + 0.1);
+    s.vy -= G * dt; s.y += s.vy * dt; s.airT += dt;
+    let alpha = Iw * (s.ww - wwPrev) / dt / Icm;           // газ у повітрі піднімає перед, гальмо опускає
+    alpha = Math.max(-9, Math.min(9, alpha));
+    s.omega += (alpha - 0.3 * s.omega) * dt;
+    s.thW += s.omega * dt;
+    s.theta = s.thW - Math.atan(T.dH(s.x));
+    const xf = s.x + L * Math.cos(s.thW), yf = s.y + L * Math.sin(s.thW);
+    const rearHit = s.y <= T.H(s.x), frontHit = yf <= T.H(xf);
+    if (rearHit || frontHit) land(s, sp, T, rearHit, frontHit, xf);
+  }
+  function land(s, sp, T, rearHit, frontHit, xf) {
+    const L = sp.wb, xr = s.x;
+    const phiB = Math.atan2(T.H(xf) - T.H(xr), Math.max(0.5, xf - xr));
+    const eps = s.thW - phiB;
+    const hitX = frontHit && !rearHit ? xf : xr;
+    const phiG = Math.atan(T.dH(hitX));
+    const vn = -s.v * Math.sin(phiG) + s.vy * Math.cos(phiG);
+    const impact = Math.max(0, -vn);
+    const vS = sp.landSafe || 7;
+    let sev = Math.max(0, impact - vS) / vS * 1.4 + Math.max(0, Math.abs(eps) - 0.22) * Math.min(1.5, impact / 3);
+    const front = frontHit && !rearHit && eps < -0.05, rear = rearHit && !frontHit && eps > 0.05;
+    const dmg = { frame: 0, arm: 0, fork: 0, tire: 0 };
+    if (sev > 0.04) {
+      if (rear) { dmg.arm = sev * 0.8; dmg.tire = sev * 0.45; dmg.frame = sev * 0.25; }
+      else if (front) { dmg.fork = sev * 0.9; dmg.tire = sev * 0.3; dmg.frame = sev * 0.3; }
+      else { dmg.frame = sev * 0.5; dmg.arm = sev * 0.35; dmg.fork = sev * 0.35; dmg.tire = sev * 0.3; }
+      if (!sp.god) for (const k in dmg) s.hp[k] = Math.max(0, s.hp[k] - dmg[k]);
+    }
+    const phi = chordSlope(T, xr, L);
+    const vt = s.v * Math.cos(phiG) + s.vy * Math.sin(phiG);
+    s.v = Math.max(0.3, vt * Math.cos(phi) * (1 - Math.min(0.4, sev * 0.25 + impact * 0.008)));
+    s.cool = 0.12; s.air = false; s.y = T.H(xr); s.phi = phi; s.vy = s.v * T.dH(xr);
+    s.ww = s.spin ? s.ww : s.v / sp.R;
+    if (front) {
+      s.theta = 0; s.omega = 0;
+      if (eps < -0.55 && impact > 2.5 && !sp.god) { s.crashed = true; s.crashReason = 'face'; }
+    } else { s.theta = Math.max(0, eps < 0.05 ? 0 : eps); s.omega *= 0.4; }
+    if (Math.abs(s.thW) > 2.4 && !sp.god) { s.crashed = true; s.crashReason = 'flip'; }
+    s.thW = s.theta + phi;
+    const A = Math.min(40, impact / vS * 20), shR = rear ? 0.85 : front ? 0.15 : 0.5;
+    s.vr += A * shR; s.vf += A * (1 - shR);
+    s.landed = Math.max(s.landed, Math.min(1, impact / 8));
+    s.landN++; s.lastLand = { impact, eps, sev, air: s.airT, dist: s.x - s.airX0, dmg, rear, front, n: s.landN };
+    if (!s.flat && s.hp.tire <= 0.001) s.flat = true;
+    if (!sp.god && !s.crashed) {
+      if (s.hp.frame <= 0.001) { s.crashed = true; s.crashReason = 'frame'; }
+      else if (s.hp.arm <= 0.001) { s.crashed = true; s.crashReason = 'arm'; }
+      else if (s.hp.fork <= 0.001) { s.crashed = true; s.crashReason = 'fork'; }
+    }
   }
 
   function rpmOf(s) { return s.we * RPM; }

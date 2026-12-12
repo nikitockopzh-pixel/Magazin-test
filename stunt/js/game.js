@@ -52,7 +52,9 @@
     $('crash').classList.toggle('on', mode === 'crash' && G.crashShown);
     $('rotate').classList.toggle('want', mode === 'play');
     if (mode !== 'play') $('hint').classList.remove('on');
-    if (mode === 'menu') { updMoney(); ensureDemo(); }
+    G.sand = !!(G.sim && G.simMap === 'sand' && (mode === 'play' || mode === 'pause' || mode === 'crash' || mode === 'layout'));
+    WD.W.terrainOn = G.sand;
+    if (mode === 'menu') { updMoney(); ensureDemo(); updMapBtn(); }
     layoutControls();
   }
 
@@ -60,10 +62,12 @@
   function startRun() {
     S.init(); S.setVolumes(ST());
     const b = BIKE(save.current), tn = tuneOf(b.id);
-    G.bike = b; G.tune = tn; G.spec = D.buildSpec(b, tn, save.admin);
+    G.simMap = ST().map === 'sand' ? 'sand' : 'city';
+    G.bike = b; G.tune = tn; G.spec = D.buildSpec(b, tn, save.admin, G.simMap);
+    G.camZ = 0; G.lastLandN = 0; G.flatShown = false; G.skidding = false;
     G.sim = P.create(G.spec);
     G.camX = 2; G.earn = 0; G.crash = null; G.crashShown = false; G.lastTotal = 0; G.flame = 0;
-    G.in = { throttle: 0, clutch: 0, brake: 0 }; G.gasHeld = false; G.keys = {}; G.clutchReturning = false; G.stunt = null;
+    G.in = { throttle: 0, clutch: 0, brake: 0 }; G.gasHeld = false; G.keys = {}; G.clutchReturning = false; G.stunt = null; G.pose = 'sit'; updPoseBtn();
     WD.W.cars.length = 0; WD.W.parts.length = 0; WD.W.marks = [];
     show('play');
     if (ST().hints) { $('hint').textContent = ST().clMode === 'stunt' ? tr('stuntNote') : tr('hint1'); $('hint').classList.add('on'); G.hintT = 7; }
@@ -76,10 +80,11 @@
     G.earn = 0;
     if (G.sim.bestWheelie > save.best) save.best = G.sim.bestWheelie;
     if (G.tune) G.tune.wear = Math.min(1, G.sim.wear || 0);
+    if (G.tune && G.sim.hp) G.tune.hp = Object.assign({}, G.sim.hp);
     persist(); updMoney();
   }
   function refreshSpec() {
-    if (G.sim && G.bike) { G.spec = D.buildSpec(G.bike, G.tune, save.admin); G.sim.spec = G.spec; }
+    if (G.sim && G.bike) { G.spec = D.buildSpec(G.bike, G.tune, save.admin, G.simMap); G.sim.spec = G.spec; }
     if (G.demo) { G.demo.sim.spec = Object.assign(D.buildSpec(G.demo.bike, G.demo.tune, save.admin), { god: true }); }
   }
 
@@ -138,7 +143,8 @@
     else if (!G.gasSlider && (ST().thrMode === 'button' || ST().thrReturn || G.lastGasKb)) I.throttle = Math.max(0, I.throttle - dt * 6);
     G.lastGasKb = kbGas ? true : (G.gasSlider ? false : G.lastGasKb);
     // гальмо
-    I.brake = (k.KeyS || k.ArrowDown || G.brakeHeld) ? 1 : 0;
+    I.brake = (k.KeyS || k.ArrowDown || G.brakeHeld) && G.pose !== 'stand2' ? 1 : 0;
+    I.dh = G.pose === 'stand2' ? 0.2 : G.pose === 'stand1' ? 0.15 : 0;
     // зчеплення з клавіатури
     const kbCl = k.Space || k.ShiftLeft || k.ShiftRight || k.KeyC;
     if (kbCl) { G.clutchSrc = 'kb'; I.clutch = Math.min(1, I.clutch + dt * 9); }
@@ -178,17 +184,35 @@
     else if (G.skidding) { WD.endMark(); G.skidding = false; }
     // дим від пробуксовки
     if (ST().particles && Math.abs(s.slip) > 1.2 && s.theta < 0.05 && (s.slip > 0 ? s.v < 40 : s.v > 2)) {
-      if (Math.random() < Math.min(1, Math.abs(s.slip) * dt * 6)) WD.addPart({ type: 'smoke', x: s.x - 0.1, y: 0.1, vx: -Math.abs(s.slip) * 0.4 + s.v * 0.5, vy: 0.4 + Math.random() * 0.5, life: 1.4, max: 1.4, size: 0.12 });
+      if (Math.random() < Math.min(1, Math.abs(s.slip) * dt * 6)) WD.addPart({ type: 'smoke', x: s.x - 0.1, y: 0.1 + (G.sand ? s.y : 0), vx: -Math.abs(s.slip) * 0.4 + s.v * 0.5, vy: 0.4 + Math.random() * 0.5, life: 1.4, max: 1.4, size: 0.12 });
     }
     if (s.landed > 0) { if (ST().shake) G.shake = Math.max(G.shake, s.landed * 10); S.thump(s.landed); s.landed = 0; }
     if (s.limiter && I.throttle > 0.8) G.flame = Math.max(G.flame, 0.05);
     // іскри з крила по асфальту
     if (s.scrape > 0) {
       const wb = G.bike.wb, tp = local2world(-0.26 * wb, -0.53 * wb, s.theta, s.x, G.bike.R, 0);
-      if (ST().particles) { const nn = Math.random() < s.scrape * dt * 110 ? 1 + (Math.random() * 3 | 0) : 0; for (let j = 0; j < nn; j++) WD.addPart({ type: 'spark', x: tp[0], y: 0.02, vx: -1.5 + (Math.random() - 0.3) * 4, vy: 0.6 + Math.random() * 2.6, life: 0.45, max: 0.45 }); }
+      if (ST().particles) { const nn = Math.random() < s.scrape * dt * 110 ? 1 + (Math.random() * 3 | 0) : 0; for (let j = 0; j < nn; j++) WD.addPart({ type: 'spark', x: tp[0], y: 0.02 + (G.sand ? s.y : 0), vx: -1.5 + (Math.random() - 0.3) * 4, vy: 0.6 + Math.random() * 2.6, life: 0.45, max: 0.45 }); }
       if (ST().shake) G.shake = Math.max(G.shake, 1.5 * s.scrape);
     }
+    // рельєф: приземлення, пил з-під заднього колеса
+    if (G.sand) {
+      if (s.landN !== G.lastLandN) { G.lastLandN = s.landN; onLand(s.lastLand); }
+      if (ST().particles && !s.air && s.v > 4 && Math.random() < dt * s.v * 0.9) WD.addPart({ type: 'dust', x: s.x - 0.15, y: s.y + 0.08, vx: -s.v * 0.25 + (Math.random() - 0.5), vy: 0.3 + Math.random() * 0.6, life: 0.9, max: 0.9, size: 0.07 });
+      if (s.flat && !G.flatShown) { G.flatShown = true; toast(tr('flatTire')); }
+    }
     if (s.crashed && !G.crash) beginCrash();
+  }
+  function GZ(x) { return G.sand && window.Terrain ? window.Terrain.H(x) : 0; }
+  function onLand(l) {
+    const s = G.sim; if (!l) return;
+    if (ST().shake) G.shake = Math.max(G.shake, Math.min(14, l.impact * 1.4));
+    if (ST().particles) for (let j = 0; j < 8; j++) WD.addPart({ type: 'dust', x: s.x + (Math.random() - 0.3) * 0.6, y: s.y + 0.05, vx: -1 + Math.random() * 3 + s.v * 0.2, vy: 0.5 + Math.random() * 1.5, life: 0.9, max: 0.9, size: 0.09 });
+    if (l.sev >= 0.05) {
+      const top = Object.keys(l.dmg).sort((a, b2) => l.dmg[b2] - l.dmg[a])[0];
+      toast(tr('hardLand') + ' ' + tr('hp' + top[0].toUpperCase() + top.slice(1)) + ' −' + Math.round(l.dmg[top] * 100) + '%');
+    } else if (l.air > 0.35 && Math.abs(l.eps) < 0.4) {
+      const bonus = Math.round(l.air * 18 + l.dist * 0.9); G.earn += bonus; toast(tr('cleanLand') + ' +$' + bonus);
+    }
   }
 
   // ---------------- падіння
@@ -199,7 +223,7 @@
   function beginCrash() {
     const s = G.sim, b = G.bike;
     const hip = local2world(b.a.hip[0], b.a.hip[1], s.theta, s.x, b.R, 0);
-    G.crash = { t: 0, theta: s.theta, omega: Math.max(1, s.omega), v: s.v, x: s.x, down: false, lift: 0,
+    G.crash = { t: 0, phi: G.sand ? s.phi : 0, theta: s.theta, omega: Math.max(1, s.omega), v: s.v, x: s.x, down: false, lift: 0,
       pose: DB.riderPose(b.a, s.theta), r: { x: hip[0], y: hip[1], vx: s.v * 0.7, vy: 1.4, rot: s.theta, vr: 2.6 } };
     S.crash(); if (ST().shake) G.shake = 14;
     G.in.throttle = 0;
@@ -223,7 +247,7 @@
     c.lift += (-low - c.lift) * Math.min(1, dt * 12);
     if (c.down && c.v > 0.6 && ST().particles && Math.random() < dt * 40) {
       const tp = local2world(-0.26 * wb, -0.55 * wb, c.theta, c.x, b.R, c.lift);
-      WD.addPart({ type: 'spark', x: tp[0], y: 0.02, vx: c.v * 0.5 + (Math.random() - 0.5) * 4, vy: 1 + Math.random() * 3, life: 0.5, max: 0.5 });
+      WD.addPart({ type: 'spark', x: tp[0], y: 0.02 + GZ(c.x), vx: c.v * 0.5 + (Math.random() - 0.5) * 4, vy: 1 + Math.random() * 3, life: 0.5, max: 0.5 });
     }
     const r = c.r;
     r.vy -= 9.8 * dt; r.x += r.vx * dt; r.y += r.vy * dt; r.rot += r.vr * dt;
@@ -242,6 +266,7 @@
     $('r-best').textContent = s.bestWheelie.toFixed(1) + ' м';
     $('r-dist').textContent = s.x.toFixed(0) + ' м';
     $('r-earn').textContent = '+' + fmtMoney(G.earn);
+    $('r-reason').textContent = s.crashReason ? (tr('reason' + s.crashReason[0].toUpperCase() + s.crashReason.slice(1)) || '') : '';
     $('rec').style.display = rec ? 'block' : 'none';
     endRun();
     show('crash');
@@ -272,22 +297,30 @@
     G.shake *= Math.pow(0.02, dt);
     if (G.shake > 0.3) ctx.translate((Math.random() - 0.5) * G.shake * G.dpr, (Math.random() - 0.5) * G.shake * G.dpr);
     const q = ST().quality;
-    WD.drawScene(ctx, G.camX, { quality: q, rain: ST().rain, dt });
+    const sand = !!(G.sand && src.sim === G.sim && window.Terrain), TT = window.Terrain;
+    if (sand) {
+      const zt = crash ? TT.H(crash.x) : s.y;
+      if (G.camZ == null || Math.abs(G.camZ - zt) > 25) G.camZ = zt;
+      G.camZ += (zt - G.camZ) * Math.min(1, dt * (s.air ? 2.4 : 5));
+      WD.W.gY = WD.W.gY0 + G.camZ * ppm;
+      WD.drawSand(ctx, G.camX, G.camZ, q);
+    } else { WD.W.gY = WD.W.gY0; WD.drawScene(ctx, G.camX, { quality: q, rain: ST().rain, dt }); }
     const gY = WD.W.gY, k = ppm / 300;
-    const theta = crash ? crash.theta : s.theta, lift = crash ? crash.lift : 0;
-    const rx = WD.X(bx, 1, G.camX), ry = gY - lift * ppm;
+    const zb = sand ? (crash ? TT.H(crash.x) : s.y) : 0, gB = gY - zb * ppm;
+    const theta = sand ? (crash ? crash.theta + crash.phi : s.thW) : (crash ? crash.theta : s.theta), lift = crash ? crash.lift : 0;
+    const rx = WD.X(bx, 1, G.camX), ry = gB - lift * ppm;
     const A = b.a, tune = src.tune;
     const toScr = (lx, ly) => { const x = k * lx, y = k * (ly - b.R); return [rx + x * Math.cos(theta) + y * Math.sin(theta), ry - x * Math.sin(theta) + y * Math.cos(theta)]; };
-    WD.drawMarks(ctx, G.camX, gY, ppm);
+    if (!sand) WD.drawMarks(ctx, G.camX, gY, ppm);
     // тінь
     ctx.fillStyle = 'rgba(0,0,0,0.45)';
-    ctx.beginPath(); ctx.ellipse(rx + b.wb * k * Math.cos(theta) / 2, gY + 2, b.wb * k * Math.max(0.3, Math.cos(theta)) / 2 + ppm * 0.35, ppm * 0.07, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(rx + b.wb * k * Math.cos(theta) / 2, gB + 2, b.wb * k * Math.max(0.3, Math.cos(theta)) / 2 + ppm * 0.35, ppm * 0.07, 0, 0, Math.PI * 2); ctx.fill();
     // неон на асфальт
     const neon = D.PARTS.neon.items.find(i => i.id === tune.eq.neon);
     if (neon && neon.c && q !== 'low') {
       const led = tune.led || { under: true };
-      if (led.under) WD.groundGlow(ctx, rx + b.wb * k * Math.cos(theta) / 2, gY, ppm * 1.5, neon.c, 0.55);
-      if (led.wheels && !(crash && crash.down)) { WD.groundGlow(ctx, rx, gY, ppm * 0.6, neon.c, 0.4); if (theta < 0.25) WD.groundGlow(ctx, rx + b.wb * k * Math.cos(theta), gY, ppm * 0.6, neon.c, 0.4); }
+      if (led.under) WD.groundGlow(ctx, rx + b.wb * k * Math.cos(theta) / 2, gB, ppm * 1.5, neon.c, 0.55);
+      if (led.wheels && !(crash && crash.down)) { WD.groundGlow(ctx, rx, gB, ppm * 0.6, neon.c, 0.4); if (theta < 0.25) WD.groundGlow(ctx, rx + b.wb * k * Math.cos(theta), gB, ppm * 0.6, neon.c, 0.4); }
     }
     // фара
     if (q !== 'low' && !(crash && crash.down)) {
@@ -295,12 +328,12 @@
       const [r0, g0, b0] = DB.hexRgb(L.c);
       const lp = toScr(A.light[0], A.light[1]);
       WD.beam(ctx, lp[0], lp[1], -theta + 0.06, ppm * 12, `rgba(${r0},${g0},${b0},A)`, 0.16);
-      WD.groundGlow(ctx, lp[0] + ppm * 4 * Math.cos(theta), gY, ppm * 2.5 * Math.cos(theta) + 2, L.c, 0.12 * Math.cos(theta));
+      WD.groundGlow(ctx, lp[0] + ppm * 4 * Math.cos(theta), gB, ppm * 2.5 * Math.cos(theta) + 2, L.c, 0.12 * Math.cos(theta));
     }
     // мотоцикл
     ctx.save();
     ctx.translate(rx, ry); ctx.rotate(-theta); ctx.scale(k, k); ctx.translate(0, -b.R);
-    DB.drawBike(ctx, b, tune, s, { res: k > 0.55 ? 1 : 0.6, rider: !crash, bend: s.bend !== undefined ? Math.min(1.2, s.bend * 0.45 + (s.pen || 0) * 0.9) : 0, wear: s.wear !== undefined ? s.wear : undefined });
+    DB.drawBike(ctx, b, tune, s, { res: k > 0.55 ? 1 : 0.6, rider: !crash, pose: !live && !crash ? G.pose : 'sit', bend: s.bend !== undefined ? Math.min(1.2, s.bend * 0.45 + (s.pen || 0) * 0.9) : 0, wear: s.wear !== undefined ? s.wear : undefined });
     // вогонь з прямотоку
     const loud = tune.eq.exhaust && tune.eq.exhaust !== 'stock' && !b.electric;
     if (G.flame > 0 && loud && A.can) {
@@ -317,13 +350,13 @@
     // райдер окремо після падіння
     if (crash) {
       const r = crash.r, P0 = crash.pose;
-      ctx.save(); ctx.translate(WD.X(r.x, 1, G.camX), gY - r.y * ppm); ctx.rotate(-r.rot); ctx.scale(k, k);
+      ctx.save(); ctx.translate(WD.X(r.x, 1, G.camX), gY - (r.y + (sand ? TT.H(r.x) : 0)) * ppm); ctx.rotate(-r.rot); ctx.scale(k, k);
       ctx.translate(-P0.hip[0], -P0.hip[1]);
       DB.drawRider(ctx, P0, tune, tune.eq.paint);
       ctx.restore();
     }
     WD.drawParts(ctx, G.camX, q);
-    if (ST().rain) WD.drawRain(ctx, dt, s.v);
+    if (ST().rain && !sand) WD.drawRain(ctx, dt, s.v);
     if ((G.mode === 'play' || G.mode === 'pause') && ST().showAngle && !crash) drawAngleGauge(s, w, h);
   }
 
@@ -357,19 +390,23 @@
     $('wd').textContent = s.wheelieDist.toFixed(1) + ' м';
     $('wl').textContent = s.scrape > 0 ? tr('scrape') : s.wheelieDist > 0.3 ? tr('wheelie') + (G.mult > 1 ? '  ×' + G.mult : '') : '';
     $('h-money').textContent = fmtMoney(save.money) + (G.earn >= 1 ? '  +' + Math.floor(G.earn) : '');
-    $('h-best').textContent = tr('best') + ': ' + Math.max(save.best, s.bestWheelie).toFixed(1) + ' м';
+    $('h-best').textContent = (G.sand ? (s.x / 1000).toFixed(2) + ' ' + tr('km') + ' · ' : '') + tr('best') + ': ' + Math.max(save.best, s.bestWheelie).toFixed(1) + ' м';
+    if (G.sand && s.hp) {
+      const html = ['frame', 'arm', 'fork', 'tire'].filter(kk => s.hp[kk] < 0.99).map(kk => `<span class="${s.hp[kk] < 0.35 ? 'bad' : ''}">${esc(tr('hp' + kk[0].toUpperCase() + kk.slice(1)))} ${Math.round(s.hp[kk] * 100)}%</span>`).join('');
+      if ($('dmg').innerHTML !== html) $('dmg').innerHTML = html;
+    } else if ($('dmg').innerHTML) $('dmg').innerHTML = '';
     if (ST().fps) { $('fps').style.display = 'block'; $('fps').textContent = G.fps + ' FPS'; } else $('fps').style.display = 'none';
   }
 
   // ---------------- керування (тач)
-  const DEF_LAYOUT = { clutch: [8, 58], gas: [92, 58], gasbtn: [89, 64], brake: [8, 87], stunt: [8, 62], up: [19, 72], down: [19, 89] };
+  const DEF_LAYOUT = { clutch: [8, 58], gas: [92, 58], gasbtn: [89, 64], brake: [8, 87], stunt: [8, 62], pose: [19, 54], up: [19, 72], down: [19, 89] };
   function layout() { return Object.assign({}, DEF_LAYOUT, ST().layout || {}); }
   function layoutControls() {
     const Lo = layout(), al = ST().btnAlpha;
     const sz = ST().btnSize * Math.max(0.5, Math.min(1, innerHeight / 640, innerWidth / 1000));
     const cvt = G.bike ? G.bike.phys.cvt : BIKE(save.current).phys.cvt;
     const stuntMode = ST().clMode === 'stunt';
-    const vis = { clutch: !stuntMode, gas: ST().thrMode === 'slider', gasbtn: ST().thrMode === 'button', brake: true, stunt: stuntMode, up: ST().gearbox !== 'auto' && !cvt, down: ST().gearbox !== 'auto' && !cvt };
+    const vis = { clutch: !stuntMode, gas: ST().thrMode === 'slider', gasbtn: ST().thrMode === 'button', brake: true, pose: true, stunt: stuntMode, up: ST().gearbox !== 'auto' && !cvt, down: ST().gearbox !== 'auto' && !cvt };
     document.querySelectorAll('#controls .ctl').forEach(el => {
       const key = el.dataset.k, p = Lo[key];
       el.style.left = p[0] + '%'; el.style.top = p[1] + '%';
@@ -414,8 +451,16 @@
   bindHold($('c-stunt'), () => startStunt(), () => stopStunt());
   bindHold($('c-brake'), () => { G.brakeHeld = true; }, () => { G.brakeHeld = false; });
   bindHold($('c-gasbtn'), () => { G.gasHeld = true; }, () => { G.gasHeld = false; });
-  bindHold($('c-up'), () => { if (G.sim) P.shift(G.sim, 1); S.click(); }, () => { });
-  bindHold($('c-down'), () => { if (G.sim) P.shift(G.sim, -1); S.click(); }, () => { });
+  function manualShift(d) { if (!G.sim) return; if (G.pose !== 'sit') { toast(tr('noShiftPose')); return; } P.shift(G.sim, d); S.click(); }
+  function cyclePose() {
+    if (G.mode !== 'play' || !G.sim || G.sim.crashed) return;
+    G.pose = G.pose === 'sit' ? 'stand1' : G.pose === 'stand1' ? 'stand2' : 'sit';
+    updPoseBtn(); S.click(); toast(tr(G.pose === 'sit' ? 'poseSit' : G.pose === 'stand1' ? 'poseStand1' : 'poseStand2'));
+  }
+  function updPoseBtn() { const el = $('c-pose'); if (el) el.classList.toggle('down', G.pose && G.pose !== 'sit'); }
+  bindHold($('c-pose'), () => cyclePose(), () => { });
+  bindHold($('c-up'), () => manualShift(1), () => { });
+  bindHold($('c-down'), () => manualShift(-1), () => { });
 
   // редактор розташування
   (function () {
@@ -455,8 +500,9 @@
     if (e.repeat) return;
     if (G.mode === 'play') {
       if (e.code === 'KeyV' && !e.repeat) startStunt();
-      if (e.code === 'KeyE') { P.shift(G.sim, 1); }
-      if (e.code === 'KeyQ') { P.shift(G.sim, -1); }
+      if (e.code === 'KeyE') manualShift(1);
+      if (e.code === 'KeyQ') manualShift(-1);
+      if (e.code === 'KeyF' && !e.repeat) cyclePose();
       if (e.code === 'Escape' || e.code === 'KeyP') show('pause');
     } else if (G.mode === 'pause') {
       if (e.code === 'Escape' || e.code === 'KeyP') show('play');
@@ -469,7 +515,7 @@
     // секрет: набрати "admin" в меню чи налаштуваннях
     if (e.key && e.key.length === 1) {
       typed = (typed + e.key.toLowerCase()).slice(-5);
-      if (typed === 'admin' && (G.mode === 'menu' || G.mode === 'settings' || G.mode === 'garage')) askAdmin();
+      /* секретні коди прибрані: адмінка тільки через 7 тапів знизу налаштувань */
     }
   });
   addEventListener('keyup', e => { G.keys[e.code] = false; if (e.code === 'KeyV') stopStunt(); });
@@ -478,6 +524,8 @@
   // ---------------- кнопки меню/модалок
   const on = (id, f) => $(id).addEventListener('click', () => { S.init(); S.setVolumes(ST()); S.click(); f(); });
   on('b-play', startRun);
+  function updMapBtn() { const el = $('b-map'); if (el) el.textContent = tr('map') + ': ' + tr(ST().map === 'sand' ? 'mapSand' : 'mapCity'); }
+  on('b-map', () => { ST().map = ST().map === 'sand' ? 'city' : 'sand'; persist(); updMapBtn(); S.click(); });
   on('b-garage', () => openGarage());
   on('b-settings', () => { G.setFrom = 'menu'; show('settings'); buildSettings(); });
   on('b-full', () => {
@@ -577,6 +625,13 @@
       if (GT.tab === 'chassis') {
         const wr = tune.wear || 0, cost = Math.max(50, Math.round(wr * 400 / 10) * 10);
         list.insertAdjacentHTML('beforeend', `<div class="cat"><h3>${esc(tr('fender'))}</h3><div class="note">${esc(tr('wear'))}: <b>${Math.round(wr * 100)}%</b>${wr < 0.01 ? ' · ' + esc(tr('fenderOk')) : ''}</div>${wr >= 0.01 ? `<button class="act" id="fx-rep">${esc(tr('repair'))} — ${fmtMoney(cost)}</button>` : ''}</div>`);
+        const hpw = { frame: 900, arm: 500, fork: 600, tire: 150 }, hp = tune.hp || (tune.hp = { frame: 1, arm: 1, fork: 1, tire: 1 });
+        const dcost = Math.round(Object.keys(hpw).reduce((a, kk) => a + (1 - hp[kk]) * hpw[kk], 0) / 10) * 10;
+        list.insertAdjacentHTML('beforeend', `<div class="cat"><h3>${esc(tr('dmgRepair'))}</h3><div class="note">${['frame', 'arm', 'fork', 'tire'].map(kk => esc(tr('hp' + kk[0].toUpperCase() + kk.slice(1))) + ' <b>' + Math.round(hp[kk] * 100) + '%</b>').join(' · ')}</div>${dcost > 0 ? `<button class="act" id="hp-rep">${esc(tr('dmgRepair'))} — ${fmtMoney(dcost)}</button>` : `<div class="note">${esc(tr('dmgOk'))}</div>`}</div>`);
+        const hb = $('hp-rep'); if (hb) hb.onclick = () => {
+          if (save.money < dcost) { toast(tr('notEnough')); return; }
+          save.money -= dcost; tune.hp = { frame: 1, arm: 1, fork: 1, tire: 1 }; persist(); updMoney(); S.cash(); toast(tr('repaired')); buildGarage();
+        };
         const rb = $('fx-rep'); if (rb) rb.onclick = () => {
           if (save.money < cost) { toast(tr('notEnough')); return; }
           save.money -= cost; tune.wear = 0; persist(); updMoney(); S.cash(); toast(tr('repaired')); buildGarage();
@@ -656,7 +711,7 @@
     const gx = (w - (b.wb) * k) / 2, gy = 40 * dpr + availH * 0.98 + 0;
     // пляма світла і підлога
     const sg = x.createRadialGradient(w / 2, gy, 0, w / 2, gy, w * 0.45);
-    sg.addColorStop(0, 'rgba(0,229,255,0.22)'); sg.addColorStop(1, 'rgba(0,229,255,0)');
+    sg.addColorStop(0, 'rgba(185,194,207,0.14)'); sg.addColorStop(1, 'rgba(185,194,207,0)');
     x.save(); x.translate(w / 2, gy); x.scale(1, 0.18); x.translate(-w / 2, -gy); x.fillStyle = sg; x.fillRect(0, gy - w * 0.45, w, w * 0.9); x.restore();
     const neon = D.PARTS.neon.items.find(i => i.id === t.eq.neon);
     if (neon && neon.c) { const ng = x.createRadialGradient(w / 2, gy, 0, w / 2, gy, b.wb * k * 0.8); const [r0, g0, b0] = DB.hexRgb(neon.c); ng.addColorStop(0, `rgba(${r0},${g0},${b0},0.6)`); ng.addColorStop(1, `rgba(${r0},${g0},${b0},0)`); x.save(); x.translate(w / 2, gy); x.scale(1, 0.15); x.translate(-w / 2, -gy); x.fillStyle = ng; x.fillRect(0, gy - w, w, w * 2); x.restore(); }
@@ -749,7 +804,10 @@
     }
     // адмінка в самому низу налаштувань (з паролем)
     const sp2 = document.createElement('div'); sp2.style.height = '45vh'; B.appendChild(sp2);
-    btn(tr('adminBtn'), askAdmin, 'alt adminbtn');
+    const dot = document.createElement('div'); dot.className = 'secret'; dot.textContent = '·'; dot.setAttribute('aria-hidden', 'true');
+    let tp = 0, tpt = 0;
+    dot.onclick = () => { tp++; clearTimeout(tpt); tpt = setTimeout(() => tp = 0, 1800); if (tp >= 7) { tp = 0; askAdmin(); } };
+    B.appendChild(dot);
   }
 
   // ---------------- ПАРОЛЬ АДМІНКИ
@@ -821,7 +879,7 @@
       syncControlsUI(); updHud(dt);
     } else if (G.mode === 'crash' && G.crash) crashStep(dt);
     else if ((G.mode === 'menu' || G.mode === 'garage' || G.mode === 'settings') && G.demo) demoStep(dt);
-    if (G.mode !== 'pause' && G.mode !== 'layout') { WD.updParts(dt); WD.spawnCars(cam, dt, ST().traffic); }
+    if (G.mode !== 'pause' && G.mode !== 'layout') { WD.updParts(dt); WD.spawnCars(cam, dt, ST().traffic && !G.sand); }
     G.flame = Math.max(0, G.flame - dt);
     // звук
     const src = G.mode === 'play' && G.sim && !G.crash ? { s: G.sim, i: G.in, b: G.bike, t: G.tune } : (G.mode === 'menu' && G.demo ? { s: G.demo.sim, i: G.demo.in, b: G.demo.bike, t: G.demo.tune } : null);

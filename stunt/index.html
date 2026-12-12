@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Нічний стант</title>
 <meta name="claude:search" content="Side-view motorcycle wheelie stunt game set on a wide road through a neon night city. The player pulls the clutch, revs, dumps the clutch to lift the front wheel and holds the angle with throttle and rear brake; flipping over ends the run. A garage sells bikes (dirt bike, scooter, pit bike, electric, supermoto, sportbike, streetfighter) and visible tuning such as straight pipes, pod filters, porting, paint and stickers.">
-<meta name="theme-color" content="#0b0d1a">
+<meta name="theme-color" content="#0d0e12">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0b0d1a;--panel:#141833;--panel2:#1c2145;--ink:#f3f4ff;--mute:#9aa0c8;--pink:#ff2bd6;--cyan:#00e5ff;--lime:#b6ff3b;--red:#ff3b4a;--r:14px;color-scheme:dark}
+:root{--bg:#0d0e12;--panel:#17181e;--panel2:#20222a;--ink:#ececf0;--mute:#8e929e;--pink:#c9a86a;--cyan:#b9c2cf;--lime:#a9c79a;--red:#d9605a;--r:14px;color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 #cv{position:fixed;inset:0;width:100%;height:100%;display:block}
@@ -20,11 +20,11 @@ h1,h2,h3,.disp{font-family:"Russo One",Impact,sans-serif;font-weight:400;margin:
 .screen.on{display:flex}
 /* меню */
 #menu{flex-direction:column;justify-content:center;align-items:flex-start;gap:clamp(10px,2.4vh,22px);padding-left:max(6vw,env(safe-area-inset-left));background:linear-gradient(90deg,rgba(6,7,16,.86) 0%,rgba(6,7,16,.55) 38%,rgba(6,7,16,0) 62%)}
-#menu h1{font-size:clamp(34px,7.5vh,78px);line-height:1;color:#fff;text-shadow:0 0 18px rgba(255,43,214,.75),0 0 2px #fff}
+#menu h1{font-size:clamp(34px,7.5vh,78px);line-height:1;color:#fff;}
 #menu .sub{color:var(--cyan);font-size:clamp(14px,2.4vh,20px);margin-top:-6px}
 .mbtn{display:block;width:min(340px,70vw);padding:clamp(10px,2.2vh,18px) 22px;font:clamp(18px,3.4vh,28px)/1 "Russo One",Impact,sans-serif;text-align:left;border-radius:var(--r);background:rgba(20,24,51,.85);border:2px solid rgba(255,255,255,.12);transition:transform .12s,border-color .12s,background .12s}
 .mbtn:hover,.mbtn:focus-visible{transform:translateX(6px);border-color:var(--pink);background:rgba(40,20,60,.9)}
-.mbtn.main{background:var(--pink);color:#14041a;border-color:var(--pink);box-shadow:0 0 24px rgba(255,43,214,.55)}
+.mbtn.main{background:var(--pink);color:#14041a;border-color:var(--pink);}
 .mbtn.main:hover{background:#ff5ce0}
 .pill{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:rgba(10,12,28,.8);border:1px solid rgba(255,255,255,.14);font-weight:700}
 .money{color:var(--lime)}
@@ -91,7 +91,7 @@ input[type=range]{width:min(260px,100%);accent-color:var(--pink);height:32px}
 #hud.on{display:block}
 #hud .tl{position:absolute;left:max(12px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 #hud .tc{position:absolute;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);text-align:center}
-#wd{font:clamp(26px,6vh,52px)/1 "Russo One",Impact,sans-serif;color:#fff;text-shadow:0 0 14px rgba(0,229,255,.8)}
+#wd{font:clamp(26px,6vh,52px)/1 "Russo One",Impact,sans-serif;color:#fff;}
 #wl{font:700 13px Rubik,sans-serif;color:var(--cyan);letter-spacing:.04em;min-height:18px}
 #hud .bc{position:absolute;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:10px;align-items:flex-end}
 .gauge{background:rgba(8,9,20,.7);border-radius:12px;padding:6px 12px;text-align:center;min-width:76px}
@@ -106,15 +106,19 @@ input[type=range]{width:min(260px,100%);accent-color:var(--pink);height:32px}
 #controls.on{display:block}
 .ctl{position:absolute;pointer-events:auto;transform:translate(-50%,-50%) scale(var(--s,1));touch-action:none;opacity:var(--a,.85)}
 .slider{width:84px;height:230px;border-radius:42px;background:rgba(10,12,28,.62);border:2px solid rgba(255,255,255,.22);overflow:hidden}
-.slider .fill{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(0deg,rgba(255,43,214,.55),rgba(255,43,214,.15))}
-#c-clutch .fill{top:0;bottom:auto;background:linear-gradient(180deg,rgba(0,229,255,.15),rgba(0,229,255,.55))}
+.slider .fill{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(0deg,rgba(201,168,106,.35),rgba(201,168,106,.35))}
+#c-clutch .fill{top:0;bottom:auto;background:linear-gradient(180deg,rgba(185,194,207,.4),rgba(185,194,207,.4))}
 .slider .knob{position:absolute;left:8px;right:8px;height:64px;border-radius:32px;background:#f3f4ff;box-shadow:0 2px 10px rgba(0,0,0,.5);display:grid;place-items:center;color:#111;font:13px "Russo One",Impact,sans-serif}
 .slider .lbl{position:absolute;left:0;right:0;text-align:center;font:700 11px Rubik,sans-serif;color:var(--mute);pointer-events:none}
 .slider .lbl.t{top:8px}.slider .lbl.b{bottom:8px}
 .rbtn{width:92px;height:92px;border-radius:50%;background:rgba(10,12,28,.62);border:2px solid rgba(255,255,255,.22);font:15px "Russo One",Impact,sans-serif;color:#fff;display:grid;place-items:center}
-#c-stunt{width:104px;height:104px;background:rgba(255,43,214,.38);border-color:var(--pink);box-shadow:0 0 18px rgba(255,43,214,.5)}
+#sbody .secret{height:48px;margin-top:20px;text-align:center;color:rgba(255,255,255,.07);font-size:22px;line-height:48px;cursor:default}
+#dmg{display:flex;gap:6px;justify-content:center;margin-top:6px;flex-wrap:wrap}
+#dmg span{font-size:12px;padding:3px 8px;border-radius:999px;background:rgba(10,12,18,.72);border:1px solid rgba(255,255,255,.14)}
+#dmg span.bad{border-color:var(--red);color:#ffb3ad}
+#c-stunt{width:104px;height:104px;background:rgba(201,168,106,.35);border-color:var(--pink);}
 .rbtn.sm{width:70px;height:70px;font-size:22px}
-.rbtn.down,.rbtn:active{background:rgba(255,43,214,.45);border-color:var(--pink)}
+.rbtn.down,.rbtn:active{background:rgba(201,168,106,.35);border-color:var(--pink)}
 #c-gasbtn{width:110px;height:110px}
 .editing .ctl{outline:2px dashed var(--lime);outline-offset:4px;cursor:move}
 #layoutbar{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);z-index:6;display:none;gap:8px;align-items:center;background:rgba(8,9,20,.92);padding:8px 10px;border-radius:14px;flex-wrap:wrap;justify-content:center;width:min(720px,94vw)}
@@ -167,6 +171,7 @@ input[type=range]{width:min(260px,100%);accent-color:var(--pink);height:32px}
   <h1 data-t="title">НІЧНИЙ СТАНТ</h1>
   <div class="sub" data-t="sub">козли по нічному місту</div>
   <button class="mbtn main" id="b-play" data-t="play">ГРА</button>
+  <button class="mbtn" id="b-map">КАРТА</button>
   <button class="mbtn" id="b-garage" data-t="garage">ГАРАЖ</button>
   <button class="mbtn" id="b-settings" data-t="settings">НАЛАШТУВАННЯ</button>
   <span class="pill" id="m-best"></span>
@@ -199,7 +204,7 @@ input[type=range]{width:min(260px,100%);accent-color:var(--pink);height:32px}
 
 <div id="hud">
   <div class="tl"><span class="pill money" id="h-money">$0</span><span class="pill" id="h-best"></span></div>
-  <div class="tc"><div id="wd">0.0 м</div><div id="wl"></div></div>
+  <div class="tc"><div id="wd">0.0 м</div><div id="wl"></div><div id="dmg"></div></div>
   <div class="bc">
     <div class="gauge"><b id="h-gear">1</b><small data-t="gear">ПЕР</small></div>
     <div class="gauge"><b id="h-spd">0</b><small id="h-unit">км/год</small><div id="rpmbar"><s></s></div></div>
@@ -214,6 +219,7 @@ input[type=range]{width:min(260px,100%);accent-color:var(--pink);height:32px}
   <button class="ctl rbtn" id="c-gasbtn" data-k="gasbtn" data-t="gas">ГАЗ</button>
   <button class="ctl rbtn" id="c-stunt" data-k="stunt" data-t="stunt">СТАНТ</button>
   <button class="ctl rbtn" id="c-brake" data-k="brake" data-t="brake">ГАЛЬМО</button>
+  <button class="ctl rbtn sm" id="c-pose" data-k="pose" data-t="pose">ПОЗА</button>
   <button class="ctl rbtn sm" id="c-up" data-k="up">▲</button>
   <button class="ctl rbtn sm" id="c-down" data-k="down">▼</button>
 </div>
@@ -236,6 +242,7 @@ input[type=range]{width:min(260px,100%);accent-color:var(--pink);height:32px}
 
 <div id="crash" class="modal"><div class="card">
   <h2 data-t="crashed">ТИ ВПАВ</h2>
+  <div class="note" id="r-reason"></div>
   <div class="note" data-t="crashSub"></div>
   <div id="rec" data-t="record">НОВИЙ РЕКОРД!</div>
   <div class="kv"><span data-t="best">Найкращий козел</span><b id="r-best"></b></div>
@@ -253,6 +260,7 @@ input[type=range]{width:min(260px,100%);accent-color:var(--pink);height:32px}
 <div id="rotate">↻ Поверни телефон горизонтально</div>
 
 <script src="js/bikeimg.js"></script>
+<script src="js/terrain.js"></script>
 <script src="js/physics.js"></script>
 <script src="js/data.js"></script>
 <script src="js/drawbike.js"></script>

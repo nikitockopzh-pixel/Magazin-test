@@ -770,7 +770,23 @@
     const t = ang + dir * Math.acos(c);
     return [a[0] + Math.cos(t) * l1, a[1] + Math.sin(t) * l1];
   }
-  function riderPose(A, theta, extraLean) {
+  function riderPose(A, theta, extraLean, pose) {
+    if (pose === 'stand2' || pose === 'stand1') {
+      const two = pose === 'stand2';
+      const L = (two ? 0.5 : 0.55) + theta * 0.25;
+      const hip = two ? [A.hip[0] - 25, A.hip[1] - 105] : [A.peg[0] - 10, A.peg[1] - 230];
+      const sh = [hip[0] + Math.sin(L) * 172, hip[1] - Math.cos(L) * 172];
+      const elbow = ik(sh, A.grip, 104, 100, 1);
+      let foot, knee, foot2, knee2;
+      if (two) {
+        foot = [A.hip[0] - 62, A.hip[1] + 6]; foot2 = [A.hip[0] + 48, A.hip[1] + 6];
+        knee = ik(hip, foot, 142, 140, -1); knee2 = ik(hip, foot2, 142, 140, -1);
+      } else {
+        foot = A.peg.slice(); knee = ik(hip, foot, 142, 140, -1);
+        foot2 = [knee[0] + 14, knee[1] - 4]; knee2 = ik(hip, foot2, 142, 140, 1);
+      }
+      return { hip, sh, knee, foot, knee2, foot2, elbow, hand: A.grip.slice(), L };
+    }
     const L = (A.lean || 0.3) + theta * 0.45 + (extraLean || 0);
     const hip = A.hip.slice();
     const sh = [hip[0] + Math.sin(L) * 172, hip[1] - Math.cos(L) * 172];
@@ -781,6 +797,14 @@
   function drawRider(ctx, P, tune, accent) {
     const helmet = tune.eq.helmet || '#f4f4f4';
     const jacket = '#25272e', pants = '#2b3650';
+    // друга нога (стоячі пози)
+    if (P.foot2) {
+      tube(ctx, [P.hip, P.knee2], 48, '#222a3e', { hi: false });
+      tube(ctx, [P.knee2, P.foot2], 38, '#222a3e', { hi: false });
+      ctx.save(); ctx.translate(P.foot2[0], P.foot2[1]);
+      shape(ctx, [[-22, -26], [18, -24], [44, 4, 1], [40, 14, 1], [-22, 14, 1]], '#101114', { lw: 4, grad: false });
+      ctx.restore();
+    }
     // нога
     tube(ctx, [P.hip, P.knee], 50, pants, { hi: false });
     tube(ctx, [P.knee, P.foot], 40, pants, { hi: false });
@@ -821,18 +845,109 @@
     const fy = opt.frontY || 0;
     ctx.save(); drawWheel(ctx, bike.R, st.wheelAngle || 0, bike.wheel, rim, tire, { spin: st.ww, disc: road, led: wled }); ctx.restore();
     ctx.save(); ctx.translate(bike.wb, fy); drawWheel(ctx, bike.R, st.frontAngle || 0, bike.wheel, rim, tire, { spin: st.frontW, disc: road || bike.type === 'emoto', led: wled }); ctx.restore();
-    // підвіска: ззаду присідає (поворот навколо переднього колеса), спереду пірнає (навколо заднього)
+    // --- підвіска: вилка телескопічно, маятник на шарнірі, пружина амортизатора
     const sr = Math.max(-0.4, Math.min(1.2, st.sr || 0)), sf = Math.max(-0.4, Math.min(1.2, st.sf || 0));
+    const g = geo(bike);
+    const dr = (sr - 0.2) * g.tr, df = (sf - 0.1) * g.tf;
+    const al = Math.atan2(df - dr, bike.wb), ca = Math.cos(al), sa = Math.sin(al);
+    const Pv = g.pivot, P2 = [Pv[0] * ca - Pv[1] * sa, Pv[0] * sa + Pv[1] * ca + dr];
+    const beta = Math.atan2(P2[1], P2[0]) - Math.atan2(Pv[1], Pv[0]);
+    // рамка + райдер
     ctx.save();
-    ctx.translate(0, sr * 7);
-    ctx.translate(bike.wb, 0); ctx.rotate(-sr * 0.04); ctx.translate(-bike.wb, 0);
-    ctx.rotate(sf * 0.032);
-    if (spr) drawBody(ctx, bike, spr, opt.bend || 0, opt.wear != null ? opt.wear : (tune.wear || 0));
+    ctx.translate(0, dr); ctx.rotate(al);
+    if (spr) {
+      ctx.save();
+      ctx.beginPath(); ctx.rect(SP.x0 - 50, SP.y0 - 50, SP.w + 100, SP.h + 100); polyPath(ctx, g.forkPoly); polyPath(ctx, g.armPoly); ctx.clip('evenodd');
+      drawBody(ctx, bike, spr, opt.bend || 0, opt.wear != null ? opt.wear : (tune.wear || 0));
+      ctx.restore();
+    }
+    drawAcc(ctx, bike, tune, 0);
     if (opt.rider !== false) {
       const A = bike.a;
-      const P = riderPose(A, st.theta || 0, opt.lean || 0);
+      const P = riderPose(A, st.theta || 0, opt.lean || 0, opt.pose);
       drawRider(ctx, P, tune, tune.eq.paint);
     }
+    drawAcc(ctx, bike, tune, 1);
+    ctx.restore();
+    if (spr) {
+      // нижня частина вилки (пера) і крило їдуть з колесом
+      ctx.save(); ctx.beginPath(); polyPath(ctx, g.forkPoly); ctx.clip(); ctx.drawImage(spr.c, SP.x0, SP.y0, SP.w, SP.h); ctx.restore();
+      // маятник повертається навколо заднього колеса так, щоб шарнір ішов за рамою
+      ctx.save(); ctx.rotate(beta); ctx.beginPath(); polyPath(ctx, g.armPoly); ctx.clip(); ctx.drawImage(spr.c, SP.x0, SP.y0, SP.w, SP.h); ctx.restore();
+    }
+    // амортизатор: верхня точка на рамі, нижня на маятнику
+    drawShock(ctx, bike, tune, g, al, dr, beta);
+  }
+
+  // видимі аксесуари: щиток двигуна, захист рук, скло, кофр
+  function drawAcc(ctx, bike, tune, phase) {
+    const wb = bike.wb, A = bike.a, gd = tune.eq.guards, ex = tune.eq.extras;
+    ctx.save(); ctx.lineJoin = 'round';
+    if (phase === 0) {
+      if (gd === 'skid' || gd === 'both') {
+        ctx.fillStyle = '#9ea3ad'; ctx.strokeStyle = '#2a2c33'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(wb * 0.3, -wb * 0.095); ctx.lineTo(wb * 0.62, -wb * 0.075); ctx.lineTo(wb * 0.66, -wb * 0.04); ctx.lineTo(wb * 0.34, -wb * 0.05); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#4b4e57'; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(wb * (0.38 + i * 0.1), -wb * (0.07 - i * 0.004), 4, 0, 7); ctx.fill(); }
+      }
+      if ((ex === 'case' || ex === 'both') && bike.type === 'scooter') {
+        const x = A.hip[0] - 205, y = A.hip[1] - 100;
+        ctx.fillStyle = tune.eq.paint; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, 150, 92, 18) : ctx.rect(x, y, 150, 92); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(x + 12, y + 44, 126, 6);
+        ctx.fillStyle = '#d33'; ctx.fillRect(x + 6, y + 14, 8, 26);
+        ctx.fillStyle = '#3a3c44'; ctx.fillRect(x + 40, y + 92, 70, 16);
+      }
+    } else {
+      if (gd === 'hand' || gd === 'both') {
+        const gx = A.grip[0], gy = A.grip[1];
+        ctx.fillStyle = 'rgba(25,27,32,.82)'; ctx.strokeStyle = tune.eq.paint; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(gx - 22, gy - 40); ctx.quadraticCurveTo(gx + 40, gy - 54, gx + 66, gy - 14); ctx.lineTo(gx + 54, gy + 4); ctx.quadraticCurveTo(gx + 26, gy - 28, gx - 22, gy - 20); ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+      if ((ex === 'screen' || ex === 'both') && bike.type === 'scooter') {
+        const gx = A.grip[0], gy = A.grip[1];
+        ctx.fillStyle = 'rgba(170,205,225,.34)'; ctx.strokeStyle = 'rgba(235,245,250,.8)'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(gx - 14, gy - 4); ctx.lineTo(gx + 8, gy - 128); ctx.quadraticCurveTo(gx + 40, gy - 126, gx + 46, gy - 108); ctx.lineTo(gx + 22, gy - 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+  function polyPath(ctx, pts) { ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.closePath(); }
+  function geo(bike) {
+    if (bike._geo) return bike._geo;
+    const wb = bike.wb, t = bike.type;
+    const rake = (({ sport: 24, naked: 26, scooter: 29, moto: 27 })[t] || 27) * Math.PI / 180;
+    const fl = wb * 0.74, hw = wb * 0.052, ux = -Math.sin(rake), uy = -Math.cos(rake), nx = Math.cos(rake), ny = -Math.sin(rake);
+    const Fx = wb, Fy = 0, up = fl * (t === 'sport' ? 0.27 : t === 'scooter' ? 0.35 : 0.42), dn = bike.R * 0.1;
+    const forkPoly = [[Fx - ux * dn - nx * hw, Fy - uy * dn - ny * hw], [Fx - ux * dn + nx * hw, Fy - uy * dn + ny * hw], [Fx + ux * up + nx * hw, Fy + uy * up + ny * hw], [Fx + ux * up - nx * hw, Fy + uy * up - ny * hw]];
+    const pivot = t === 'scooter' ? [wb * 0.2, -wb * 0.12] : [wb * 0.36, -wb * 0.15];
+    const L = Math.hypot(pivot[0], pivot[1]), dx = pivot[0] / L, dy = pivot[1] / L, ax = -dy, ay = dx, aw = wb * 0.05;
+    const armPoly = [[-bike.R * 0.1 * dx - ax * aw, -bike.R * 0.1 * dy - ay * aw], [-bike.R * 0.1 * dx + ax * aw, -bike.R * 0.1 * dy + ay * aw], [pivot[0] + dx * wb * 0.03 + ax * aw, pivot[1] + dy * wb * 0.03 + ay * aw], [pivot[0] + dx * wb * 0.03 - ax * aw, pivot[1] + dy * wb * 0.03 - ay * aw]];
+    bike._geo = { rake, fl, forkPoly, armPoly, pivot, tr: wb * 0.1, tf: wb * 0.115,
+      sTop: [pivot[0] - wb * 0.02, pivot[1] - wb * 0.2], sBot: [pivot[0] * 0.48, pivot[1] * 0.48 + 4] };
+    return bike._geo;
+  }
+  const SHOCK_COL = { stock: '#9aa0aa', soft: '#d9a441', sport: '#d9d9de', race: '#e0603a' };
+  function drawShock(ctx, bike, tune, g, al, dr, beta) {
+    if (bike.type === 'scooter' && false) return;
+    const ca = Math.cos(al), sa = Math.sin(al);
+    const T = ([x, y]) => [x * ca - y * sa, x * sa + y * ca + dr];
+    const A = T(g.sTop), cb = Math.cos(beta), sb = Math.sin(beta), B = [g.sBot[0] * cb - g.sBot[1] * sb, g.sBot[0] * sb + g.sBot[1] * cb];
+    const dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
+    const col = SHOCK_COL[tune.eq.suspension] || SHOCK_COL.stock;
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    // корпус амортизатора (верх) і шток
+    ctx.strokeStyle = '#17181c'; ctx.lineWidth = 15; ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(A[0] + ux * L * 0.4, A[1] + uy * L * 0.4); ctx.stroke();
+    ctx.strokeStyle = '#c8ccd4'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(A[0] + ux * L * 0.35, A[1] + uy * L * 0.35); ctx.lineTo(B[0], B[1]); ctx.stroke();
+    // пружина: витки
+    const n = 9, s0 = L * 0.08, s1 = L * 0.96;
+    ctx.strokeStyle = col; ctx.lineWidth = 6; ctx.beginPath();
+    for (let i = 0; i <= n * 2; i++) {
+      const t = s0 + (s1 - s0) * i / (n * 2), o = (i % 2 ? 1 : -1) * 15;
+      const x = A[0] + ux * t + nx * o, y = A[1] + uy * t + ny * o;
+      if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+    }
+    ctx.stroke();
+    ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(A[0], A[1], 9, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(B[0], B[1], 9, 0, 7); ctx.fill();
     ctx.restore();
   }
 
@@ -863,5 +978,5 @@
     ctx.restore();
   }
 
-  window.DrawBike = { drawBike, ledColor, drawWheel, prepImage, IMG, riderPose, drawRider, shade, rgba, hexRgb, cache, SP, getSprite, tube, shape, circle };
+  window.DrawBike = { geo, drawBike, ledColor, drawWheel, prepImage, IMG, riderPose, drawRider, shade, rgba, hexRgb, cache, SP, getSprite, tube, shape, circle };
 })();
