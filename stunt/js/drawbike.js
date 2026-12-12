@@ -773,17 +773,18 @@
   function riderPose(A, theta, extraLean, pose) {
     if (pose === 'stand2' || pose === 'stand1') {
       const two = pose === 'stand2';
-      const L = (two ? 0.5 : 0.55) + theta * 0.25;
-      const hip = two ? [A.hip[0] - 25, A.hip[1] - 105] : [A.peg[0] - 10, A.peg[1] - 230];
+      const L = (two ? 0.95 : 0.8) + theta * 0.25;
+      const hip = two ? [A.hip[0] - 115, A.hip[1] - 100] : [A.hip[0] - 55, A.hip[1] - 50];
       const sh = [hip[0] + Math.sin(L) * 172, hip[1] - Math.cos(L) * 172];
       const elbow = ik(sh, A.grip, 104, 100, 1);
       let foot, knee, foot2, knee2;
+      const rx = A.hip[0] - 175, ry = A.hip[1] + 6;
       if (two) {
-        foot = [A.hip[0] - 62, A.hip[1] + 6]; foot2 = [A.hip[0] + 48, A.hip[1] + 6];
+        foot = [rx, ry]; foot2 = [rx + 70, ry];
         knee = ik(hip, foot, 142, 140, -1); knee2 = ik(hip, foot2, 142, 140, -1);
       } else {
-        foot = A.peg.slice(); knee = ik(hip, foot, 142, 140, -1);
-        foot2 = [knee[0] + 14, knee[1] - 4]; knee2 = ik(hip, foot2, 142, 140, 1);
+        foot = [rx, ry]; knee = ik(hip, foot, 142, 140, -1);
+        foot2 = A.peg.slice(); knee2 = ik(hip, foot2, 142, 140, 1);
       }
       return { hip, sh, knee, foot, knee2, foot2, elbow, hand: A.grip.slice(), L };
     }
