@@ -77,7 +77,7 @@
 
     const drag = 0.5 * 1.2 * sp.cdA * s.v * s.v + (s.v > 0.05 ? 0.018 * m * G : 0);
     // гальмо наростає не миттєво: чим плавніше налаштовано — тим повільніше
-    s.brk += (inp.brake - s.brk) * Math.min(1, dt / (0.015 + (sp.brakeSoft || 0) * 0.35));
+    s.brk += (inp.brake - s.brk) * Math.min(1, dt / (0.03 + (sp.brakeSoft || 0) * 0.5));
     const Tb = s.brk * sp.brakeT * (s.ww > 0.01 ? 1 : 0);
 
     const vPrev = s.v, wwPrev = s.ww;
@@ -167,16 +167,16 @@
     alpha += Iw * (s.ww - wwPrev) / dt / I;
     alpha -= s.omega * sp.pitchDamp;
     // заднє гальмо на козлі: колесо гальмується, перед опускається назад на колесо
-    if (s.brk > 0.01 && s.theta > 0.01) alpha -= s.brk * (sp.brakeTip || 0) * (5 + 6 * Math.min(1, s.theta)) + (s.omega > 0 ? s.brk * (sp.brakeTip || 0) * 2.5 * s.omega : 0);
+    if (s.brk > 0.01 && s.theta > 0.01) alpha -= s.brk * (sp.brakeTip || 0) * (3 + 4 * Math.min(1, s.theta)) + (s.omega > 0 ? s.brk * (sp.brakeTip || 0) * 1.8 * s.omega : 0);
     // --- заднє крило впирається в асфальт: пружинить, гнеться, стирається
-    const cap = Math.max(0.2, 1 - s.wear * 0.6);           // скільки згину витримає
+    const cap = Math.max(0.2, 1 - s.wear * 0.6) * (sp.fcap || 1);           // скільки згину витримає
     const touch = sp.crashAngle + s.bend * 0.12;           // погнуте крило торкається пізніше
     s.pen = Math.max(0, s.theta - touch);
     s.scrape = 0;
     if (s.pen > 0) {
       const K = sp.fenderK * (1 - 0.75 * Math.min(1, s.bend / cap));
       alpha -= K * s.pen + (s.omega > 0 ? 9 : 3) * s.omega;
-      if (s.pen > 0.035) s.bend += (s.pen - 0.035) * 22 * dt + Math.max(0, s.omega - 1) * 2.0 * dt + 0.6 * dt;
+      if (s.pen > 0.035) s.bend += (s.pen - 0.035) * 8 * dt + Math.max(0, s.omega - 1) * 0.9 * dt + 0.12 * dt;
       if (s.v > 0.3) {
         s.scrape = Math.min(1, 0.35 + s.pen * 8);
         s.wear = Math.min(1, s.wear + s.v * dt * 0.0012 * (0.5 + s.pen * 12));

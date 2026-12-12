@@ -33,7 +33,7 @@
       fender: 'Заднє крило', wear: 'Стертість', repair: 'Відремонтувати', repaired: 'Крило як нове', fenderOk: 'Ціле',
       brkT: 'Налаштування гальм', brkForce: 'Сила гальмування', brkSoft: 'Плавність гальма', brkTip: 'Опускання назад з козла', brkReset: 'Скинути',
       adminBtn: 'Адмін-панель', password: 'Пароль', wrongPwd: 'Невірний пароль', scrape: 'КРИЛО!',
-      cats: { exhaust: 'Вихлоп', intake: 'Фільтр', head: 'Портинг', bore: 'Циліндр', ecu: 'Прошивка', battery: 'Батарея', controller: 'Контролер', sprocket: 'Зірка', clutch: 'Зчеплення', flywheel: 'Маховик', tires: 'Гума', weight: 'Полегшення', brakes: 'Гальма',
+      cats: { exhaust: 'Вихлоп', intake: 'Фільтр', head: 'Портинг', bore: 'Циліндр', ecu: 'Прошивка', battery: 'Батарея', controller: 'Контролер', sprocket: 'Зірка', clutch: 'Зчеплення', flywheel: 'Маховик', tires: 'Гума', weight: 'Полегшення', brakes: 'Гальма', suspension: 'Підвіска', fendermat: 'Матеріал крила',
         paint: 'Фарба', paint2: 'Рама і диски', stickers: 'Наклейки', plate: 'Номер', neon: 'Неон', light: 'Фара', seat: 'Сидіння', helmet: 'Шолом' },
     },
     ru: {
@@ -68,7 +68,7 @@
       fender: 'Заднее крыло', wear: 'Стёртость', repair: 'Отремонтировать', repaired: 'Крыло как новое', fenderOk: 'Целое',
       brkT: 'Настройка тормозов', brkForce: 'Сила торможения', brkSoft: 'Плавность тормоза', brkTip: 'Опускание назад с козла', brkReset: 'Сбросить',
       adminBtn: 'Админ-панель', password: 'Пароль', wrongPwd: 'Неверный пароль', scrape: 'КРЫЛО!',
-      cats: { exhaust: 'Выхлоп', intake: 'Фильтр', head: 'Портинг', bore: 'Цилиндр', ecu: 'Прошивка', battery: 'Батарея', controller: 'Контроллер', sprocket: 'Звезда', clutch: 'Сцепление', flywheel: 'Маховик', tires: 'Резина', weight: 'Облегчение', brakes: 'Тормоза',
+      cats: { exhaust: 'Выхлоп', intake: 'Фильтр', head: 'Портинг', bore: 'Цилиндр', ecu: 'Прошивка', battery: 'Батарея', controller: 'Контроллер', sprocket: 'Звезда', clutch: 'Сцепление', flywheel: 'Маховик', tires: 'Резина', weight: 'Облегчение', brakes: 'Тормоза', suspension: 'Подвеска', fendermat: 'Материал крыла',
         paint: 'Краска', paint2: 'Рама и диски', stickers: 'Наклейки', plate: 'Номер', neon: 'Неон', light: 'Фара', seat: 'Сиденье', helmet: 'Шлем' },
     },
     en: {
@@ -103,7 +103,7 @@
       fender: 'Rear fender', wear: 'Wear', repair: 'Repair', repaired: 'Fender like new', fenderOk: 'Intact',
       brkT: 'Brake tuning', brkForce: 'Braking force', brkSoft: 'Brake smoothness', brkTip: 'Tip back down from wheelie', brkReset: 'Reset',
       adminBtn: 'Admin panel', password: 'Password', wrongPwd: 'Wrong password', scrape: 'FENDER!',
-      cats: { exhaust: 'Exhaust', intake: 'Air filter', head: 'Porting', bore: 'Cylinder', ecu: 'ECU', battery: 'Battery', controller: 'Controller', sprocket: 'Sprocket', clutch: 'Clutch', flywheel: 'Flywheel', tires: 'Tyres', weight: 'Weight', brakes: 'Brakes',
+      cats: { exhaust: 'Exhaust', intake: 'Air filter', head: 'Porting', bore: 'Cylinder', ecu: 'ECU', battery: 'Battery', controller: 'Controller', sprocket: 'Sprocket', clutch: 'Clutch', flywheel: 'Flywheel', tires: 'Tyres', weight: 'Weight', brakes: 'Brakes', suspension: 'Suspension', fendermat: 'Fender material',
         paint: 'Paint', paint2: 'Frame & rims', stickers: 'Stickers', plate: 'Number', neon: 'Neon', light: 'Headlight', seat: 'Seat', helmet: 'Helmet' },
     },
   };
@@ -224,9 +224,23 @@
     ] },
     brakes: { group: 'chassis', items: [
       { id: 'stock', name: { ua: 'Стокові гальма', ru: 'Стоковые тормоза', en: 'Stock brakes' }, price: 0 },
+      { id: 'soft', name: { ua: 'М\'які колодки (плавне)', ru: 'Мягкие колодки (плавное)', en: 'Soft pads (smooth)' }, price: 300, eff: { brake: 0.9, bsoft: 0.25 } },
       { id: 'pads', name: { ua: 'Спорт-колодки', ru: 'Спорт-колодки', en: 'Sport pads' }, price: 450, eff: { brake: 1.2 } },
+      { id: 'abs', name: { ua: 'Гальма з ABS', ru: 'Тормоза с ABS', en: 'ABS brakes' }, price: 1700, eff: { brake: 1.3, bsoft: 0.3 } },
       { id: 'steel', name: { ua: 'Армовані шланги + диск', ru: 'Армированные шланги + диск', en: 'Braided lines + disc' }, price: 1100, eff: { brake: 1.45 } },
       { id: 'big', name: { ua: 'Великий диск, 4-поршневий', ru: 'Большой диск, 4-поршневой', en: 'Big disc, 4-piston' }, price: 2300, eff: { brake: 1.8 } },
+    ] },
+    suspension: { group: 'chassis', items: [
+      { id: 'stock', name: { ua: 'Стокова підвіска', ru: 'Стоковая подвеска', en: 'Stock suspension' }, price: 0 },
+      { id: 'soft', name: { ua: 'М\'яка (плавний козел)', ru: 'Мягкая (плавный козёл)', en: 'Soft (smooth wheelie)' }, price: 700, eff: { damp: 1.5 } },
+      { id: 'sport', name: { ua: 'Спорт-амортизатор', ru: 'Спорт-амортизатор', en: 'Sport shock' }, price: 1500, eff: { damp: 2.1 } },
+      { id: 'race', name: { ua: 'Гоночна, регульована', ru: 'Гоночная, регулируемая', en: 'Race, adjustable' }, price: 3200, eff: { damp: 2.8 } },
+    ] },
+    fendermat: { group: 'chassis', items: [
+      { id: 'stock', name: { ua: 'Пластикове крило', ru: 'Пластиковое крыло', en: 'Plastic fender' }, price: 0 },
+      { id: 'flex', name: { ua: 'Гнучке крило (еластичне)', ru: 'Гибкое крыло (эластичное)', en: 'Flex fender (elastic)' }, price: 500, eff: { fcap: 1.35, fk: 0.75 } },
+      { id: 'steel', name: { ua: 'Сталева дуга', ru: 'Стальная дуга', en: 'Steel loop' }, price: 1200, eff: { fcap: 1.9, fk: 1.5 } },
+      { id: 'carbon', name: { ua: 'Карбонове, посилене', ru: 'Карбоновое, усиленное', en: 'Reinforced carbon' }, price: 2600, eff: { fcap: 2.6, fk: 1.2, mass: -2 } },
     ] },
     paint: { group: 'look', color: true, list: COLORS, price: 250 },
     paint2: { group: 'look', color: true, list: ['#f0f0f0', '#9aa3ad', '#1b1b1f', '#c9a24a', '#e3262b', '#1f6bff', '#ffd400', '#7cff4f', '#ff3ea5', '#00e5ff'], price: 200 },
@@ -255,7 +269,7 @@
     seat: { group: 'look', color: true, list: ['#232323', '#7a1a1a', '#1d3a8a', '#5a3a22', '#e8e8e8', '#e3262b', '#2ec4b6'], price: 150 },
     helmet: { group: 'look', color: true, list: ['#f4f4f4', '#1b1b1f', '#e3262b', '#ffd400', '#1f6bff', '#7cff4f', '#ff3ea5', '#9b30ff', '#ff8a00'], price: 150 },
   };
-  const GROUPS = { engine: ['exhaust', 'intake', 'head', 'bore', 'ecu', 'battery', 'controller'], chassis: ['sprocket', 'clutch', 'flywheel', 'tires', 'weight', 'brakes'], look: ['paint', 'paint2', 'stickers', 'plate', 'neon', 'light', 'seat', 'helmet'] };
+  const GROUPS = { engine: ['exhaust', 'intake', 'head', 'bore', 'ecu', 'battery', 'controller'], chassis: ['sprocket', 'clutch', 'flywheel', 'tires', 'weight', 'brakes', 'suspension', 'fendermat'], look: ['paint', 'paint2', 'stickers', 'plate', 'neon', 'light', 'seat', 'helmet'] };
 
   function catFits(cat, bike) {
     const c = PARTS[cat];
@@ -265,7 +279,7 @@
   }
 
   function defaultTune(bike) {
-    const t = { owned: {}, eq: {}, text: 'NIGHT', num: '77', led: { under: true }, wear: 0, brk: { force: 1, soft: 0.5, tip: 1 } };
+    const t = { owned: {}, eq: {}, text: 'NIGHT', num: '77', led: { under: true }, wear: 0, brk: { force: 1, soft: 0.65, tip: 0.8 } };
     for (const cat in PARTS) {
       const c = PARTS[cat];
       if (c.color) {
@@ -300,7 +314,7 @@
         for (const b of BIKES) if (s.bikes[b.id]) {
           const d = defaultTune(b), t = s.bikes[b.id];
           for (const cat in PARTS) { if (!(cat in t.eq)) t.eq[cat] = d.eq[cat]; if (!t.owned[cat]) t.owned[cat] = d.owned[cat]; }
-          if (!t.led) t.led = { under: true }; if (typeof t.wear !== 'number') t.wear = 0; t.brk = Object.assign({ force: 1, soft: 0.5, tip: 1 }, t.brk || {});
+          if (!t.led) t.led = { under: true }; if (typeof t.wear !== 'number') t.wear = 0; t.brk = Object.assign({ force: 1, soft: 0.65, tip: 0.8 }, t.brk || {});
         }
         return s;
       }
@@ -312,14 +326,14 @@
   // Зібрати фізичні параметри з урахуванням тюнінгу та адмінки
   function buildSpec(bike, tune, admin) {
     const p = bike.phys;
-    let brake = 1, power = 1, mass = 0, mu = 0, gear = 1, clutch = 1, Je = 1, red = 0;
+    let bsoft = 0, damp = 1, fcap = 1, fk = 1, brake = 1, power = 1, mass = 0, mu = 0, gear = 1, clutch = 1, Je = 1, red = 0;
     for (const cat in PARTS) {
       const c = PARTS[cat];
       if (c.color || !catFits(cat, bike)) continue;
       const it = c.items.find(i => i.id === tune.eq[cat]);
       if (!it || !it.eff) continue;
       const e = it.eff;
-      if (e.brake) brake *= e.brake; if (e.power) power *= e.power; if (e.mass) mass += e.mass; if (e.mu) mu += e.mu;
+      if (e.brake) brake *= e.brake; if (e.bsoft) bsoft += e.bsoft; if (e.damp) damp *= e.damp; if (e.fcap) fcap *= e.fcap; if (e.fk) fk *= e.fk; if (e.power) power *= e.power; if (e.mass) mass += e.mass; if (e.mu) mu += e.mu;
       if (e.gear) gear *= e.gear; if (e.clutch) clutch *= e.clutch; if (e.Je) Je *= e.Je; if (e.red) red += e.red;
     }
     const pw = power * (admin.power || 1);
@@ -332,8 +346,8 @@
       gears: p.cvt ? p.gears.slice() : p.gears.map(g => g * gear), cvt: !!p.cvt, cvtSpeed: p.cvtSpeed,
       Je: p.Je * Je, Iw: p.Iw, mu: (p.mu + mu) * (admin.grip || 1),
       clutchCap: Tmax * p.clutchK * clutch * (admin.clutch || 1), cdA: p.cdA, eta: 0.92,
-      brakeT: m * 9.81 * R * 0.9 * brake * ((tune.brk && tune.brk.force) || 1), brakeSoft: (tune.brk && tune.brk.soft != null ? tune.brk.soft : 0.5), brakeTip: ((tune.brk && tune.brk.tip != null) ? tune.brk.tip : 1) * (0.8 + 0.2 * brake) * ((tune.brk && tune.brk.force) || 1), crashAngle: p.crash * Math.PI / 180, pitchDamp: 0.35,
-      electric: !!p.electric, god: !!admin.god, wear: tune.wear || 0, fenderK: 55,
+      brakeT: m * 9.81 * R * 0.9 * brake * ((tune.brk && tune.brk.force) || 1), brakeSoft: Math.min(1.2, (tune.brk && tune.brk.soft != null ? tune.brk.soft : 0.65) + bsoft), brakeTip: ((tune.brk && tune.brk.tip != null) ? tune.brk.tip : 1) * (0.8 + 0.2 * brake) * ((tune.brk && tune.brk.force) || 1), crashAngle: p.crash * Math.PI / 180, pitchDamp: 0.35 * damp, fcap,
+      electric: !!p.electric, god: !!admin.god, wear: tune.wear || 0, fenderK: 55 * fk,
       powerMult: pw, // для звуку/статів
     };
   }

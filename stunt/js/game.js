@@ -552,13 +552,13 @@
         };
       }
       if (GT.tab === 'chassis') {
-        const bk = tune.brk || (tune.brk = { force: 1, soft: 0.5, tip: 1 });
+        const bk = tune.brk || (tune.brk = { force: 1, soft: 0.65, tip: 0.8 });
         const rows = [['force', 'brkForce', 0.4, 1.2, v => Math.round(v * 100) + '%'], ['soft', 'brkSoft', 0, 1, v => Math.round(v * 100) + '%'], ['tip', 'brkTip', 0, 1.6, v => Math.round(v * 100) + '%']];
         list.insertAdjacentHTML('beforeend', `<div class="cat"><h3>${esc(tr('brkT'))}</h3>` + rows.map(([k, lk, mn, mx, f]) => `<div class="row"><label>${esc(tr(lk))}</label><input type="range" data-brk="${k}" min="${mn}" max="${mx}" step="0.05" value="${bk[k]}"><span class="rv">${f(bk[k])}</span></div>`).join('') + `<button class="act alt" id="brk-reset">${esc(tr('brkReset'))}</button></div>`);
         list.querySelectorAll('[data-brk]').forEach(inp => inp.oninput = () => {
           const r = rows.find(x => x[0] === inp.dataset.brk); bk[r[0]] = +inp.value; inp.nextElementSibling.textContent = r[4](+inp.value); persist(); refreshSpec();
         });
-        $('brk-reset').onclick = () => { S.click(); tune.brk = { force: 1, soft: 0.5, tip: 1 }; persist(); refreshSpec(); buildGarage(); };
+        $('brk-reset').onclick = () => { S.click(); tune.brk = { force: 1, soft: 0.65, tip: 0.8 }; persist(); refreshSpec(); buildGarage(); };
       }
       list.querySelectorAll('[data-led]').forEach(el => el.onclick = () => { S.click(); const led = tune.led || (tune.led = {}); led[el.dataset.led] = !led[el.dataset.led]; persist(); buildGarage(); });
       list.querySelectorAll('[data-c]').forEach(el => el.onclick = () => clickPart(el.dataset.c, el.dataset.i));
