@@ -978,7 +978,8 @@
   G.shopReady = true;
   applyLang();
   layoutControls();
-  DB.prepImage(() => { DB.cache.clear(); });
+  DB.loadPhotos(() => { DB.cache.clear(); if (G.mode === 'garage') buildGarage(); });
+  if (save.refund) { const r = save.refund; delete save.refund; persist(); setTimeout(() => toast((ST().lang === 'ru' ? 'Старые мотоциклы заменены новыми. Компенсация: ' : 'Старі мотоцикли замінено новими. Компенсація: ') + fmtMoney(r)), 900); }
   ensureDemo();
   show('menu');
   requestAnimationFrame(frame);

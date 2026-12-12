@@ -5,10 +5,10 @@
     ua: {
       city: 'МІСТО', cityT: 'Куди поїдемо?', salon: 'Мотосалон', parts: 'Запчастини', flea: 'Барахолка', wash: 'Мийка',
       salonSub: 'Нові мотоцикли з гарантією', partsSub: 'Двигуни, карби, тюнінг', fleaSub: 'Б/у мотоцикли від людей', washSub: 'Губка, піна, блиск',
-      all: 'Усі', moped: 'Мопеди', cross: 'Крос / ендуро', scooter: 'Скутери', sport: 'Спорт', classic: 'Класика', electric: 'Електро',
+      all: 'Усі', moped: 'Мопеди', cross: 'Крос / ендуро', scooter: 'Скутери', sport: 'Спорт', classic: 'Класика', electric: 'Електро', pit: 'Піт-байки', moto: 'Супермото',
       buy: 'Купити', inGarage: 'У гаражі ✓', choose: 'Вибрати', selected: 'Обраний', price: 'Ціна', specs: 'Характеристики', back: 'Назад',
       engine: 'Двигун', volume: 'Об\'єм', power: 'Потужність', mass: 'Маса', carb: 'Карбюратор', gears: 'Передач', topSpeed: 'Макс. швидкість', wheels: 'Колеса',
-      hero: 'Нові надходження', heroT: 'Альфа, Дельта 50/110 і легендарний ІЖ Юпітер-5 — вже в салоні', balance: 'Баланс',
+      hero: 'Нові надходження', heroT: 'Нова лінійка: від мопеда Альфа до BMW M 1000 RR — вже в салоні', balance: 'Баланс',
       forBike: 'Для мотоцикла', search: 'Пошук деталей…', fits: '✓ Підходить', notFits: '✕ Не підходить', install: 'Встановити', installed: 'Встановлено', owned: 'Куплено',
       boughtCarb: 'Карбюратор куплено. Налаштуй жиклер у гаражі → Двигун', boughtEng: 'Двигун встановлено. Перевір карбюратор і суміш!',
       fleaT: 'Оголошення: мотоцикли', refresh: 'Оновити', sell: 'Продати свій', sellT: 'Продати мотоцикл', sellBtn: 'Продати за', km: 'км', year: 'р.', haveIt: 'Вже маєш таку', lastBike: 'Не можна продати останній мотоцикл',
@@ -23,10 +23,10 @@
     ru: {
       city: 'ГОРОД', cityT: 'Куда поедем?', salon: 'Мотосалон', parts: 'Запчасти', flea: 'Барахолка', wash: 'Мойка',
       salonSub: 'Новые мотоциклы с гарантией', partsSub: 'Двигатели, карбы, тюнинг', fleaSub: 'Б/у мотоциклы от людей', washSub: 'Губка, пена, блеск',
-      all: 'Все', moped: 'Мопеды', cross: 'Кросс / эндуро', scooter: 'Скутеры', sport: 'Спорт', classic: 'Классика', electric: 'Электро',
+      all: 'Все', moped: 'Мопеды', cross: 'Кросс / эндуро', scooter: 'Скутеры', sport: 'Спорт', classic: 'Классика', electric: 'Электро', pit: 'Питбайки', moto: 'Супермото',
       buy: 'Купить', inGarage: 'В гараже ✓', choose: 'Выбрать', selected: 'Выбран', price: 'Цена', specs: 'Характеристики', back: 'Назад',
       engine: 'Двигатель', volume: 'Объём', power: 'Мощность', mass: 'Масса', carb: 'Карбюратор', gears: 'Передач', topSpeed: 'Макс. скорость', wheels: 'Колёса',
-      hero: 'Новые поступления', heroT: 'Альфа, Дельта 50/110 и легендарный ИЖ Юпитер-5 — уже в салоне', balance: 'Баланс',
+      hero: 'Новые поступления', heroT: 'Новая линейка: от мопеда Альфа до BMW M 1000 RR — уже в салоне', balance: 'Баланс',
       forBike: 'Для мотоцикла', search: 'Поиск деталей…', fits: '✓ Подходит', notFits: '✕ Не подходит', install: 'Установить', installed: 'Установлено', owned: 'Куплено',
       boughtCarb: 'Карбюратор куплен. Настрой жиклёр в гараже → Двигатель', boughtEng: 'Двигатель установлен. Проверь карбюратор и смесь!',
       fleaT: 'Объявления: мотоциклы', refresh: 'Обновить', sell: 'Продать свой', sellT: 'Продать мотоцикл', sellBtn: 'Продать за', km: 'км', year: 'г.', haveIt: 'Уже есть такой', lastBike: 'Нельзя продать последний мотоцикл',
@@ -41,21 +41,23 @@
   };
   const t = k => { const L = T[A.lang()] || T.ua; return L[k] != null ? L[k] : T.ua[k] != null ? T.ua[k] : k; };
   const $ = id => document.getElementById(id);
-  const CAT = { moped: 'moped', moped2: 'moped', dirt: 'cross', pit: 'cross', moto: 'cross', scooter: 'scooter', sport: 'sport', naked: 'sport', izh: 'classic', emoto: 'electric' };
-  const CC = { scooter: 50, emoto: 0, sport: 600, naked: 1000 };
+  const CAT = { moped: 'moped', moped2: 'moped', dirt: 'cross', pit: 'pit', moto: 'moto', scooter: 'scooter', sport: 'sport', naked: 'sport', izh: 'classic', emoto: 'electric' };
+  const CC = { scooter: 50, emoto: 0, sport: 1000, naked: 1000, moto: 690 };
   const DESC = {
-    alpha: ['Народний мопед: невибагливий 110-й, легкий, дешевий у ремонті. Ідеальна база для станту і свапу двигуна.', 'Народный мопед: неприхотливый 110-й, лёгкий, дешёвый в ремонте. Идеальная база для станта и свапа двигателя.'],
-    delta50: ['Дельта зі стоковим 50 см³. Повільна, але вчиться на ній кожен. Під свап — Daytona 190 стає як рідна.', 'Дельта со стоковым 50 см³. Медленная, но учится на ней каждый. Под свап — Daytona 190 становится как родная.'],
-    delta110: ['Дельта зі 110-м двигуном: класичний бак, хромовані крила, подвійні амортизатори.', 'Дельта со 110-м двигателем: классический бак, хромированные крылья, двойные амортизаторы.'],
-    izh: ['Легенда: двоциліндровий двотактний 350. Важкий, тягучий на низах. З кросовим кітом стає справжнім кросачем.', 'Легенда: двухцилиндровый двухтактный 350. Тяжёлый, тяговитый на низах. С кроссовым китом становится настоящим кроссачом.'],
-    dirt: ['Кросач 250 4Т — збалансований і легкий на козлі.', 'Кроссач 250 4Т — сбалансированный и лёгкий на козле.'],
-    scooter: ['Міський скутер 50 з варіатором.', 'Городской скутер 50 с вариатором.'],
-    pit: ['Піт-байк YX 140: маленький, злий, під свап до 212.', 'Питбайк YX 140: маленький, злой, под свап до 212.'],
-    emoto: ['Електро: миттєвий момент, тиша.', 'Электро: мгновенный момент, тишина.'],
-    moto: ['Супермото 450: моторний, дорожня гума.', 'Супермото 450: моторный, дорожная резина.'],
-    sport: ['Спорт 600: високі оберти, обтічник.', 'Спорт 600: высокие обороты, обтекатель.'],
-    naked: ['Стрітфайтер 1000: дикий момент.', 'Стритфайтер 1000: дикий момент.'],
+    alpha: ['Народний мопед Motoland Alpha RX: 110 см³, 4 передачі, невибагливий і дешевий у ремонті. Ідеальна база для станту і свапу двигуна.', 'Народный мопед Motoland Alpha RX: 110 см³, 4 передачи, неприхотливый и дешёвый в ремонте. Идеальная база для станта и свапа двигателя.'],
+    delta: ['Дельта з багажником і кошиком, стоковий 50 см³. Повільна, але на ній вчиться кожен. Під свап — аж до Daytona 190.', 'Дельта с багажником и корзиной, стоковый 50 см³. Медленная, но на ней учится каждый. Под свап — вплоть до Daytona 190.'],
+    jog: ['Yamaha Jog: легкий двотактний скутер з варіатором. Козел ставиться газом з місця, але задній бризковик чиркає рано.', 'Yamaha Jog: лёгкий двухтактный скутер с вариатором. Козёл ставится газом с места, но задний брызговик чиркает рано.'],
+    ycf125: ['YCF Start 125: французький піт-байк, легкий і слухняний. Колеса 14/12, 4 передачі.', 'YCF Start 125: французский питбайк, лёгкий и послушный. Колёса 14/12, 4 передачи.'],
+    regul: ['Regulmoto Seven 140: піт-байк з колесами 17/14 і довгою підвіскою — стабільний на козлі.', 'Regulmoto Seven 140: питбайк с колёсами 17/14 и длинным ходом подвески — стабильный на козле.'],
+    talaria: ['Talaria Sting R: електро-ендуро. Миттєвий момент з нуля, тиша, зчеплення віртуальне.', 'Talaria Sting R: электро-эндуро. Мгновенный момент с нуля, тишина, сцепление виртуальное.'],
+    crf450: ['Honda CRF450R: кросач 450 4Т, 5 передач. Легкий перед, злий низ — козел від одного кидка зчеплення.', 'Honda CRF450R: кроссач 450 4Т, 5 передач. Лёгкий перед, злой низ — козёл с одного броска сцепления.'],
+    yz450: ['Yamaha YZ450F: 450 4Т з перевернутою головою циліндра, рівна тяга по всьому діапазону.', 'Yamaha YZ450F: 450 4Т с перевёрнутой головкой цилиндра, ровная тяга по всему диапазону.'],
+    ktm450: ['KTM 450 EXC-F: ендуро з фарою і 6 передачами — тягне і на козлі, і на трасі.', 'KTM 450 EXC-F: эндуро с фарой и 6 передачами — тянет и на козле, и на трассе.'],
+    smc690: ['KTM 690 SMC R: супермото, одноциліндровий 690 і дорожня гума. Багато моменту, тримає кут.', 'KTM 690 SMC R: супермото, одноцилиндровый 690 и дорожная резина. Много момента, держит угол.'],
+    cbr1000: ['Honda CBR1000RR-R Fireblade: 1000 кубів, 4 циліндри, 14500 об/хв. Хвіст низько — на 12 годин не постав.', 'Honda CBR1000RR-R Fireblade: литр, 4 цилиндра, 14500 об/мин. Хвост низко — на 12 часов не поставишь.'],
+    m1000rr: ['BMW M 1000 RR: найдорожчий у салоні. Карбонові диски, 15100 об/хв, тяга як у літака.', 'BMW M 1000 RR: самый дорогой в салоне. Карбоновые диски, 15100 об/мин, тяга как у самолёта.'],
   };
+
   const money = n => A.fmtMoney(n);
   const esc = s => A.esc(s);
   const nm = o => A.nameOf(o);
@@ -74,7 +76,7 @@
     const D = A.D, sp = D.buildSpec(bike, tune, { power: 1, grip: 1, clutch: 1 });
     const e = D.engOf(bike, tune), c = bike.carb ? D.CARB(tune.eq.carb) : null;
     const g = sp.gears[sp.gears.length - 1], vmax = sp.rpmRed / 9.549 / g * sp.R * 3.6;
-    return { hp: D.hpOf(sp), mass: Math.round(sp.mass - 75), cc: e ? e.eng.cc : CC[bike.type] != null ? CC[bike.type] : bike.type === 'pit' ? 140 : bike.type === 'moto' ? 450 : 250, eng: e ? nm(e) : bike.electric ? 'Electric' : '—', carb: c ? nm(c) : bike.electric ? '—' : 'Inj.', gears: sp.cvt ? 'CVT' : sp.gears.length, vmax: Math.round(vmax) };
+    return { hp: D.hpOf(sp), mass: Math.round(sp.mass - 75), cc: e ? e.eng.cc : CC[bike.type] != null ? CC[bike.type] : 250, eng: e ? nm(e) : bike.electric ? 'Electric' : '—', carb: c ? nm(c) : bike.electric ? '—' : 'Inj.', gears: sp.cvt ? 'CVT' : sp.gears.length, vmax: Math.round(vmax) };
   }
 
   // ---------- браузер
@@ -94,20 +96,20 @@
   function salonPage(P, cat) {
     cat = cat || 'all';
     const save = A.save(), D = A.D;
-    const cats = ['all', 'moped', 'cross', 'scooter', 'classic', 'sport', 'electric'];
+    const cats = ['all', 'moped', 'scooter', 'pit', 'cross', 'moto', 'sport', 'electric'];
     const list = D.BIKES.filter(b => cat === 'all' || CAT[b.type] === cat).sort((a, b) => a.price - b.price);
     P.innerHTML = `<header class="sh"><div class="logo">MOTO<span>▲</span>DRIVE</div><nav>${cats.map(c => `<button class="nv${c === cat ? ' on' : ''}" data-cat="${c}">${esc(t(c))}</button>`).join('')}</nav><div class="bal">${esc(t('balance'))}: <b>${money(save.money)}</b></div></header>
       ${cat === 'all' ? `<div class="hero"><div><small>${esc(t('hero'))}</small><h2>${esc(t('heroT'))}</h2></div><canvas width="360" height="180" id="hero-c"></canvas></div>` : ''}
       <div class="grid">${list.map(b => {
         const own = save.ownedBikes.includes(b.id), sp = specOf(b, A.tuneOf(b.id, true));
-        return `<article class="pc" data-b="${b.id}"><canvas width="300" height="170"></canvas>${/^(alpha|delta|izh)/.test(b.id) ? '<i class="badge">NEW</i>' : ''}<h3>${esc(nm(b))}</h3>
+        return `<article class="pc" data-b="${b.id}"><canvas width="300" height="170"></canvas>${b.price >= 30000 ? '<i class="badge">TOP</i>' : ''}<h3>${esc(nm(b))}</h3>
           <ul class="tags"><li>${sp.cc ? sp.cc + ' см³' : '⚡'}</li><li>${sp.hp.toFixed(0)} к.с.</li><li>${sp.mass} кг</li><li>${sp.vmax} км/год</li></ul>
           <div class="pr">${b.price ? money(b.price) : '$0'}</div><button class="bb${own ? ' own' : ''}" data-buy="${b.id}">${esc(own ? (save.current === b.id ? t('selected') : t('choose')) : t('buy'))}</button></article>`;
       }).join('')}</div><footer class="sf">© MotoDrive · Доставка по всій країні · Гарантія 12 міс.</footer>`;
     P.querySelectorAll('.nv').forEach(b => b.onclick = () => { A.click(); go('salon', b.dataset.cat === 'all' ? '' : b.dataset.cat); });
     P.querySelectorAll('.pc').forEach(el => { const b = A.BIKE(el.dataset.b); thumb(el.querySelector('canvas'), b, A.tuneOf(b.id, true)); el.onclick = e => { if (e.target.dataset.buy) return; A.click(); go('bike', b.id); }; });
     P.querySelectorAll('[data-buy]').forEach(el => el.onclick = () => buyBike(el.dataset.buy));
-    const hc = $('hero-c'); if (hc) { const b = A.BIKE('izh'); thumb(hc, b, A.tuneOf('izh', true)); }
+    const hc = $('hero-c'); if (hc) { const b = A.BIKE('m1000rr'); thumb(hc, b, A.tuneOf('m1000rr', true)); }
   }
   function buyBike(id) {
     const save = A.save(), b = A.BIKE(id);
@@ -218,7 +220,7 @@
       L.mods = {};
       if (roll(0.3)) { const ex = ['straight', 'carbon', 'titan'][(r() * 3) | 0]; if (!b.electric) L.mods.exhaust = ex; }
       if (roll(0.25)) L.mods.tires = 'sport';
-      if (roll(0.2) && b.id !== 'scooter' && !b.electric) L.mods.guards = 'both';
+      if (roll(0.2) && !b.electric && !b.photo) L.mods.guards = 'both';
       if (b.mount === 'hor' && roll(0.25)) { L.mods.carb = 'pz26'; L.jet = 108; }
       L.km = Math.round((3 + r() * 70) * 1000 / 100) * 100;
       L.year = b.id === 'izh' ? 1984 + ((r() * 8) | 0) : 2010 + ((r() * 14) | 0);

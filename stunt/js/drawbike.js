@@ -861,12 +861,103 @@
     spr._dirt = c; return c;
   }
 
+
+  // ---------- фото-мотоцикли: корпус із фото (колеса вирізані), колеса — окремі диски з того ж фото
+  const PH = {};
+  function loadPhotos(cb) {
+    const src = window.BIKE_PHOTOS || {}; let n = 0;
+    const done = () => { if (--n === 0) { cache.clear(); cb && cb(); } };
+    for (const id in src) {
+      n++;
+      const m = src[id], im = new Image();
+      im.onload = () => {
+        const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+        const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+        let data = null; try { data = x.getImageData(0, 0, c.width, c.height); } catch (e) { }
+        PH[id] = { img: c, data, m, rc: {} }; done();
+      };
+      im.onerror = done;
+      im.src = m.src;
+    }
+    if (!n && cb) cb();
+  }
+  // перефарбовка: міняємо тон лише «фарбованих» пікселів, близьких до базового кольору фото
+  function photoCanvas(bike, tune) {
+    const P = PH[bike.id]; if (!P) return null;
+    const paint = (tune.eq.paint || '').toLowerCase();
+    if (!bike.paintable || !paint || paint === bike.color.toLowerCase() || !P.data) return P.img;
+    if (P.rc[paint]) return P.rc[paint];
+    const W = P.img.width, H = P.img.height, src = P.data.data, out = new ImageData(new Uint8ClampedArray(src), W, H), d = out.data;
+    const [pr, pg, pb] = hexRgb(paint), [ph, ps, pl] = rgbToHsl(pr, pg, pb), base = P.m.hue, k = 1 - Math.abs(pl - 0.5) * 1.1;
+    for (let o = 0; o < d.length; o += 4) {
+      if (d[o + 3] < 8) continue;
+      const [h, sat, l] = rgbToHsl(d[o], d[o + 1], d[o + 2]);
+      if (sat < 0.32 || l < 0.08 || l > 0.93) continue;
+      let dh = Math.abs(h - base); if (dh > 0.5) dh = 1 - dh;
+      if (dh > 0.075) continue;
+      const nl = Math.max(0, Math.min(1, pl + (l - 0.5) * k)), [r, g, b] = hslToRgb(ph, Math.min(1, ps * (0.6 + sat * 0.5)), nl);
+      const w = Math.min(1, (0.075 - dh) / 0.03); // м'який край вікна тону
+      d[o] = d[o] + (r - d[o]) * w; d[o + 1] = d[o + 1] + (g - d[o + 1]) * w; d[o + 2] = d[o + 2] + (b - d[o + 2]) * w;
+    }
+    const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').putImageData(out, 0, 0);
+    const keys = Object.keys(P.rc); if (keys.length > 3) delete P.rc[keys[0]];
+    return (P.rc[paint] = c);
+  }
+  function buildPhotoSprite(bike, tune, res) {
+    const P = PH[bike.id]; if (!P) return null;
+    const img = photoCanvas(bike, tune), m = P.m;
+    const c = document.createElement('canvas');
+    c.width = Math.ceil(SP.w * res); c.height = Math.ceil(SP.h * res);
+    const ctx = c.getContext('2d');
+    ctx.scale(res, res); ctx.translate(-SP.x0, -SP.y0);
+    const place = x => { x.rotate(-m.ang); x.scale(m.s, m.s); x.translate(-m.rx, -m.ry); x.drawImage(img, 0, 0); };
+    ctx.save(); place(ctx); ctx.restore();
+    const R = m.rR * m.s, Rf = m.fR * m.s, wb = bike.wb;
+    ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.beginPath();
+    if (!bike.keepRear) ctx.arc(0, 0, R + 1.5, 0, TAU);
+    ctx.moveTo(wb + Rf + 1.5, 0); ctx.arc(wb, 0, Rf + 1.5, 0, TAU); ctx.fill(); ctx.restore();
+    const A = bike.a;
+    drawPlate(ctx, tune, A); drawNeonStrip(ctx, tune, A, bike);
+    // фара: лише світіння поверх «рідної» фари з фото
+    const L = window.GameData.PARTS.light.items.find(i => i.id === tune.eq.light) || { c: '#fff6d8' };
+    const [lr, lg, lb] = hexRgb(L.c), gr = ctx.createRadialGradient(A.light[0], A.light[1], 0, A.light[0], A.light[1], 26);
+    gr.addColorStop(0, `rgba(${lr},${lg},${lb},0.95)`); gr.addColorStop(0.35, `rgba(${lr},${lg},${lb},0.5)`); gr.addColorStop(1, `rgba(${lr},${lg},${lb},0)`);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(A.light[0], A.light[1], 26, 0, TAU); ctx.fill(); ctx.restore();
+    const wheel = (cx, Rw) => {
+      const D = Math.ceil((2 * Rw + 6) * res), wc = document.createElement('canvas'); wc.width = wc.height = D;
+      const x = wc.getContext('2d'); x.scale(res, res); x.translate(Rw + 3 - cx, Rw + 3);
+      x.save(); place(x); x.restore();
+      x.globalCompositeOperation = 'destination-in'; x.beginPath(); x.arc(cx, 0, Rw + 1.5, 0, TAU); x.fill();
+      return { c: wc, r: Rw + 3, R: Rw };
+    };
+    return { c, res, photo: true, wr: bike.keepRear ? null : wheel(0, R), wf: wheel(wb, Rf) };
+  }
+  // колесо з фото: сам диск нерухомий (вилка/маятник на ньому не крутяться), обертання видно по мітках протектора і розмиттю
+  function drawPhotoWheel(ctx, w, ang, spin, led) {
+    if (!w) return;
+    ctx.drawImage(w.c, -w.r, -w.r, 2 * w.r, 2 * w.r);
+    const R = w.R;
+    ctx.save(); ctx.rotate(ang || 0); ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(150,152,160,0.33)'; ctx.lineWidth = Math.max(2, R * 0.035); ctx.beginPath();
+    for (let i = 0; i < 16; i++) { const a = i * TAU / 16, c = Math.cos(a), s = Math.sin(a); ctx.moveTo(c * R * 0.87, s * R * 0.87); ctx.lineTo(c * R * 0.95, s * R * 0.95); }
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = R * 0.05;
+    for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(0, 0, R * 0.91, i * TAU / 3, i * TAU / 3 + 0.5); ctx.stroke(); }
+    ctx.restore();
+    const sp = Math.abs(spin || 0);
+    if (sp > 8) {
+      ctx.save(); ctx.fillStyle = `rgba(34,36,42,${Math.min(0.42, (sp - 8) * 0.012)})`;
+      ctx.beginPath(); ctx.arc(0, 0, R * 0.8, 0, TAU); ctx.arc(0, 0, R * 0.22, 0, TAU, true); ctx.fill(); ctx.restore();
+    }
+    if (led) { ctx.save(); ctx.shadowColor = led; ctx.shadowBlur = 20; ctx.strokeStyle = led; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, 0, R * 0.72, 0, TAU); ctx.stroke(); ctx.restore(); }
+  }
   // ---------- кеш спрайтів
   const SP = { x0: -240, y0: -470, w: 1020, h: 640 };
   function spriteKey(bike, tune) { return bike.id + JSON.stringify(tune.eq) + tune.text + tune.num + JSON.stringify(tune.led || {}); }
 
   function buildSprite(bike, tune, res) {
     res = res || 1;
+    if (bike.photo) return buildPhotoSprite(bike, tune, res);
     const c = document.createElement('canvas');
     c.width = Math.ceil(SP.w * res); c.height = Math.ceil(SP.h * res);
     const ctx = c.getContext('2d');
@@ -1015,6 +1106,7 @@
   }
 
   // повна відмальовка мотоцикла з колесами та райдером (локальні юніти, вісь заднього колеса в 0,0)
+  const RIDER_K = 0.9;
   function drawBike(ctx, bike, tune, st, opt) {
     opt = opt || {};
     const res = opt.res || 1;
@@ -1026,8 +1118,18 @@
     const lc = ledColor(tune), wled = lc && tune.led && tune.led.wheels ? lc : null;
     // колеса
     const fy = opt.frontY || 0;
+    // фото: переднє колесо іншого радіуса — нахиляємо мотоцикл, щоб обидва колеса стояли на землі
+    const tilt = bike.photo && bike.Rf ? Math.asin(Math.max(-0.2, Math.min(0.2, (bike.Rf - bike.R) / bike.wb))) : 0;
+    ctx.save(); if (tilt) ctx.rotate(-tilt);
+    if (bike.photo) {
+      if (spr) {
+        ctx.save(); if (opt.flat) { ctx.translate(0, bike.R); ctx.scale(1.06, 0.84); ctx.translate(0, -bike.R); } drawPhotoWheel(ctx, spr.wr, st.wheelAngle || 0, st.ww, wled); ctx.restore();
+        ctx.save(); ctx.translate(bike.wb, fy); drawPhotoWheel(ctx, spr.wf, st.frontAngle || 0, st.frontW, wled); ctx.restore();
+      }
+    } else {
     ctx.save(); if (opt.flat) { ctx.translate(0, bike.R); ctx.scale(1.06, 0.84); ctx.translate(0, -bike.R); } drawWheel(ctx, bike.R, st.wheelAngle || 0, wst, rim, tire, { spin: st.ww, disc: road, led: wled }); ctx.restore();
     ctx.save(); ctx.translate(bike.wb, fy); drawWheel(ctx, bike.R, st.frontAngle || 0, wst, rim, tire, { spin: st.frontW, disc: road || bike.type === 'emoto', led: wled }); ctx.restore();
+    }
     // --- підвіска: вилка телескопічно, маятник на шарнірі, пружина амортизатора
     const sr = Math.max(-0.4, Math.min(1.2, st.sr || 0)), sf = Math.max(-0.4, Math.min(1.2, st.sf || 0));
     const g = geo(bike);
@@ -1049,7 +1151,7 @@
     // задній амортизатор позаду корпусу: від маятника вгору під пластик
     const cb = Math.cos(beta), sb = Math.sin(beta);
     const shA = T(g.sTop), shB = [g.sBot[0] * cb - g.sBot[1] * sb, g.sBot[0] * sb + g.sBot[1] * cb];
-    if (!bike.twinShock) drawShock(ctx, bike, tune, shA, shB);
+    if (!bike.twinShock && !bike.photo) drawShock(ctx, bike, tune, shA, shB);
     ctx.save();
     ctx.translate(ox, oy); ctx.translate(Px, 0); ctx.rotate(phi); ctx.translate(-Px, 0);
     if (spr) {
@@ -1060,12 +1162,17 @@
         ctx.restore();
       } else drawBody(ctx, bike, spr, bend, wear, dirt);
     }
-    drawAcc(ctx, bike, tune, 0);
+    if (!bike.photo) drawAcc(ctx, bike, tune, 0);
     if (opt.rider !== false) {
-      const P = riderPose(bike.a, st.theta || 0, opt.lean || 0, opt.pose);
-      drawRider(ctx, P, tune, tune.eq.paint);
+      // райдер у реальному масштабі фото-мотоцикла (трохи менший), руки й ноги точно на кермі та підніжках
+      const rk = bike.photo ? RIDER_K : 1, A0 = bike.a, hp = A0.hip, sc = p => [hp[0] + (p[0] - hp[0]) / rk, hp[1] + (p[1] - hp[1]) / rk];
+      const A = rk === 1 ? A0 : Object.assign({}, A0, { grip: sc(A0.grip), peg: sc(A0.peg) });
+      ctx.save(); if (rk !== 1) { ctx.translate(hp[0], hp[1]); ctx.scale(rk, rk); ctx.translate(-hp[0], -hp[1]); }
+      const P = riderPose(A, st.theta || 0, opt.lean || 0, opt.pose);
+      drawRider(ctx, P, tune, bike.paintable ? tune.eq.paint : '#e3262b');
+      ctx.restore();
     }
-    drawAcc(ctx, bike, tune, 1);
+    if (!bike.photo) drawAcc(ctx, bike, tune, 1);
     if (opt.hp) drawCracks(ctx, bike, opt.hp);
     ctx.restore();
     if (spr && needSplit) {
@@ -1075,7 +1182,8 @@
       ctx.save(); ctx.rotate(beta); drawPiece(ctx, spr, g.armPoly); drawPiece(ctx, spr, g.hubR); ctx.restore();
       ctx.save(); ctx.fillStyle = '#2a2c33'; ctx.beginPath(); ctx.arc(P2[0], P2[1], 7, 0, 7); ctx.fill(); ctx.restore();
     }
-    if (bike.twinShock) drawShock(ctx, bike, tune, shA, shB, true);
+    if (bike.twinShock && !bike.photo) drawShock(ctx, bike, tune, shA, shB, true);
+    ctx.restore();
   }
   // шматок спрайта в межах полігона (малюється лише його прямокутник — швидше)
   function drawPiece(ctx, spr, poly) {
@@ -1141,12 +1249,13 @@
   function geo(bike) {
     if (bike._geo) return bike._geo;
     const wb = bike.wb, t = bike.type;
-    const rake = (({ sport: 24, naked: 26, scooter: 29, moto: 27 })[t] || 27) * Math.PI / 180;
+    const G = bike.g;
+    const rake = G ? Math.atan2(wb - G.head[0], -G.head[1]) : (({ sport: 24, naked: 26, scooter: 29, moto: 27 })[t] || 27) * Math.PI / 180;
     const fl = wb * 0.74, hw = wb * 0.052, ux = -Math.sin(rake), uy = -Math.cos(rake), nx = Math.cos(rake), ny = -Math.sin(rake);
-    const FK = { dirt: [0.42, null], scooter: [0.3, [0.2, 0.34]], pit: [0.52, null], emoto: [0.5, [0.35, 0.5]], moto: [0.52, [0.29, 0.45]], sport: [0.35, [0.27, 0.36]], naked: [0.46, [0.27, 0.43]], alpha: [0.45, [0.2, 0.43]], delta50: [0.45, [0.2, 0.43]], delta110: [0.45, [0.2, 0.43]], izh: [0.53, [0.2, 0.45]] }[bike.id] || [0.42, null];
+    const FK = G ? [Math.hypot(wb - G.head[0], G.head[1]) / fl, null] : { dirt: [0.42, null], scooter: [0.3, [0.2, 0.34]], pit: [0.52, null], emoto: [0.5, [0.35, 0.5]], moto: [0.52, [0.29, 0.45]], sport: [0.35, [0.27, 0.36]], naked: [0.46, [0.27, 0.43]], alpha: [0.45, [0.2, 0.43]], delta50: [0.45, [0.2, 0.43]], delta110: [0.45, [0.2, 0.43]], izh: [0.53, [0.2, 0.45]] }[bike.id] || [0.42, null];
     const Fx = wb, Fy = 0, up = fl * FK[0], dn = bike.R * 0.35;
     const forkPoly = [[Fx - ux * dn - nx * hw, Fy - uy * dn - ny * hw], [Fx - ux * dn + nx * hw, Fy - uy * dn + ny * hw], [Fx + ux * up + nx * hw, Fy + uy * up + ny * hw], [Fx + ux * up - nx * hw, Fy + uy * up - ny * hw]];
-    const pivot = t === 'scooter' ? [wb * 0.2, -wb * 0.12] : [wb * 0.36, -wb * 0.15];
+    const pivot = G ? G.pivot.slice() : t === 'scooter' ? [wb * 0.2, -wb * 0.12] : [wb * 0.36, -wb * 0.15];
     const L = Math.hypot(pivot[0], pivot[1]), dx = pivot[0] / L, dy = pivot[1] / L, ax = -dy, ay = dx, aw = wb * 0.05;
     const armPoly = [[-bike.R * 0.1 * dx - ax * aw, -bike.R * 0.1 * dy - ay * aw], [-bike.R * 0.1 * dx + ax * aw, -bike.R * 0.1 * dy + ay * aw], [pivot[0] + dx * wb * 0.03 + ax * aw, pivot[1] + dy * wb * 0.03 + ay * aw], [pivot[0] + dx * wb * 0.03 - ax * aw, pivot[1] + dy * wb * 0.03 - ay * aw]];
     const hb = (cx) => [[cx - wb * 0.11, -wb * 0.1], [cx + wb * 0.11, -wb * 0.1], [cx + wb * 0.11, wb * 0.16], [cx - wb * 0.11, wb * 0.16]];
@@ -1185,7 +1294,7 @@
   // корпус; хвіст (заднє крило) гнеться/стирається — малюється у кеш і перемальовується лише коли змінився згин
   function drawBody(ctx, bike, spr, bend, wear, dirt) {
     if (bend < 0.004 && wear < 0.02) { ctx.drawImage(spr.c, SP.x0, SP.y0, SP.w, SP.h); if (dirt > 0.02) { ctx.globalAlpha = Math.min(1, dirt * 1.1); ctx.drawImage(dirtLayer(spr), SP.x0, SP.y0, SP.w, SP.h); ctx.globalAlpha = 1; } return; }
-    const wb = bike.wb, fx = 0.03 * wb, fy = -0.47 * wb;
+    const wb = bike.wb, TL = tailOf(bike), fx = TL[0], fy = TL[1];
     ctx.save(); ctx.beginPath(); ctx.rect(SP.x0, SP.y0, SP.w, SP.h); ctx.rect(SP.x0, SP.y0, fx - SP.x0, fy - SP.y0); ctx.clip('evenodd');
     ctx.drawImage(spr.c, SP.x0, SP.y0, SP.w, SP.h);
     if (dirt > 0.02) { ctx.globalAlpha = Math.min(1, dirt * 1.1); ctx.drawImage(dirtLayer(spr), SP.x0, SP.y0, SP.w, SP.h); ctx.globalAlpha = 1; }
@@ -1205,10 +1314,11 @@
     }
     ctx.drawImage(tc.c, x0, y0, x1 - x0, y1 - y0);
   }
+  function tailOf(bike) { return bike.tail || [0.03 * bike.wb, -0.47 * bike.wb, -0.3 * bike.wb]; }
   function drawTail(ctx, bike, spr, bend, wear) {
-    const wb = bike.wb, fx = 0.03 * wb, fy = -0.47 * wb;
+    const wb = bike.wb, TL = tailOf(bike), fx = TL[0], fy = TL[1];
     // хвіст: пластикове крило гнеться плавною дугою (кривизна росте до кінчика)
-    const sc = spr.c.width / SP.w, cut = -0.3 * wb + Math.min(1, wear) * 0.12 * wb;
+    const sc = spr.c.width / SP.w, cut = TL[2] - 4 + Math.min(1, wear) * 0.12 * wb;
     const bd = Math.min(2.3, bend * 1.35), len = Math.max(40, fx - cut), SW = 7;
     const topY = SP.y0, hh = fy - SP.y0, cs = Math.cos, sn = Math.sin;
     let px = fx, py = fy, prevH = 0;
@@ -1233,5 +1343,5 @@
     ctx.restore();
   }
 
-  window.DrawBike = { geo, drawBike, dirtLayer, buildSprite, ledColor, drawWheel, prepImage, IMG, riderPose, drawRider, shade, rgba, hexRgb, cache, SP, getSprite, tube, shape, circle };
+  window.DrawBike = { loadPhotos, PH, tailOf, geo, drawBike, dirtLayer, buildSprite, ledColor, drawWheel, prepImage, IMG, riderPose, drawRider, shade, rgba, hexRgb, cache, SP, getSprite, tube, shape, circle };
 })();
