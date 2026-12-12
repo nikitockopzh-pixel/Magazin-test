@@ -189,8 +189,10 @@
       const tf = s.air ? -0.25 : grounded ? Math.max(-0.1, Math.min(1, -s.a / 9 * 1.5 + 0.1)) : -0.2;
       if (s.kq) { s.kq.t -= dt; if (s.kq.t <= 0) { s.vr += s.kq.vr; s.vf += s.kq.vf; s.kq = null; } }
       const w0 = 24, zeta = Math.min(0.95, 0.38 + 0.17 * (sp.pitchDamp / 0.5));
-      s.vr += (w0 * w0 * (tr - s.sr) - 2 * zeta * w0 * s.vr) * dt; s.sr += s.vr * dt;
-      s.vf += (w0 * w0 * (tf - s.sf) - 2 * zeta * w0 * s.vf) * dt; s.sf += s.vf * dt;
+      // прогресивна пружина: наприкінці ходу (пробій) жорсткішає, ліміти ходу гасять удар
+      const kP = x => 1 + 5 * Math.max(0, x - 0.75) * Math.max(0, x - 0.75) + 4 * Math.max(0, -0.25 - x);
+      s.vr += (w0 * w0 * kP(s.sr) * (tr - s.sr) - 2 * zeta * w0 * s.vr) * dt; s.sr += s.vr * dt;
+      s.vf += (w0 * w0 * kP(s.sf) * (tf - s.sf) - 2 * zeta * w0 * s.vf) * dt; s.sf += s.vf * dt;
       s.sr = Math.max(-0.4, Math.min(1.2, s.sr)); s.sf = Math.max(-0.4, Math.min(1.2, s.sf));
     }
     // передпідготовка: гальмом стиснута вилка «заряджає» підйом; без неї мотоцикл гірше встає від самого газу
