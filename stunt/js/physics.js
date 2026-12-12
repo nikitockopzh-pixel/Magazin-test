@@ -216,7 +216,8 @@
     if (s.pen > 0) {
       const K = sp.fenderK * (1 - 0.75 * Math.min(1, s.bend / cap));
       alpha -= K * s.pen + (s.omega > 0 ? 9 : 3) * s.omega;
-      if (s.pen > 0.035) s.bend += (s.pen - 0.035) * 8 * dt + Math.max(0, s.omega - 1) * 0.9 * dt + 0.12 * dt;
+      // легке чиркання (pen<0.06) лише стирає; сильний тиск за ~секунду гне пластик до кінця
+      if (s.pen > 0.06) { s.bend += ((s.pen - 0.06) * 7 + Math.max(0, s.omega - 1) * 0.5) * dt; s.bendSet = Math.max(s.bendSet || 0, s.bend * 0.4); }
       if (s.v > 0.3) {
         s.scrape = Math.min(1, 0.35 + s.pen * 8);
         s.wear = Math.min(1, s.wear + s.v * dt * 0.0012 * (0.5 + s.pen * 12));
@@ -224,6 +225,7 @@
         s.ww = s.spin ? s.ww : s.v / R;
       }
     }
+    if (s.pen < 0.03 && s.bend > (s.bendSet || 0)) s.bend = Math.max(s.bendSet || 0, s.bend - 0.5 * dt); // пластик пружинить назад
     if (s.theta <= 0 && alpha <= 0 && s.omega <= 0) {
       if (s.omega < -1.2) s.landed = Math.min(1, -s.omega / 4);
       s.theta = 0; s.omega = 0;

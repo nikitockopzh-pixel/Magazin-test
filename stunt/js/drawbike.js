@@ -946,21 +946,28 @@
     ctx.beginPath(); ctx.rect(SP.x0, SP.y0, SP.w, SP.h); ctx.rect(SP.x0, SP.y0, fx - SP.x0, fy - SP.y0); ctx.clip('evenodd');
     ctx.drawImage(spr.c, SP.x0, SP.y0, SP.w, SP.h);
     ctx.restore();
-    // хвіст
-    const px = fx, py = -0.5 * wb;
+    // хвіст: пластикове крило гнеться плавною дугою (кривизна росте до кінчика)
+    const sc = spr.c.width / SP.w, cut = -0.3 * wb + Math.min(1, wear) * 0.22 * wb;
+    const bd = Math.min(1.25, bend * 1.15), len = Math.max(40, fx - cut), SW = 7;
+    const topY = SP.y0, hh = fy - SP.y0, cs = Math.cos, sn = Math.sin;
+    let px = fx, py = fy, prevH = 0;
     ctx.save();
-    ctx.translate(px, py); ctx.rotate(Math.min(0.9, bend)); ctx.translate(-px, -py);
-    const cut = -0.3 * wb + Math.min(1, wear) * 0.22 * wb;
-    ctx.beginPath();
-    ctx.moveTo(fx, SP.y0); ctx.lineTo(fx, fy);
-    // рваний край стертого крила
-    const n = 9;
-    for (let i = n; i >= 0; i--) { const y = SP.y0 + (fy - SP.y0) * i / n; ctx.lineTo(cut + (i % 2 ? 7 : -5) * Math.min(1, wear * 4), y); }
-    ctx.closePath(); ctx.clip();
-    ctx.drawImage(spr.c, SP.x0, SP.y0, SP.w, SP.h);
-    if (wear > 0.05) { // подряпини
+    for (let x = fx; x > cut; x -= SW) {
+      const w = Math.min(SW, x - cut), u = (fx - x + w * 0.5) / len;
+      const h = bd * Math.pow(Math.min(1, u), 1.6);          // напрямок сегмента
+      // сегмент: ліва межа стику, нижня точка кріплення в (px,py)
+      ctx.save();
+      ctx.translate(px, py); ctx.rotate(h); ctx.translate(-x, -fy);
+      const jag = wear > 0.05 && x - w <= cut + 14 ? ((Math.round(x / SW) % 2) ? 7 : -3) * Math.min(1, wear * 4) : 0;
+      ctx.drawImage(spr.c, (x - w - SP.x0) * sc, 0, (w + 1.2) * sc, hh * sc, x - w, topY, w + 1.2, Math.max(1, hh + jag * 0 ));
+      ctx.restore();
+      px -= w * Math.cos(h); py -= w * Math.sin(h); prevH = h;
+    }
+    if (wear > 0.05) { // подряпини на зносі
       ctx.strokeStyle = `rgba(30,30,34,${Math.min(0.6, wear)})`; ctx.lineWidth = 3;
-      for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(cut + 4, -0.5 * wb + i * 6); ctx.lineTo(cut + 30 + i * 12, -0.49 * wb + i * 5); ctx.stroke(); }
+      ctx.save(); ctx.translate(px, py); ctx.rotate(prevH);
+      for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(4, -hh + 8 + i * 6); ctx.lineTo(30 + i * 12, -hh + 14 + i * 5); ctx.stroke(); }
+      ctx.restore();
     }
     ctx.restore();
   }
