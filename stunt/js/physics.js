@@ -27,7 +27,7 @@
       crashed: false, crashReason: '',
       wheelieDist: 0, wheelieTime: 0, bestWheelie: 0, totalWheelie: 0,
       maxTheta: 0, landed: 0, clutchEng: 1, Te: 0, Tcl: 0,
-      limiter: false, backfire: 0,
+      limiter: false, backfire: 0, thE: 0, engWear: spec.engWear || 0, heatT: 0, pop: 0, bogT: 0,
       bend: 0, scrape: 0, pen: 0, wear: spec.wear || 0, wear0: spec.wear || 0,
       // рельєф: висота заднього контакту, вертикальна швидкість, політ
       y: 0, vy: 0, cool: 0, air: false, thW: 0, phi: 0, airT: 0, airX0: 0, landN: 0, lastLand: null,
@@ -57,8 +57,23 @@
     if (T && !s.air) s.phi = chordSlope(T, s.x, L);
 
     // --- момент двигуна
-    const t = inp.throttle;
-    let Te = t * sp.Tmax * torqueShape(sp, rpm);
+    // карбюратор: газ доходить із затримкою (великий карб / круглий золотник — повільніше), закривається швидко
+    const tin = inp.throttle;
+    if (sp.electric) s.thE = tin;
+    else { const opening = tin > s.thE; s.thE += (tin - s.thE) * Math.min(1, dt / (opening ? (sp.thrLag || 0.02) * (rpm < sp.rpmPeak * 0.5 ? 1.6 : 1) : 0.02)); }
+    // багата суміш: різко відкрив газ на низах — «затуп»; бідна — провали і постріли
+    if (sp.bog > 0 && tin - s.thE > 0.25 && rpm < sp.rpmPeak * 0.7) s.bogT = Math.min(0.35, s.bogT + dt * 3);
+    else s.bogT = Math.max(0, s.bogT - dt);
+    let hicK = 1;
+    if (sp.hic > 0 && tin > 0.5) { s.heatT += dt; const n = Math.sin(s.heatT * 37) * Math.sin(s.heatT * 13.7); if (n > 1 - sp.hic * 0.9) { hicK = 0.35; s.pop = 0.05; } }
+    if (s.pop > 0) s.pop -= dt;
+    const t = s.thE * (1 - Math.min(0.7, s.bogT * sp.bog * 2)) * hicK;
+    // перегрів від бідної суміші / раннього запалювання — двигун зношується, може заклинити
+    if (!sp.electric && !sp.god) {
+      s.engWear += ((sp.heat || 0) * t * Math.min(1.2, rpm / sp.rpmRed) * 0.012 + 0.000004 * t) * dt;
+      if (s.engWear >= 1 && s.v > 1) { s.crashed = true; s.crashReason = 'seize'; }
+    }
+    let Te = t * sp.Tmax * torqueShape(sp, rpm) * (1 - 0.45 * Math.max(0, s.engWear - (sp.engWear || 0)));
     Te -= (1 - t) * sp.Tmax * (sp.electric ? 0.02 : 0.13) * Math.min(1.5, rpm / sp.rpmRed);
     const idleW = sp.rpmIdle / RPM;
     if (!sp.electric && s.we < idleW) Te += Math.min(sp.Tmax * 0.45, (idleW - s.we) * 0.8);

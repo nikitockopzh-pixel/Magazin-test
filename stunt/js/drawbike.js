@@ -115,7 +115,7 @@
     opt = opt || {};
     const knobby = style === 'knobby' && tire !== 'slick';
     const tireOut = knobby ? R * 0.91 : R;
-    const tireIn = style === 'scooter' ? R * 0.6 : style === 'knobby' ? R * 0.64 : R * 0.73;
+    const tireIn = style === 'scooter' ? R * 0.6 : style === 'knobby' ? R * 0.64 : style === 'spoke' ? R * 0.8 : R * 0.73;
     // гума
     ctx.beginPath(); ctx.arc(0, 0, tireOut, 0, TAU); ctx.arc(0, 0, tireIn, 0, TAU, true);
     ctx.fillStyle = '#34353b'; ctx.fill('evenodd');
@@ -150,9 +150,9 @@
     const blur = Math.min(0.85, Math.max(0, (Math.abs(opt.spin || 0) - 20) / 70));
     if (blur > 0) { ctx.beginPath(); ctx.arc(0, 0, inner, 0, TAU); ctx.fillStyle = rgba(rim, 0.22 * blur); ctx.fill(); }
     ctx.globalAlpha = 1 - blur * 0.75;
-    if (style === 'knobby' || style === 'smoto' || style === 'moto') {
-      ctx.strokeStyle = '#26272c'; ctx.lineWidth = 2.6;
-      const hubR = R * 0.17, n = 16;
+    if (style === 'knobby' || style === 'smoto' || style === 'moto' || style === 'spoke') {
+      ctx.strokeStyle = style === 'spoke' ? '#8d929c' : '#26272c'; ctx.lineWidth = style === 'spoke' ? 2.2 : 2.6;
+      const hubR = R * 0.17, n = style === 'spoke' ? 18 : 16;
       for (let i = 0; i < n; i++) {
         const a = ang + i * TAU / n, d = i % 2 ? 0.42 : -0.42;
         ctx.beginPath(); ctx.moveTo(Math.cos(a) * hubR, Math.sin(a) * hubR); ctx.lineTo(Math.cos(a + d) * inner, Math.sin(a + d) * inner); ctx.stroke();
@@ -283,7 +283,7 @@
     if (!A.can) return;
     const ex = tune.eq.exhaust || 'stock';
     const [p0, p1] = A.can;
-    const big = { dirt: 22, pit: 18, moto: 22, scooter: 15, sport: 24, naked: 27 }[bike.type] || 20;
+    const big = { dirt: 22, pit: 18, moto: 22, scooter: 15, sport: 24, naked: 27, moped: 14, moped2: 14, izh: 19 }[bike.type] || 20;
     if (ex === 'stock') {
       if (bike.sprite) return;
       if (A.header) tube(ctx, A.header, big * 0.42, '#b8bcc6');
@@ -681,6 +681,186 @@
     return paintP;
   }
 
+
+  // ---------- класичні мопеди та ІЖ: ребриста головка циліндра, хром
+  const CHROME = '#d6d9e0';
+  function finCyl(ctx, cx, cy, ang, w, h, col, head) {
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang);
+    shape(ctx, [[-w / 2, -h / 2, 1], [w / 2, -h / 2, 1], [w / 2, h / 2, 1], [-w / 2, h / 2, 1]], col, { lw: 4 });
+    ctx.strokeStyle = shade(col, -0.45); ctx.lineWidth = 3;
+    for (let y = -h / 2 + 7; y < h / 2 - 3; y += 8) { ctx.beginPath(); ctx.moveTo(-w / 2 - 7, y); ctx.lineTo(w / 2 + 7, y); ctx.stroke(); }
+    if (head) shape(ctx, [[-w / 2 - 4, -h / 2 - 16, 1], [w / 2 + 4, -h / 2 - 16, 1], [w / 2 + 2, -h / 2 + 2, 1], [-w / 2 - 2, -h / 2 + 2, 1]], head, { lw: 4 });
+    ctx.restore();
+  }
+  function engHeadCol(tune) { const e = tune.eq.engine || ''; return /^dt/.test(e) ? '#d0262b' : /^zs/.test(e) ? '#2a2b30' : /^yx/.test(e) ? '#e8e9ee' : '#b9bdc6'; }
+  function mopedEngine(ctx, tune) {
+    const e = tune.eq.engine || '', big = /^(yx|zs|dt)/.test(e);
+    tube(ctx, [[0, 0], [134, -56]], 22, '#2a2b30');
+    shape(ctx, [[-8, -30], [150, -84], [158, -66], [-2, -14]], '#26272c', { lw: 4 });
+    shape(ctx, [[126, -98], [204, -104], [240, -84], [252, -40], [230, -6], [160, -2], [120, -40]], '#a4a9b2', { gloss: true });
+    finCyl(ctx, big ? 268 : 262, -54, 1.45, big ? 56 : 48, big ? 62 : 52, '#b8bcc5', engHeadCol(tune));
+    circle(ctx, 178, -52, 30, '#cfd2d9'); circle(ctx, 178, -52, 10, '#6b6f78', { lw: 3 });
+    tube(ctx, [[150, -44], [130, -10]], 7, '#2a2b30', { hi: false });
+    if (big) { ctx.fillStyle = '#fff'; ctx.font = '900 13px "Russo One", Impact, sans-serif'; ctx.fillText(/^dt/.test(e) ? 'DAYTONA' : /^zs/.test(e) ? 'ZS' : 'YX', 150, -26); }
+  }
+  function hubs(ctx, wb, r1, r2) {
+    circle(ctx, 0, 0, r1, '#cfd2d9', { lw: 4 }); circle(ctx, 0, 0, r1 * 0.32, '#55585f', { lw: 3 });
+    circle(ctx, wb, 0, r2, '#cfd2d9', { lw: 4 }); circle(ctx, wb, 0, r2 * 0.32, '#55585f', { lw: 3 });
+  }
+  function roundLight(ctx, x, y, r) {
+    circle(ctx, x, y, r, CHROME, { lw: 4 });
+    circle(ctx, x + 3, y, r * 0.74, '#fff3c8', { lw: 3 });
+    ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.beginPath(); ctx.arc(x - r * 0.2, y - r * 0.25, r * 0.22, 0, TAU); ctx.fill();
+  }
+  function bodyMoped(ctx, bike, tune) {
+    const P = tune.eq.paint, F = tune.eq.paint2, S = tune.eq.seat, cross = tune.eq.kit === 'cross', wb = bike.wb, alpha = bike.type === 'moped';
+    const paintP = [];
+    const add = (pts, gloss) => { shape(ctx, pts, P, { gloss }); paintP.push(pts); };
+    mopedEngine(ctx, tune);
+    // рама-хребет
+    tube(ctx, [[250, -236], [190, -160], [140, -116]], 18, F);
+    tube(ctx, [[160, -150], [60, -196], [-40, -200]], 12, F, { hi: false });
+    tube(ctx, [[60, -196], [10, -148]], 10, F, { hi: false });
+    if (alpha) {
+      // пластиковий «бак»-тунель і боковини
+      add([[146, -194], [196, -224], [258, -240], [284, -216], [252, -172], [204, -146], [150, -132]], true);
+      add([[30, -202], [150, -200], [162, -144], [112, -124], [50, -150]]);
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(170, -196); ctx.lineTo(250, -224); ctx.stroke();
+    } else {
+      // класичний бак-крапля + хромована вставка
+      add([[146, -214], [178, -240], [254, -248], [286, -228], [272, -200], [182, -192]], true);
+      shape(ctx, [[196, -232], [250, -236], [256, -214], [200, -210]], CHROME, { lw: 3 });
+      shape(ctx, [[40, -200], [132, -196], [140, -150], [62, -148]], shade(P, -0.35), { lw: 4 });
+    }
+    // сидіння
+    if (cross) shape(ctx, [[-20, -222], [20, -232], [190, -236], [214, -224], [180, -210], [0, -210]], S, { gloss: true });
+    else shape(ctx, [[-42, -208], [0, -224], [150, -224], [178, -212], [150, -198], [-20, -196]], S, { gloss: true });
+    // заднє крило
+    if (cross) add([[-118, -240, 1], [-10, -226], [70, -220], [78, -204], [-10, -210], [-108, -228]]);
+    else if (alpha) add([[-114, -118], [-106, -150], [-44, -178], [30, -188], [40, -172], [-34, -162], [-94, -126]]);
+    else shape(ctx, [[-114, -118], [-106, -150], [-44, -178], [30, -188], [40, -172], [-34, -162], [-94, -126]], CHROME);
+    shape(ctx, cross ? [[-118, -240], [-104, -246], [-100, -230], [-114, -226]] : [[-116, -140], [-100, -146], [-98, -126], [-114, -122]], '#ff2a2a', { lw: 3 });
+    // вилка
+    const fk = 0.454, fc = 0.891, H = [wb - fk * wb * 0.74, -fc * wb * 0.74];
+    tube(ctx, [H, [wb - fk * 124, -fc * 124]], 14, CHROME);
+    tube(ctx, [[wb - fk * 130, -fc * 130], [wb, 0]], 22, cross ? '#d9b45a' : '#b9bdc6');
+    // кермо, фара
+    if (cross) {
+      add([[H[0] + 10, H[1] - 6, 1], [H[0] + 52, H[1] + 2], [H[0] + 70, H[1] + 70, 1], [H[0] + 48, H[1] + 76], [H[0] + 22, H[1] + 34]]);
+      tube(ctx, [[H[0] + 4, H[1] - 6], [H[0] - 26, H[1] - 54], [H[0] - 46, H[1] - 58]], 11, '#2a2b30', { hi: false });
+    } else {
+      tube(ctx, [[H[0] + 2, H[1] - 6], [H[0] - 18, H[1] - 46], [H[0] - 40, H[1] - 52]], 10, CHROME, { hi: false });
+      roundLight(ctx, H[0] + 40, H[1] - 4, 26);
+      circle(ctx, H[0] + 6, H[1] - 24, 13, '#1d1d22', { lw: 3 });
+    }
+    tube(ctx, [[H[0] - 30, H[1] - 54], [H[0] - 56, H[1] - 56]], 16, '#1d1d22', { hi: false });
+    // переднє крило
+    if (cross) add([[H[0] + 46, H[1] + 64], [wb + 10, H[1] + 50], [wb + 96, H[1] + 70], [wb + 112, H[1] + 104, 1], [wb + 80, H[1] + 86], [wb + 10, H[1] + 78], [H[0] + 52, H[1] + 84]]);
+    else if (alpha) add([[wb - 64, -70], [wb - 34, -98], [wb, -104], [wb + 48, -96], [wb + 78, -70], [wb + 68, -64], [wb + 28, -84], [wb - 30, -84]]);
+    else shape(ctx, [[wb - 64, -70], [wb - 34, -98], [wb, -104], [wb + 48, -96], [wb + 78, -70], [wb + 68, -64], [wb + 28, -84], [wb - 30, -84]], CHROME);
+    hubs(ctx, wb, 32, 28);
+    return paintP;
+  }
+  function bodyIzh(ctx, bike, tune) {
+    const P = tune.eq.paint, F = tune.eq.paint2, S = tune.eq.seat, cross = tune.eq.kit === 'cross', wb = bike.wb;
+    const paintP = [];
+    const add = (pts, gloss) => { shape(ctx, pts, P, { gloss }); paintP.push(pts); };
+    tube(ctx, [[0, 0], [155, -64]], 24, '#2a2b30');
+    shape(ctx, [[-8, -34], [168, -96], [176, -78], [-2, -16]], '#26272c', { lw: 4 });
+    // рама-колиска
+    tube(ctx, [[286, -276], [304, -150], [286, -40], [170, -30]], 16, '#2a2b30', { hi: false });
+    tube(ctx, [[286, -270], [180, -236], [20, -222]], 14, '#2a2b30', { hi: false });
+    tube(ctx, [[70, -224], [13, -172]], 11, '#2a2b30', { hi: false });
+    // двигун: картер + ребристий циліндр (паралельна «двійка» — збоку видно один)
+    shape(ctx, [[146, -132], [256, -142], [298, -100], [292, -40], [246, -14], [168, -18], [136, -62]], '#aeb3bb', { gloss: true });
+    circle(ctx, 190, -70, 34, '#c8ccd4'); circle(ctx, 190, -70, 12, '#6b6f78', { lw: 3 });
+    const e = tune.eq.engine || 'j5';
+    finCyl(ctx, 246, -170, 0.32, 66, 64, '#b8bcc5', e === 'j5s' ? '#d0262b' : '#9aa0aa');
+    if (e !== 'p5') { ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(220, -206, 6, 60); }
+    // бак з хромованими накладками
+    add([[160, -252], [200, -280], [292, -288], [320, -266], [304, -232], [200, -226], [166, -236]], true);
+    shape(ctx, [[210, -270], [270, -274], [278, -246], [214, -242]], CHROME, { lw: 3 });
+    ctx.strokeStyle = '#3a3c44'; ctx.lineWidth = 2; for (let x = 222; x < 270; x += 9) { ctx.beginPath(); ctx.moveTo(x, -268); ctx.lineTo(x + 2, -248); ctx.stroke(); }
+    // сидіння
+    if (cross) shape(ctx, [[-30, -240], [20, -252], [200, -258], [220, -244], [180, -232], [0, -228]], S, { gloss: true });
+    else shape(ctx, [[-34, -234], [20, -250], [170, -252], [188, -236], [150, -222], [0, -220]], S, { gloss: true });
+    if (cross) {
+      add([[-126, -256, 1], [-10, -244], [80, -236], [90, -218], [-10, -228], [-116, -244]]);
+      add([[30, -222], [150, -224], [140, -170], [60, -176]]);
+      shape(ctx, [[-126, -256], [-112, -262], [-108, -246], [-122, -242]], '#ff2a2a', { lw: 3 });
+    } else {
+      // глибоке заднє крило + бічний ящик
+      add([[-130, -96], [-124, -160], [-62, -204], [30, -216], [36, -198], [-40, -186], [-106, -140], [-110, -94]]);
+      add([[38, -212], [148, -216], [160, -152], [120, -136], [50, -140], [32, -172]], true);
+      circle(ctx, 96, -176, 14, CHROME, { lw: 3 });
+      shape(ctx, [[-134, -150], [-116, -158], [-112, -134], [-130, -128]], '#ff2a2a', { lw: 3 });
+    }
+    // вилка з кожухами
+    const fk = 0.454, fc = 0.891, H = [wb - fk * wb * 0.74, -fc * wb * 0.74], up = wb * 0.74 * 0.55;
+    tube(ctx, [H, [wb - fk * up, -fc * up]], 16, CHROME);
+    tube(ctx, [H, [wb - fk * (up + 60), -fc * (up + 60)]], 26, cross ? '#2a2b30' : P);
+    tube(ctx, [[wb - fk * (up + 6), -fc * (up + 6)], [wb, 0]], 22, cross ? '#d9b45a' : '#b9bdc6');
+    if (cross) {
+      add([[H[0] + 14, H[1] - 4, 1], [H[0] + 58, H[1] + 4], [H[0] + 76, H[1] + 78, 1], [H[0] + 52, H[1] + 84], [H[0] + 26, H[1] + 38]]);
+      tube(ctx, [[H[0] + 4, H[1] - 6], [H[0] - 26, H[1] - 60], [H[0] - 50, H[1] - 64]], 11, '#2a2b30', { hi: false });
+      add([[H[0] + 52, H[1] + 74], [wb + 10, H[1] + 60], [wb + 106, H[1] + 82], [wb + 122, H[1] + 118, 1], [wb + 88, H[1] + 98], [wb + 10, H[1] + 88], [H[0] + 58, H[1] + 94]]);
+    } else {
+      // фара-«корито» зі спідометром
+      add([[H[0] - 10, H[1] - 8], [H[0] + 50, H[1] - 14], [H[0] + 80, H[1] + 12], [H[0] + 66, H[1] + 44], [H[0] + 10, H[1] + 46], [H[0] - 8, H[1] + 20]], true);
+      roundLight(ctx, H[0] + 72, H[1] + 16, 30);
+      circle(ctx, H[0] + 16, H[1] - 14, 14, '#1d1d22', { lw: 3 });
+      tube(ctx, [[H[0] + 2, H[1] - 6], [H[0] - 28, H[1] - 38], [H[0] - 52, H[1] - 40]], 11, CHROME, { hi: false });
+      add([[wb - 82, -64], [wb - 56, -112], [wb, -124], [wb + 64, -110], [wb + 96, -62], [wb + 82, -58], [wb + 50, -96], [wb, -104], [wb - 44, -94], [wb - 66, -58]]);
+      tube(ctx, [[wb - 50, -60], [wb - 10, -100]], 5, CHROME, { hi: false });
+    }
+    tube(ctx, [[H[0] - 40, H[1] - 40 - (cross ? 22 : 0)], [H[0] - 66, H[1] - 42 - (cross ? 22 : 0)]], 16, '#1d1d22', { hi: false });
+    hubs(ctx, wb, 38, 34);
+    return paintP;
+  }
+  // дрібні деталі: стант-клітка, фетбар, дзеркала, багажник
+  function drawExtras(ctx, bike, tune, A) {
+    const eq = tune.eq;
+    if (eq.cage === 'cage' && A.cyl) {
+      const [cx, cy] = A.cyl, col = '#2a2b30';
+      tube(ctx, [[cx - 70, cy - 60], [cx + 60, cy - 70], [cx + 82, cy + 10], [cx + 46, cy + 66], [cx - 40, cy + 60]], 11, col, { hi: false });
+      tube(ctx, [[cx + 60, cy - 70], [cx + 46, cy + 66]], 9, col, { hi: false });
+      circle(ctx, cx + 82, cy + 10, 10, '#d0262b', { lw: 3 });
+    }
+    if (eq.bars === 'fat' && A.grip) {
+      tube(ctx, [[A.grip[0] + 36, A.grip[1] + 8], [A.grip[0] - 4, A.grip[1] - 2]], 13, '#c4312b', { hi: false });
+      shape(ctx, [[A.grip[0] + 6, A.grip[1] - 14, 1], [A.grip[0] + 30, A.grip[1] - 10, 1], [A.grip[0] + 28, A.grip[1] + 2, 1], [A.grip[0] + 4, A.grip[1] - 2, 1]], '#1d1d22', { lw: 3 });
+    }
+    if (eq.mirrors === 'round' && A.grip) {
+      tube(ctx, [[A.grip[0] + 22, A.grip[1]], [A.grip[0] + 12, A.grip[1] - 58]], 5, CHROME, { hi: false });
+      circle(ctx, A.grip[0] + 10, A.grip[1] - 66, 13, '#9fb3c8', { lw: 3 });
+    }
+    if (eq.rack === 'rack' && A.hip) {
+      const y = A.hip[1] + 30, x0 = A.hip[0] - 214, x1 = A.hip[0] - 126;
+      tube(ctx, [[x0, y], [x1, y]], 8, CHROME, { hi: false });
+      tube(ctx, [[x0 + 10, y], [x0 + 40, y + 46]], 6, CHROME, { hi: false });
+      tube(ctx, [[x1 - 10, y], [x1 - 6, y + 30]], 6, CHROME, { hi: false });
+      for (let x = x0 + 20; x < x1; x += 22) tube(ctx, [[x, y - 4], [x + 6, y + 4]], 4, CHROME, { hi: false, stroke: false });
+    }
+  }
+  // бруд: коричневі плями, обрізані по силуету мотоцикла (кеш на спрайт)
+  function dirtLayer(spr) {
+    if (spr._dirt) return spr._dirt;
+    const c = document.createElement('canvas'); c.width = spr.c.width; c.height = spr.c.height;
+    const x = c.getContext('2d'), k = spr.c.width / SP.w;
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    x.scale(k, k); x.translate(-SP.x0, -SP.y0);
+    const g = x.createLinearGradient(0, SP.y0, 0, SP.y0 + SP.h);
+    g.addColorStop(0, 'rgba(92,66,40,0.18)'); g.addColorStop(0.55, 'rgba(92,66,40,0.5)'); g.addColorStop(1, 'rgba(70,50,30,0.85)');
+    x.fillStyle = g; x.fillRect(SP.x0, SP.y0, SP.w, SP.h);
+    for (let i = 0; i < 520; i++) {
+      const px = SP.x0 + rnd() * SP.w, py = SP.y0 + Math.pow(rnd(), 0.6) * SP.h, r = 3 + rnd() * 14;
+      x.fillStyle = `rgba(${70 + rnd() * 40 | 0},${48 + rnd() * 25 | 0},${26 + rnd() * 16 | 0},${0.35 + rnd() * 0.5})`;
+      x.beginPath(); x.ellipse(px, py, r, r * (0.5 + rnd() * 0.6), rnd() * 3, 0, TAU); x.fill();
+    }
+    x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'destination-in'; x.drawImage(spr.c, 0, 0);
+    spr._dirt = c; return c;
+  }
+
   // ---------- кеш спрайтів
   const SP = { x0: -240, y0: -470, w: 1020, h: 640 };
   function spriteKey(bike, tune) { return bike.id + JSON.stringify(tune.eq) + tune.text + tune.num + JSON.stringify(tune.led || {}); }
@@ -716,8 +896,8 @@
       ctx.save();
       const k = bike.scale || 1;
       ctx.scale(k, k);
-      const B = bike.type === 'scooter' ? bodyScooter : bike.type === 'emoto' ? bodyEmoto : bike.type === 'sport' ? bodySport : bike.type === 'naked' ? bodyNaked : bodyDirtStyle;
-      const kA = k === 1 ? A : window.GameData.BIKES[0].a;
+      const B = bike.type === 'moped' || bike.type === 'moped2' ? bodyMoped : bike.type === 'izh' ? bodyIzh : bike.type === 'scooter' ? bodyScooter : bike.type === 'emoto' ? bodyEmoto : bike.type === 'sport' ? bodySport : bike.type === 'naked' ? bodyNaked : bodyDirtStyle;
+      const kA = k === 1 ? (tune.eq.kit === 'cross' && bike.aCross ? bike.aCross : A) : window.GameData.BIKES[0].a;
       const stockEx = !tune.eq.exhaust || tune.eq.exhaust === 'stock';
       if (bike.type !== 'sport' && stockEx) drawExhaust(ctx, bike, tune, kA, true);
       const paintP = B(ctx, bike, tune);
@@ -739,6 +919,7 @@
     const kA = k === 1 ? A : window.GameData.BIKES[0].a;
     if (bike.sprite && tune.eq.exhaust !== 'stock' && kA.header) tube(ctx, kA.header.slice(1), 10, tune.eq.exhaust === 'titan' ? '#a06bd6' : '#c9ccd4');
     drawEngineParts(ctx, bike, tune, kA);
+    drawExtras(ctx, bike, tune, kA);
     drawWeightParts(ctx, tune, kA);
     drawPlate(ctx, tune, kA);
     drawNeonStrip(ctx, tune, kA, bike);
@@ -841,11 +1022,12 @@
     const rim = tune.eq.paint2 && !(bike.sprite && tune.eq.paint2 === '#f0f0f0') ? tune.eq.paint2 : '#c9ccd4';
     const tire = tune.eq.tires || 'stock';
     const road = bike.type === 'sport' || bike.type === 'naked' || bike.type === 'moto';
+    const wst = tune.eq.kit === 'cross' ? 'knobby' : bike.wheel;
     const lc = ledColor(tune), wled = lc && tune.led && tune.led.wheels ? lc : null;
     // колеса
     const fy = opt.frontY || 0;
-    ctx.save(); if (opt.flat) { ctx.translate(0, bike.R); ctx.scale(1.06, 0.84); ctx.translate(0, -bike.R); } drawWheel(ctx, bike.R, st.wheelAngle || 0, bike.wheel, rim, tire, { spin: st.ww, disc: road, led: wled }); ctx.restore();
-    ctx.save(); ctx.translate(bike.wb, fy); drawWheel(ctx, bike.R, st.frontAngle || 0, bike.wheel, rim, tire, { spin: st.frontW, disc: road || bike.type === 'emoto', led: wled }); ctx.restore();
+    ctx.save(); if (opt.flat) { ctx.translate(0, bike.R); ctx.scale(1.06, 0.84); ctx.translate(0, -bike.R); } drawWheel(ctx, bike.R, st.wheelAngle || 0, wst, rim, tire, { spin: st.ww, disc: road, led: wled }); ctx.restore();
+    ctx.save(); ctx.translate(bike.wb, fy); drawWheel(ctx, bike.R, st.frontAngle || 0, wst, rim, tire, { spin: st.frontW, disc: road || bike.type === 'emoto', led: wled }); ctx.restore();
     // --- підвіска: вилка телескопічно, маятник на шарнірі, пружина амортизатора
     const sr = Math.max(-0.4, Math.min(1.2, st.sr || 0)), sf = Math.max(-0.4, Math.min(1.2, st.sf || 0));
     const g = geo(bike);
@@ -863,19 +1045,20 @@
     const beta = Math.atan2(P2[1], P2[0]) - Math.atan2(Pv[1], Pv[0]);
     const bentF = opt.hp ? Math.max(0, 0.75 - opt.hp.fork) / 0.75 : 0; // погнута вилка
     const needSplit = Math.abs(dr) > 0.3 || Math.abs(df) > 0.3 || bentF > 0;
-    const bend = opt.bend || 0, wear = opt.wear != null ? opt.wear : (tune.wear || 0);
+    const bend = opt.bend || 0, wear = opt.wear != null ? opt.wear : (tune.wear || 0), dirt = opt.dirt != null ? opt.dirt : (tune.dirt || 0);
     // задній амортизатор позаду корпусу: від маятника вгору під пластик
     const cb = Math.cos(beta), sb = Math.sin(beta);
-    drawShock(ctx, bike, tune, T(g.sTop), [g.sBot[0] * cb - g.sBot[1] * sb, g.sBot[0] * sb + g.sBot[1] * cb]);
+    const shA = T(g.sTop), shB = [g.sBot[0] * cb - g.sBot[1] * sb, g.sBot[0] * sb + g.sBot[1] * cb];
+    if (!bike.twinShock) drawShock(ctx, bike, tune, shA, shB);
     ctx.save();
     ctx.translate(ox, oy); ctx.translate(Px, 0); ctx.rotate(phi); ctx.translate(-Px, 0);
     if (spr) {
       if (needSplit) {
         ctx.save();
         for (const pl of g.holes) { ctx.beginPath(); ctx.rect(SP.x0 - 50, SP.y0 - 50, SP.w + 100, SP.h + 100); polyPath(ctx, pl); ctx.clip('evenodd'); }
-        drawBody(ctx, bike, spr, bend, wear);
+        drawBody(ctx, bike, spr, bend, wear, dirt);
         ctx.restore();
-      } else drawBody(ctx, bike, spr, bend, wear);
+      } else drawBody(ctx, bike, spr, bend, wear, dirt);
     }
     drawAcc(ctx, bike, tune, 0);
     if (opt.rider !== false) {
@@ -892,6 +1075,7 @@
       ctx.save(); ctx.rotate(beta); drawPiece(ctx, spr, g.armPoly); drawPiece(ctx, spr, g.hubR); ctx.restore();
       ctx.save(); ctx.fillStyle = '#2a2c33'; ctx.beginPath(); ctx.arc(P2[0], P2[1], 7, 0, 7); ctx.fill(); ctx.restore();
     }
+    if (bike.twinShock) drawShock(ctx, bike, tune, shA, shB, true);
   }
   // шматок спрайта в межах полігона (малюється лише його прямокутник — швидше)
   function drawPiece(ctx, spr, poly) {
@@ -959,7 +1143,7 @@
     const wb = bike.wb, t = bike.type;
     const rake = (({ sport: 24, naked: 26, scooter: 29, moto: 27 })[t] || 27) * Math.PI / 180;
     const fl = wb * 0.74, hw = wb * 0.052, ux = -Math.sin(rake), uy = -Math.cos(rake), nx = Math.cos(rake), ny = -Math.sin(rake);
-    const FK = { dirt: [0.42, null], scooter: [0.3, [0.2, 0.34]], pit: [0.52, null], emoto: [0.5, [0.35, 0.5]], moto: [0.52, [0.29, 0.45]], sport: [0.35, [0.27, 0.36]], naked: [0.46, [0.27, 0.43]] }[bike.id] || [0.42, null];
+    const FK = { dirt: [0.42, null], scooter: [0.3, [0.2, 0.34]], pit: [0.52, null], emoto: [0.5, [0.35, 0.5]], moto: [0.52, [0.29, 0.45]], sport: [0.35, [0.27, 0.36]], naked: [0.46, [0.27, 0.43]], alpha: [0.45, [0.2, 0.43]], delta50: [0.45, [0.2, 0.43]], delta110: [0.45, [0.2, 0.43]], izh: [0.53, [0.2, 0.45]] }[bike.id] || [0.42, null];
     const Fx = wb, Fy = 0, up = fl * FK[0], dn = bike.R * 0.35;
     const forkPoly = [[Fx - ux * dn - nx * hw, Fy - uy * dn - ny * hw], [Fx - ux * dn + nx * hw, Fy - uy * dn + ny * hw], [Fx + ux * up + nx * hw, Fy + uy * up + ny * hw], [Fx + ux * up - nx * hw, Fy + uy * up - ny * hw]];
     const pivot = t === 'scooter' ? [wb * 0.2, -wb * 0.12] : [wb * 0.36, -wb * 0.15];
@@ -971,22 +1155,24 @@
     if (FK[1]) { const ya = -fl * FK[1][1] * Math.cos(rake), yb = -fl * FK[1][0] * Math.cos(rake), xa = Fx + ux * fl * FK[1][1] - wb * 0.065; fender = [[xa, ya], [Fx + wb * 0.32, ya], [Fx + wb * 0.32, yb], [xa, yb]]; }
     bike._geo = { rake, fl, head: [Fx + ux * up, Fy + uy * up], forkPoly, fender, armPoly, hubF: hb(wb), hubR: hb(0), pivot, tr: wb * 0.1, tf: wb * 0.115,
       sTop: [pivot[0] * 0.5 + wb * 0.05, bike.a.hip[1] + (t === 'scooter' ? 60 : 20)], sBot: [pivot[0] * 0.5, pivot[1] * 0.5 - 8], seatY: bike.a.hip[1] + (t === 'scooter' ? 85 : 45) };
+    if (bike.twinShock) { bike._geo.sTop = [wb * 0.03, bike.a.hip[1] + 92]; bike._geo.sBot = [pivot[0] * 0.13, pivot[1] * 0.13]; }
     bike._geo.holes = [forkPoly, bike._geo.hubF, armPoly, bike._geo.hubR].concat(fender ? [fender] : []);
     return bike._geo;
   }
   const SHOCK_COL = { stock: '#9aa0aa', soft: '#d9a441', sport: '#d9d9de', race: '#e0603a' };
-  function drawShock(ctx, bike, tune, A, B) {
+  function drawShock(ctx, bike, tune, A, B, chrome) {
     const dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
-    const col = SHOCK_COL[tune.eq.suspension] || SHOCK_COL.stock;
+    const col = chrome && (!tune.eq.suspension || tune.eq.suspension === 'stock') ? '#e4e6ea' : SHOCK_COL[tune.eq.suspension] || SHOCK_COL.stock;
     ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     // корпус амортизатора (верх) і шток
-    ctx.strokeStyle = '#17181c'; ctx.lineWidth = 15; ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(A[0] + ux * L * 0.4, A[1] + uy * L * 0.4); ctx.stroke();
+    ctx.strokeStyle = chrome ? '#3a3c44' : '#17181c'; ctx.lineWidth = 15; ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(A[0] + ux * L * 0.4, A[1] + uy * L * 0.4); ctx.stroke();
+    if (chrome) { ctx.strokeStyle = '#d6d9e0'; ctx.lineWidth = 11; ctx.stroke(); }
     ctx.strokeStyle = '#c8ccd4'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(A[0] + ux * L * 0.35, A[1] + uy * L * 0.35); ctx.lineTo(B[0], B[1]); ctx.stroke();
     // пружина: витки
     const n = 9, s0 = L * 0.08, s1 = L * 0.96;
     ctx.strokeStyle = col; ctx.lineWidth = 6; ctx.beginPath();
     for (let i = 0; i <= n * 2; i++) {
-      const t = s0 + (s1 - s0) * i / (n * 2), o = (i % 2 ? 1 : -1) * 15;
+      const t = s0 + (s1 - s0) * i / (n * 2), o = (i % 2 ? 1 : -1) * (chrome ? 11 : 15);
       const x = A[0] + ux * t + nx * o, y = A[1] + uy * t + ny * o;
       if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
     }
@@ -997,11 +1183,13 @@
 
   // корпус; хвіст (заднє крило) окремо: гнеться від удару об асфальт і стирається
   // корпус; хвіст (заднє крило) гнеться/стирається — малюється у кеш і перемальовується лише коли змінився згин
-  function drawBody(ctx, bike, spr, bend, wear) {
-    if (bend < 0.004 && wear < 0.02) { ctx.drawImage(spr.c, SP.x0, SP.y0, SP.w, SP.h); return; }
+  function drawBody(ctx, bike, spr, bend, wear, dirt) {
+    if (bend < 0.004 && wear < 0.02) { ctx.drawImage(spr.c, SP.x0, SP.y0, SP.w, SP.h); if (dirt > 0.02) { ctx.globalAlpha = Math.min(1, dirt * 1.1); ctx.drawImage(dirtLayer(spr), SP.x0, SP.y0, SP.w, SP.h); ctx.globalAlpha = 1; } return; }
     const wb = bike.wb, fx = 0.03 * wb, fy = -0.47 * wb;
     ctx.save(); ctx.beginPath(); ctx.rect(SP.x0, SP.y0, SP.w, SP.h); ctx.rect(SP.x0, SP.y0, fx - SP.x0, fy - SP.y0); ctx.clip('evenodd');
-    ctx.drawImage(spr.c, SP.x0, SP.y0, SP.w, SP.h); ctx.restore();
+    ctx.drawImage(spr.c, SP.x0, SP.y0, SP.w, SP.h);
+    if (dirt > 0.02) { ctx.globalAlpha = Math.min(1, dirt * 1.1); ctx.drawImage(dirtLayer(spr), SP.x0, SP.y0, SP.w, SP.h); ctx.globalAlpha = 1; }
+    ctx.restore();
     const key = Math.round(bend * 30) + '|' + Math.round(wear * 20);
     let tc = spr._tail;
     const x0 = SP.x0, y0 = SP.y0 - 0.7 * wb, x1 = fx + 0.25 * wb, y1 = fy + 0.3 * wb;
@@ -1045,5 +1233,5 @@
     ctx.restore();
   }
 
-  window.DrawBike = { geo, drawBike, ledColor, drawWheel, prepImage, IMG, riderPose, drawRider, shade, rgba, hexRgb, cache, SP, getSprite, tube, shape, circle };
+  window.DrawBike = { geo, drawBike, dirtLayer, buildSprite, ledColor, drawWheel, prepImage, IMG, riderPose, drawRider, shade, rgba, hexRgb, cache, SP, getSprite, tube, shape, circle };
 })();

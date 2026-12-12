@@ -189,7 +189,7 @@
         ctx.fillStyle = `rgba(214,176,122,${0.26 * a})`;
         ctx.beginPath(); ctx.arc(x, y, p.size * W.ppm, 0, TAU); ctx.fill();
       } else if (p.type === 'smoke') {
-        ctx.fillStyle = `rgba(190,195,210,${0.32 * a})`;
+        ctx.fillStyle = p.dark ? `rgba(30,30,34,${0.45 * a})` : `rgba(190,195,210,${0.32 * a})`;
         ctx.beginPath(); ctx.arc(x, y, p.size * W.ppm, 0, TAU); ctx.fill();
       } else if (p.type === 'spark') {
         ctx.strokeStyle = `rgba(255,${180 + 60 * a | 0},80,${a})`; ctx.lineWidth = 2;

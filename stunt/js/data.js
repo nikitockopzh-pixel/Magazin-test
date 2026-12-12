@@ -111,6 +111,12 @@
     },
   };
 
+  Object.assign(L.ua.cats, { engine: 'Двигун (свап)', carb: 'Карбюратор', kit: 'Кіт / стиль', cdi: 'Запалювання (CDI)', plug: 'Свічка', oil: 'Масло', chain: 'Ланцюг', cage: 'Стант-клітка', bars: 'Кермо', mirrors: 'Дзеркала', rack: 'Багажник' });
+  Object.assign(L.ru.cats, { engine: 'Двигатель (свап)', carb: 'Карбюратор', kit: 'Кит / стиль', cdi: 'Зажигание (CDI)', plug: 'Свеча', oil: 'Масло', chain: 'Цепь', cage: 'Стант-клетка', bars: 'Руль', mirrors: 'Зеркала', rack: 'Багажник' });
+  Object.assign(L.en.cats, { engine: 'Engine (swap)', carb: 'Carburetor', kit: 'Kit / style', cdi: 'Ignition (CDI)', plug: 'Spark plug', oil: 'Oil', chain: 'Chain', cage: 'Stunt cage', bars: 'Handlebars', mirrors: 'Mirrors', rack: 'Rack' });
+  L.ua.reasonSeize = 'Двигун заклинило від перегріву'; L.ru.reasonSeize = 'Двигатель заклинило от перегрева'; L.en.reasonSeize = 'Engine seized from overheating';
+  L.ua.dirtLbl = 'Бруд'; L.ru.dirtLbl = 'Грязь'; L.en.dirtLbl = 'Dirt'; L.ua.toWash = 'час на мийку (Місто → Мийка)'; L.ru.toWash = 'пора на мойку (Город → Мойка)'; L.en.toWash = 'time for a wash (City → Car wash)';
+
   // Мотоцикли. Геометрія в "юнітах" (300 юнітів = 1 м), початок — вісь заднього колеса, y вниз.
   const BIKES = [
     { id: 'dirt', name: { ua: 'Кросач 250', ru: 'Кроссач 250', en: 'Dirt 250' }, type: 'dirt', sprite: true, price: 0,
@@ -163,6 +169,37 @@
     pit.a = {};
     for (const key in d) pit.a[key] = typeof d[key] === 'number' ? (key === 'lean' ? d[key] : d[key] * k) : sc(d[key]);
   })();
+
+  // ---------- нові мотоцикли: мопеди Альфа/Дельта, ІЖ Юпітер-5
+  const MOPED_A = { lean: 0.3, hip: [92, -238], grip: [222, -300], peg: [150, -40], tip: [-78, -52], can: [[40, -44], [-78, -52]], header: [[236, -40], [214, -8], [150, -14], [60, -40]],
+    cyl: [212, -52, 1.45], filter: [150, -118], light: [292, -246], glow: [20, 320, -30], sticker: [60, -170, 150, 50, 0], plate: [-96, -150], hub: 26 };
+  BIKES.push(
+    { id: 'alpha', name: { ua: 'Альфа 110', ru: 'Альфа 110', en: 'Alpha 110' }, type: 'moped', mount: 'hor', engine: 'fmh110', carb: 'pz19', price: 1500, twinShock: true,
+      R: 84, wb: 372, wheel: 'spoke', color: '#c4161c',
+      phys: { mass: 165, b: 0.42, h: 0.84, k: 0.32, Tmax: 10.5, rpmPeak: 7000, rpmIdle: 1600, rpmRed: 9200, gears: [40, 24, 17, 12.8], Je: 0.017, Iw: 0.26, mu: 1.3, clutchK: 3.0, cdA: 0.55, crash: 70 },
+      sound: { cyl: 1, base: 0.62, rough: 0.7 }, a: MOPED_A },
+    { id: 'delta50', name: { ua: 'Дельта 50', ru: 'Дельта 50', en: 'Delta 50' }, type: 'moped2', mount: 'hor', engine: 'fmb50', carb: 'pz16', price: 1100, twinShock: true,
+      R: 84, wb: 366, wheel: 'spoke', color: '#1f4fd8',
+      phys: { mass: 160, b: 0.42, h: 0.84, k: 0.32, Tmax: 6.5, rpmPeak: 7000, rpmIdle: 1700, rpmRed: 9000, gears: [44, 26, 18, 13.5], Je: 0.015, Iw: 0.26, mu: 1.3, clutchK: 3.0, cdA: 0.55, crash: 70 },
+      sound: { cyl: 1, base: 0.72, rough: 0.75 }, a: MOPED_A },
+    { id: 'delta110', name: { ua: 'Дельта 110', ru: 'Дельта 110', en: 'Delta 110' }, type: 'moped2', mount: 'hor', engine: 'fmh110', carb: 'pz19', price: 1700, twinShock: true,
+      R: 84, wb: 366, wheel: 'spoke', color: '#18181c',
+      phys: { mass: 163, b: 0.42, h: 0.84, k: 0.32, Tmax: 10.5, rpmPeak: 7000, rpmIdle: 1600, rpmRed: 9200, gears: [40, 24, 17, 12.8], Je: 0.017, Iw: 0.26, mu: 1.3, clutchK: 3.0, cdA: 0.55, crash: 70 },
+      sound: { cyl: 1, base: 0.62, rough: 0.7 }, a: MOPED_A },
+    { id: 'izh', name: { ua: 'ІЖ Юпітер-5', ru: 'ИЖ Юпитер-5', en: 'IZh Jupiter-5' }, type: 'izh', mount: 'izh', engine: 'j5', carb: 'k62', price: 2800, twinShock: true,
+      R: 100, wb: 430, wheel: 'spoke', color: '#b3121f',
+      phys: { mass: 235, b: 0.52, h: 0.86, k: 0.38, Tmax: 31, rpmPeak: 5300, rpmIdle: 1200, rpmRed: 6800, gears: [21, 13.5, 9.6, 7.2], Je: 0.04, Iw: 0.6, mu: 1.3, clutchK: 2.8, cdA: 0.65, crash: 72 },
+      sound: { cyl: 2, base: 0.42, rough: 0.8, twoStroke: true, twin: true },
+      a: { lean: 0.3, hip: [118, -262], grip: [262, -318], peg: [178, -46], tip: [-96, -70], can: [[60, -56], [-96, -70]], header: [[300, -96], [302, -40], [230, -20], [70, -50]],
+        cyl: [238, -104, 0.35], filter: [160, -120], light: [348, -262], glow: [40, 360, -30], sticker: [170, -260, 120, 46, 0.05], plate: [-104, -190], hub: 34 } },
+  );
+  // кросовий кіт: високий вихлоп
+  for (const b of BIKES) if (/^(alpha|delta)/.test(b.id)) b.aCross = Object.assign({}, b.a, { can: [[70, -170], [-60, -214]], header: [[292, -40], [304, -6], [250, -2], [200, -110], [130, -150], [70, -170]], tip: [-60, -214] });
+  { const z = BIKES.find(b => b.id === 'izh'); z.aCross = Object.assign({}, z.a, { can: [[80, -186], [-90, -232]], header: [[300, -110], [318, -60], [280, -30], [230, -120], [150, -160], [80, -186]], tip: [-90, -232] }); }
+  BIKES.find(b => b.id === 'dirt').mount = 'mx'; BIKES.find(b => b.id === 'dirt').engine = 'mx250'; BIKES.find(b => b.id === 'dirt').carb = 'fcr37';
+  BIKES.find(b => b.id === 'moto').mount = 'mx'; BIKES.find(b => b.id === 'moto').engine = 'mx450'; BIKES.find(b => b.id === 'moto').carb = 'fcr39';
+  BIKES.find(b => b.id === 'pit').mount = 'hor'; BIKES.find(b => b.id === 'pit').engine = 'yx140'; BIKES.find(b => b.id === 'pit').carb = 'pz26';
+  BIKES.find(b => b.id === 'scooter').carb = 'sc17';
   const COLORS = ['#e3262b', '#ff8a00', '#ffd400', '#7cff4f', '#18c964', '#2ec4b6', '#1f6bff', '#0d1b4c', '#9b30ff', '#ff3ea5', '#f4f4f4', '#9aa3ad', '#1b1b1f', '#c9a24a'];
   const NEON = ['#ff2bd6', '#00e5ff', '#39ff14', '#ff3b30', '#ffd400', '#8a2bff', '#ffffff'];
 
@@ -306,12 +343,132 @@
   };
   const GROUPS = { engine: ['exhaust', 'intake', 'head', 'bore', 'ecu', 'battery', 'controller', 'variator', 'rollers', 'cspring', 'belt'], chassis: ['sprocket', 'clutch', 'flywheel', 'tires', 'weight', 'brakes', 'suspension', 'fendermat'], look: ['paint', 'paint2', 'stickers', 'plate', 'guards', 'extras', 'neon', 'light', 'seat', 'helmet'] };
 
+  // ---------- двигуни (свап), карбюратори, кіти, дрібні деталі
+  // eng: cc, T (момент), pk (пікові об/хв), idle, red, m (маса двигуна, кг), st (2-тактний), d (оптимальний карб, мм), snd
+  const N = (ua, ru, en) => ({ ua, ru: ru || ua, en: en || ua });
+  PARTS.engine = { group: 'engine', needMount: true, items: [
+    { id: 'fmb50', fit: ['hor'], name: N('139FMB 50 см³'), price: 600, eng: { cc: 50, T: 6.5, pk: 7000, idle: 1700, red: 9000, m: 22, d: 16, snd: { cyl: 1, base: 0.72, rough: 0.75 } } },
+    { id: 'fmd72', fit: ['hor'], name: N('1P47FMD 72 см³'), price: 850, eng: { cc: 72, T: 8, pk: 7000, idle: 1650, red: 9000, m: 23, d: 17, snd: { cyl: 1, base: 0.68, rough: 0.72 } } },
+    { id: 'fmh110', fit: ['hor'], name: N('152FMH 110 см³'), price: 1200, eng: { cc: 110, T: 10.5, pk: 7000, idle: 1600, red: 9200, m: 25, d: 19, snd: { cyl: 1, base: 0.62, rough: 0.7 } } },
+    { id: 'fmi125', fit: ['hor'], name: N('154FMI 125 см³'), price: 1600, eng: { cc: 125, T: 12, pk: 7500, idle: 1600, red: 9600, m: 26, d: 21, snd: { cyl: 1, base: 0.6, rough: 0.7 } } },
+    { id: 'yx140', fit: ['hor'], name: N('YX 140 см³'), price: 2300, eng: { cc: 140, T: 16, pk: 7500, idle: 1700, red: 10000, m: 27, d: 26, snd: { cyl: 1, base: 0.55, rough: 0.75 } } },
+    { id: 'yx160', fit: ['hor'], name: N('YX 160 см³ (2 клапани)'), price: 3100, eng: { cc: 160, T: 18, pk: 8000, idle: 1700, red: 10500, m: 28, d: 26, snd: { cyl: 1, base: 0.52, rough: 0.72 } } },
+    { id: 'zs190', fit: ['hor'], name: N('Zongshen W190'), price: 4000, eng: { cc: 190, T: 20, pk: 8000, idle: 1600, red: 10500, m: 31, d: 28, snd: { cyl: 1, base: 0.48, rough: 0.7 } } },
+    { id: 'dt190', fit: ['hor'], name: N('Daytona Anima 190 (4 клапани)'), price: 5600, eng: { cc: 190, T: 22, pk: 8800, idle: 1700, red: 12000, m: 31, d: 30, snd: { cyl: 1, base: 0.46, rough: 0.62 } } },
+    { id: 'dt212', fit: ['hor'], name: N('Daytona Anima 212'), price: 6800, eng: { cc: 212, T: 24.5, pk: 8800, idle: 1700, red: 12000, m: 32, d: 32, snd: { cyl: 1, base: 0.44, rough: 0.62 } } },
+    { id: 'mx250', fit: ['mx'], name: N('250 см³ 4Т (кросовий)', '250 см³ 4Т (кроссовый)', '250cc 4T (MX)'), price: 3600, eng: { cc: 250, T: 28, pk: 9000, idle: 1900, red: 13000, m: 30, d: 37, snd: { cyl: 1, base: 0.5, rough: 0.6 } } },
+    { id: 'mx300', fit: ['mx'], name: N('300 см³ 2Т', '300 см³ 2Т', '300cc 2T'), price: 4800, eng: { cc: 300, T: 38, pk: 7500, idle: 1700, red: 10000, m: 27, d: 38, st: true, snd: { cyl: 1, base: 0.5, rough: 0.85, twoStroke: true } } },
+    { id: 'mx450', fit: ['mx'], name: N('450 см³ 4Т'), price: 6200, eng: { cc: 450, T: 46, pk: 7800, idle: 1800, red: 11500, m: 34, d: 39, snd: { cyl: 1, base: 0.45, rough: 0.55 } } },
+    { id: 'mx500', fit: ['mx'], name: N('500 см³ 2Т (монстр)', '500 см³ 2Т (монстр)', '500cc 2T (monster)'), price: 8800, eng: { cc: 500, T: 58, pk: 6500, idle: 1600, red: 8800, m: 33, d: 40, st: true, snd: { cyl: 1, base: 0.4, rough: 0.9, twoStroke: true } } },
+    { id: 'j5', fit: ['izh'], name: N('ІЖ Юпітер-5, 350 см³ 2Т, 2 цил.', 'ИЖ Юпитер-5, 350 см³ 2Т, 2 цил.', 'IZh Jupiter-5, 350cc 2T twin'), price: 1500, eng: { cc: 350, T: 31, pk: 5300, idle: 1200, red: 6800, m: 40, d: 28, st: true, snd: { cyl: 2, base: 0.42, rough: 0.8, twoStroke: true, twin: true } } },
+    { id: 'p5', fit: ['izh'], name: N('ІЖ Планета-5, 350 см³ 2Т', 'ИЖ Планета-5, 350 см³ 2Т', 'IZh Planeta-5, 350cc 2T'), price: 1400, eng: { cc: 350, T: 33, pk: 4800, idle: 1100, red: 6200, m: 38, d: 30, st: true, snd: { cyl: 1, base: 0.4, rough: 0.9, twoStroke: true } } },
+    { id: 'j5s', fit: ['izh'], name: N('Юпітер-5 спорт (розточка, ступ. 4)', 'Юпитер-5 спорт (расточка)', 'Jupiter-5 sport (bored)'), price: 3400, eng: { cc: 380, T: 37, pk: 5900, idle: 1300, red: 7600, m: 40, d: 32, st: true, snd: { cyl: 2, base: 0.4, rough: 0.85, twoStroke: true, twin: true } } },
+  ] };
+  // d — дифузор, мм; j0 — жиклер з коробки; flat — плоский золотник (швидший відгук)
+  PARTS.carb = { group: 'engine', needCarb: true, items: [
+    { id: 'pz16', name: N('PZ16'), price: 200, d: 16, j0: 70 },
+    { id: 'sc17', name: N('Dell\'Orto 17.5 (скутер)', 'Dell\'Orto 17.5 (скутер)', 'Dell\'Orto 17.5 (scooter)'), price: 450, d: 17.5, j0: 72 },
+    { id: 'pz19', name: N('PZ19'), price: 250, d: 19, j0: 85 },
+    { id: 'vm22', name: N('Mikuni VM22'), price: 900, d: 22, j0: 98, q: 1 },
+    { id: 'pz22', name: N('PZ22'), price: 320, d: 22, j0: 96 },
+    { id: 'pz26', name: N('PZ26'), price: 420, d: 26, j0: 115 },
+    { id: 'k62', name: N('К-62 (ІЖ)', 'К-62 (ИЖ)', 'K-62 (IZh)'), price: 350, d: 28, j0: 140 },
+    { id: 'pe28', name: N('PE28'), price: 650, d: 28, j0: 125 },
+    { id: 'pwk28', name: N('PWK 28'), price: 1100, d: 28, j0: 125, flat: true },
+    { id: 'pwk30', name: N('PWK 30'), price: 1300, d: 30, j0: 132, flat: true },
+    { id: 'pwk34', name: N('PWK 34'), price: 1700, d: 34, j0: 148, flat: true },
+    { id: 'fcr37', name: N('FCR 37 (з прискорювачем)', 'FCR 37 (с ускорителем)', 'FCR 37 (accel pump)'), price: 2200, d: 37, j0: 168, flat: true, pump: true },
+    { id: 'pwk38', name: N('PWK 38'), price: 2100, d: 38, j0: 165, flat: true },
+    { id: 'fcr39', name: N('FCR 39 (з прискорювачем)', 'FCR 39 (с ускорителем)', 'FCR 39 (accel pump)'), price: 2600, d: 39, j0: 178, flat: true, pump: true },
+    { id: 'pwk40', name: N('PWK 40'), price: 2500, d: 40, j0: 175, flat: true },
+  ] };
+  PARTS.kit = { group: 'chassis', onlyIds: ['izh', 'alpha', 'delta50', 'delta110'], items: [
+    { id: 'stock', name: N('Стоковий вигляд', 'Стоковый вид', 'Stock look'), price: 0 },
+    { id: 'cross', name: N('Кросовий кіт (зробити кросач)', 'Кроссовый кит (сделать кроссач)', 'Cross kit (make it a dirt bike)'), price: 2400, eff: { mass: -9, sus: 1.35, mu: 0.08, damp: 1.15, fcap: 1.15 } },
+  ] };
+  PARTS.cdi = { group: 'engine', needCarb: true, items: [
+    { id: 'stock', name: N('Стокове запалювання', 'Стоковое зажигание', 'Stock ignition'), price: 0 },
+    { id: 'race', name: N('Гоночний CDI (без обмежень)', 'Гоночный CDI (без ограничений)', 'Race CDI (no limiter)'), price: 650, eff: { red: 700 } },
+  ] };
+  PARTS.plug = { group: 'engine', needCarb: true, items: [
+    { id: 'stock', name: N('Свічка стокова', 'Свеча стоковая', 'Stock plug'), price: 0 },
+    { id: 'irid', name: N('Іридієва свічка', 'Иридиевая свеча', 'Iridium plug'), price: 160, eff: { power: 1.02 } },
+  ] };
+  PARTS.oil = { group: 'engine', noElectric: true, items: [
+    { id: 'stock', name: N('Мінеральне масло', 'Минеральное масло', 'Mineral oil'), price: 0 },
+    { id: 'semi', name: N('Напівсинтетика', 'Полусинтетика', 'Semi-synthetic'), price: 120 },
+    { id: 'synth', name: N('Синтетика (менше гріється)', 'Синтетика (меньше греется)', 'Full synthetic (runs cooler)'), price: 260 },
+  ] };
+  PARTS.chain = { group: 'chassis', not: ['scooter', 'emoto'], items: [
+    { id: 'stock', name: N('Стоковий ланцюг', 'Стоковая цепь', 'Stock chain'), price: 0 },
+    { id: 'oring', name: N('Ланцюг з сальниками', 'Цепь с сальниками', 'O-ring chain'), price: 300, eff: { power: 1.015 } },
+    { id: 'gold', name: N('Золотий гоночний ланцюг', 'Золотая гоночная цепь', 'Gold race chain'), price: 650, eff: { power: 1.03, mass: -0.5 } },
+  ] };
+  PARTS.cage = { group: 'look', not: ['scooter'], items: [
+    { id: 'none', name: N('Без клітки', 'Без клетки', 'No cage'), price: 0 },
+    { id: 'cage', name: N('Стант-клітка (менше поломок)', 'Стант-клетка (меньше поломок)', 'Stunt cage (less damage)'), price: 750, eff: { mass: 4 } },
+  ] };
+  PARTS.bars = { group: 'look', items: [
+    { id: 'stock', name: N('Стокове кермо', 'Стоковый руль', 'Stock bars'), price: 0 },
+    { id: 'fat', name: N('Фетбар з перемичкою', 'Фэтбар с перемычкой', 'Fatbar with crossbar'), price: 280 },
+  ] };
+  PARTS.mirrors = { group: 'look', items: [
+    { id: 'none', name: N('Без дзеркал', 'Без зеркал', 'No mirrors'), price: 0 },
+    { id: 'round', name: N('Круглі дзеркала', 'Круглые зеркала', 'Round mirrors'), price: 90 },
+  ] };
+  PARTS.rack = { group: 'look', only: ['moped', 'moped2', 'izh', 'scooter'], items: [
+    { id: 'none', name: N('Без багажника', 'Без багажника', 'No rack'), price: 0 },
+    { id: 'rack', name: N('Хромований багажник', 'Хромированный багажник', 'Chrome rack'), price: 140, eff: { mass: 2 } },
+  ] };
+  GROUPS.engine.unshift('engine', 'carb'); GROUPS.engine.push('cdi', 'plug', 'oil');
+  GROUPS.chassis.unshift('kit'); GROUPS.chassis.push('chain');
+  GROUPS.look.push('cage', 'bars', 'mirrors', 'rack');
+  const itemFits = (it, bike) => !it.fit || it.fit.includes(bike.mount);
+  const ENG = id => PARTS.engine.items.find(i => i.id === id);
+  const CARB = id => PARTS.carb.items.find(i => i.id === id);
+  // моди впуску/випуску хочуть більший жиклер
+  function jetMods(tune) { const e = tune.eq; return (e.intake === 'pod' ? 4 : e.intake === 'pod2' ? 8 : 0) + (e.exhaust === 'straight' || e.exhaust === 'carbon' ? 4 : e.exhaust === 'titan' ? 6 : 0) + (e.bore === 'big' ? 6 : 0) + (e.head === 'port2' ? 3 : 0); }
+  function engOf(bike, tune) { return bike.mount ? ENG(tune.eq.engine) || ENG(bike.engine) : null; }
+  function jetOpt(bike, tune, carbId) {
+    const c = CARB(carbId || tune.eq.carb), e = engOf(bike, tune); if (!c) return 0;
+    const cc = e ? e.eng.cc : (bike.id === 'scooter' ? 50 : 150), st = e ? e.eng.st : bike.sound && bike.sound.twoStroke;
+    return Math.round((c.d * 4 + cc * 0.08 + jetMods(tune)) * (st ? 1.06 : 1) / 2) * 2;
+  }
+  function clipOpt(tune) { const m = jetMods(tune); return m >= 10 ? 4 : 3; }
+  function ignOpt(tune) { return tune.eq.cdi === 'race' ? 2 : 0; }
+  const carbSize = r => r < 1 ? 1 - 0.75 * Math.pow(1 - r, 1.3) : 1 + 0.35 * (r - 1) - 1.1 * (r - 1) * (r - 1);
+  // повний розрахунок карбюратора: потужність, відгук, перегрів, «затуп», провали
+  function carbCalc(bike, tune) {
+    const c = CARB(tune.eq.carb);
+    if (!bike.carb || !c) return null;
+    const e = engOf(bike, tune), dO = e ? e.eng.d : (bike.id === 'scooter' ? 17.5 : 30), pk = e ? e.eng.pk : bike.phys.rpmPeak;
+    const sStock = carbSize(CARB(bike.carb).d / (bike.mount ? ENG(bike.engine).eng.d : dO));
+    const r = c.d / dO, ct = tune.ct || {};
+    const jo = jetOpt(bike, tune), jet = ct.jet || jo, eJ = (jet - jo) / jo;
+    const dc = (ct.clip || 3) - clipOpt(tune), eMid = eJ + dc * 0.03;
+    const dI = (ct.ign || 0) - ignOpt(tune);
+    const oil = tune.eq.oil === 'synth' ? 0.6 : tune.eq.oil === 'semi' ? 0.8 : 1;
+    let pf = carbSize(r) / sStock;
+    pf *= 1 - 3.5 * eJ * eJ + (eJ < 0 ? Math.min(0.02, -0.15 * eJ) : 0);
+    pf *= 1 - 0.025 * Math.abs(dc);
+    pf *= 1 - 0.006 * dI * dI + (dI > 0 && dI <= 2 ? 0.006 * dI : 0);
+    if (tune.carbClog) pf *= 0.72;
+    const heat = (Math.max(0, -eMid - 0.05) * 8 + Math.max(0, dI - 3) * 0.15 + (dI < -4 ? 0.1 : 0)) * oil;
+    const bog = Math.max(0, eMid - 0.08) * 4 + Math.max(0, r - 1.2) * 1.5;
+    const hic = Math.max(0, -eMid - 0.06) * 3 + (tune.carbClog ? 0.4 : 0) / (tune.eq.plug === 'irid' ? 1.6 : 1);
+    const lag = Math.max(0.015, 0.035 + 0.07 * Math.max(0, r - 1) + (c.flat ? -0.012 : 0.008) + (c.pump ? -0.008 : 0) + Math.max(0, -dI) * 0.003);
+    return { pf: Math.max(0.3, pf), rpmShift: Math.max(-0.12, Math.min(0.12, (r - 1) * 0.15)) * pk, lag, heat, bog, hic, jo, jet, eJ, eMid, dc, dI, r, smoke: Math.max(0, eMid - 0.06) * 5 };
+  }
+
   function catFits(cat, bike) {
     const c = PARTS[cat];
     if (c.noElectric && bike.electric) return false;
     if (c.onlyElectric && !bike.electric) return false;
     if (c.only && !c.only.includes(bike.type)) return false;
     if (c.not && c.not.includes(bike.type)) return false;
+    if (c.needMount && !bike.mount) return false;
+    if (c.needCarb && !bike.carb) return false;
+    if (c.onlyIds && !c.onlyIds.includes(bike.id)) return false;
     return true;
   }
 
@@ -325,6 +482,10 @@
       } else { t.eq[cat] = c.items[0].id; t.owned[cat] = [c.items[0].id]; }
     }
     if (bike.id === 'naked' || bike.id === 'sport') { t.eq.paint2 = '#1b1b1f'; t.owned.paint2.push('#1b1b1f'); }
+    if (bike.engine) { t.eq.engine = bike.engine; t.owned.engine = [bike.engine]; }
+    if (bike.carb) { t.eq.carb = bike.carb; t.owned.carb = [bike.carb]; }
+    if (/^(alpha|delta|izh)/.test(bike.id)) { t.eq.paint2 = '#c9ccd4'; t.owned.paint2.push('#c9ccd4'); t.eq.seat = '#232323'; }
+    t.ct = { jet: bike.carb ? jetOpt(bike, t) : 0, clip: 3, ign: 0 }; t.ew = {}; t.dirt = 0; t.carbClog = false;
     return t;
   }
 
@@ -352,6 +513,9 @@
           const d = defaultTune(b), t = s.bikes[b.id];
           for (const cat in PARTS) { if (!(cat in t.eq)) t.eq[cat] = d.eq[cat]; if (!t.owned[cat]) t.owned[cat] = d.owned[cat]; }
           if (!t.led) t.led = { under: true }; if (typeof t.wear !== 'number') t.wear = 0; if (!t.hp) t.hp = { frame: 1, arm: 1, fork: 1, tire: 1 }; t.brk = Object.assign({ force: 1, soft: 0.65, tip: 0.8 }, t.brk || {});
+          if (b.engine && !ENG(t.eq.engine)) { t.eq.engine = b.engine; t.owned.engine = [b.engine]; }
+          if (b.carb && !CARB(t.eq.carb)) { t.eq.carb = b.carb; t.owned.carb = [b.carb]; }
+          if (!t.ct) t.ct = { jet: b.carb ? jetOpt(b, t) : 0, clip: 3, ign: 0 }; if (!t.ew) t.ew = {}; if (typeof t.dirt !== 'number') t.dirt = 0;
         }
         return s;
       }
@@ -373,13 +537,24 @@
       if (e.brake) brake *= e.brake; if (e.bsoft) bsoft += e.bsoft; if (e.sus) sus *= e.sus; if (e.damp) damp *= e.damp; if (e.fcap) fcap *= e.fcap; if (e.fk) fk *= e.fk; if (e.power) power *= e.power; if (e.mass) mass += e.mass; if (e.mu) mu += e.mu;
       if (e.gear) gear *= e.gear; if (e.clutch) clutch *= e.clutch; if (e.Je) Je *= e.Je; if (e.red) red += e.red;
     }
+    // двигун (свап), карбюратор, знос двигуна, бруд
+    const e = engOf(bike, tune), e0 = bike.mount ? ENG(bike.engine) : null;
+    let T0 = p.Tmax, pk = p.rpmPeak, idle = p.rpmIdle, rr = p.rpmRed;
+    if (e) { T0 = e.eng.T; pk = e.eng.pk; idle = e.eng.idle; rr = e.eng.red; mass += e.eng.m - e0.eng.m; }
+    const cc = carbCalc(bike, tune);
+    if (cc) { power *= cc.pf; pk += cc.rpmShift; }
+    const ew = e ? ((tune.ew || {})[e.id] || 0) : (tune.ew && tune.ew._ || 0);
+    const dirt = tune.dirt || 0;
+    power *= (1 - 0.45 * ew) * (1 - 0.05 * dirt); mass += 3 * dirt;
     const pw = power * (admin.power || 1);
     const R = bike.R / 300;
     const m = p.mass + mass;
-    const Tmax = p.Tmax * pw;
+    const Tmax = T0 * pw * (ew >= 1 ? 0.05 : 1);
     return {
       mass: m, b: p.b, h: p.h, k: p.k, R, Rf: R, wb: bike.wb / 300,
-      Tmax, rpmPeak: p.rpmPeak, rpmIdle: p.rpmIdle, rpmRed: p.rpmRed + (bike.electric ? 0 : red),
+      thrLag: cc ? cc.lag : 0.02, heat: cc ? cc.heat : 0, bog: cc ? cc.bog : 0, hic: cc ? cc.hic : 0, smoke: cc ? cc.smoke : 0, engWear: ew, engId: e ? e.id : '_',
+      snd: e ? e.eng.snd : bike.sound, cage: tune.eq.cage === 'cage',
+      Tmax, rpmPeak: pk, rpmIdle: idle, rpmRed: rr + (bike.electric ? 0 : red),
       gears: p.gears.map(g => g * gear), cvt: !!p.cvt, cvtSpeed: p.cvtSpeed,
       Je: p.Je * Je, Iw: p.Iw, mu: (p.mu + mu) * (admin.grip || 1),
       clutchCap: Tmax * p.clutchK * clutch * (admin.clutch || 1), cdA: p.cdA, eta: 0.92,
@@ -398,5 +573,5 @@
     return best;
   }
 
-  window.GameData = { L, BIKES, PARTS, GROUPS, COLORS, catFits, defaultTune, load, save, newSave, buildSpec, hpOf, SETTINGS_DEFAULT, ADMIN_DEFAULT, KEY };
+  window.GameData = { L, BIKES, PARTS, GROUPS, COLORS, catFits, itemFits, carbCalc, jetOpt, clipOpt, ignOpt, engOf, ENG, CARB, defaultTune, load, save, newSave, buildSpec, hpOf, SETTINGS_DEFAULT, ADMIN_DEFAULT, KEY };
 })();

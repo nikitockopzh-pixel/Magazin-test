@@ -26,6 +26,7 @@
     document.querySelectorAll('[data-t]').forEach(el => { const v = tr(el.dataset.t); if (typeof v === 'string') el.textContent = v; });
     document.documentElement.lang = ST().lang === 'ua' ? 'uk' : ST().lang;
     document.title = tr('title').charAt(0) + tr('title').slice(1).toLowerCase();
+    if (window.Shop && G.shopReady) Shop.applyLang();
     $('rotate').textContent = ST().lang === 'en' ? '↻ Turn your phone sideways' : ST().lang === 'ru' ? '↻ Поверни телефон горизонтально' : '↻ Поверни телефон горизонтально';
     updMoney();
   }
@@ -42,6 +43,9 @@
     $('menu').classList.toggle('on', mode === 'menu');
     $('garage').classList.toggle('on', mode === 'garage');
     $('settings').classList.toggle('on', mode === 'settings');
+    $('city').classList.toggle('on', mode === 'city'); $('site').classList.toggle('on', mode === 'site'); $('wash').classList.toggle('on', mode === 'wash');
+    if (mode !== 'wash' && window.Shop) Shop.stopWash();
+    if (mode === 'city' && window.Shop) Shop.applyLang();
     const playing = mode === 'play' || mode === 'pause' || mode === 'crash';
     $('hud').classList.toggle('on', playing);
     $('controls').classList.toggle('on', mode === 'play' || mode === 'layout');
@@ -81,6 +85,7 @@
     if (G.sim.bestWheelie > save.best) save.best = G.sim.bestWheelie;
     if (G.tune) G.tune.wear = Math.min(1, G.sim.wear || 0);
     if (G.tune && G.sim.hp) G.tune.hp = Object.assign({}, G.sim.hp);
+    if (G.tune && G.spec && !G.spec.electric) { G.tune.ew = G.tune.ew || {}; G.tune.ew[G.spec.engId] = Math.min(1, G.sim.engWear || 0); }
     persist(); updMoney();
   }
   function refreshSpec() {
@@ -189,6 +194,14 @@
     }
     if (s.landed > 0) { if (ST().shake) G.shake = Math.max(G.shake, s.landed * 10); S.thump(s.landed); s.landed = 0; }
     if (s.limiter && I.throttle > 0.8) G.flame = Math.max(G.flame, 0.05);
+    if (s.pop > 0) { G.flame = Math.max(G.flame, 0.07); if (!G.popS) { S.pop(0.6); G.popS = true; } } else G.popS = false;
+    // бруд: з часом мотоцикл брудниться (на піску — значно швидше)
+    if (G.tune) G.tune.dirt = Math.min(1, (G.tune.dirt || 0) + Math.abs(s.v) * dt * (G.sand ? 1 / 2500 : 1 / 25000));
+    // багата суміш — чорний дим з вихлопу
+    if (ST().particles && G.spec.smoke > 0 && I.throttle > 0.3 && Math.random() < dt * 30 * Math.min(1, G.spec.smoke)) {
+      const ep = local2world(-0.2 * G.bike.wb, -0.2 * G.bike.wb, s.theta, s.x, G.bike.R, 0);
+      WD.addPart({ type: 'smoke', x: ep[0], y: 0.25 + (G.sand ? s.y : 0), vx: s.v * 0.6 - 0.5, vy: 0.3 + Math.random() * 0.4, life: 1.2, max: 1.2, size: 0.1, dark: true });
+    }
     // іскри з крила по асфальту
     if (s.scrape > 0) {
       const wb = G.bike.wb, tp = local2world(-0.26 * wb, -0.53 * wb, s.theta, s.x, G.bike.R, 0);
@@ -228,7 +241,7 @@
       pose: DB.riderPose(b.a, s.theta), r: { x: hip[0], y: hip[1], vx: s.v * 0.7, vy: 1.4, rot: s.theta, vr: 2.6 } };
     // реальні пошкодження від падіння: чим швидше і кривіше впав — тим сильніше (лікується в гаражі)
     const rnd = () => Math.random();
-    const hit = (0.6 + rnd() * 0.8) * (0.4 + s.v * 0.05 + Math.min(1.5, Math.abs(s.omega) * 0.15));
+    const hit = (0.6 + rnd() * 0.8) * (0.4 + s.v * 0.05 + Math.min(1.5, Math.abs(s.omega) * 0.15)) * (G.spec && G.spec.cage ? 0.55 : 1);
     const dmgMap = { loop: { frame: 0.18, arm: 0.14 }, flip: { frame: 0.3, fork: 0.2, arm: 0.12 }, face: { fork: 0.38, frame: 0.18 }, wall: { fork: 0.45, frame: 0.3 } }[s.crashReason] || {};
     G.crashDmg = {};
     if (!s.spec.god && G.sand) for (const k in dmgMap) { const d = Math.min(1, dmgMap[k] * hit); const before = s.hp[k]; s.hp[k] = Math.max(0, s.hp[k] - d); G.crashDmg[k] = before - s.hp[k]; }
@@ -582,6 +595,7 @@
   function updMapBtn() { const el = $('b-map'); if (el) el.textContent = tr('map') + ': ' + tr(ST().map === 'sand' ? 'mapSand' : 'mapCity'); }
   on('b-map', () => { ST().map = ST().map === 'sand' ? 'city' : 'sand'; persist(); updMapBtn(); S.click(); });
   on('b-garage', () => openGarage());
+  on('b-city', () => show('city'));
   on('b-settings', () => { G.setFrom = 'menu'; show('settings'); buildSettings(); });
   on('b-full', () => {
     const d = document.documentElement;
@@ -659,7 +673,7 @@
             return `<button class="sw${eq ? ' eq' : ''}${pv ? ' pv' : ''}" data-c="${cat}" data-i="${col}" style="background:${col}" aria-label="${col}${own ? '' : ' ' + fmtMoney(c.price)}"></button>`;
           }).join('');
         } else {
-          html += c.items.map(it => {
+          html += c.items.filter(it => D.itemFits(it, bike)).map(it => {
             const own = tune.owned[cat].includes(it.id), eq = tune.eq[cat] === it.id, pv = GT.pv && GT.pv.cat === cat && GT.pv.id === it.id;
             const sw = it.c ? `<i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${it.c};margin-right:6px;vertical-align:-1px"></i>` : '';
             const sub = eq ? tr('equipped') : own ? tr('owned') : `<span class="lock">${fmtMoney(it.price)}</span>`;
@@ -677,8 +691,11 @@
         if (cat === 'plate' && tune.eq.plate === 'num') html += `<input class="txtin" id="in-num" maxlength="3" inputmode="numeric" value="${esc(tune.num || '')}" placeholder="${esc(tr('number'))}">`;
         return html + '</div>';
       }).join('');
+      if (GT.tab === 'engine' && window.Shop) Shop.carbPanel(list, bike, tune, buildGarage);
       if (GT.tab === 'chassis') {
         const wr = tune.wear || 0, cost = Math.max(50, Math.round(wr * 400 / 10) * 10);
+        const dl = tune.dirt || 0;
+        list.insertAdjacentHTML('beforeend', `<div class="cat"><h3>${esc(tr('dirtLbl'))}: ${Math.round(dl * 100)}%</h3>${dl > 0.3 ? `<div class="note">${esc(tr('toWash'))}</div>` : ''}</div>`);
         list.insertAdjacentHTML('beforeend', `<div class="cat"><h3>${esc(tr('fender'))}</h3><div class="note">${esc(tr('wear'))}: <b>${Math.round(wr * 100)}%</b>${wr < 0.01 ? ' · ' + esc(tr('fenderOk')) : ''}</div>${wr >= 0.01 ? `<button class="act" id="fx-rep">${esc(tr('repair'))} — ${fmtMoney(cost)}</button>` : ''}</div>`);
         const hpw = { frame: 900, arm: 500, fork: 600, tire: 150 }, hp = tune.hp || (tune.hp = { frame: 1, arm: 1, fork: 1, tire: 1 });
         const dcost = Math.round(Object.keys(hpw).reduce((a, kk) => a + (1 - hp[kk]) * hpw[kk], 0) / 10) * 10;
@@ -722,6 +739,7 @@
     S.click();
     const bike = BIKE(GT.viewBike), tune = tuneOf(bike.id), c = D.PARTS[cat];
     if (tune.owned[cat].includes(id)) {
+      if (cat === 'carb' && tune.eq.carb !== id) { const ci = D.CARB(id); tune.ct = Object.assign({}, tune.ct, { jet: ci.j0 }); }
       tune.eq[cat] = id; GT.pv = null; $('buybar').classList.remove('on'); persist(); refreshSpec();
     } else {
       const price = c.color ? c.price : c.items.find(i => i.id === id).price;
@@ -742,7 +760,7 @@
     if (save.money < pv.price) { toast(tr('notEnough')); return; }
     save.money -= pv.price; S.cash();
     if (pv.type === 'bike') { save.ownedBikes.push(pv.id); tuneOf(pv.id); save.current = pv.id; ensureDemo(); }
-    else { const t = tuneOf(GT.viewBike); t.owned[pv.cat].push(pv.id); t.eq[pv.cat] = pv.id; refreshSpec(); }
+    else { const t = tuneOf(GT.viewBike); t.owned[pv.cat].push(pv.id); t.eq[pv.cat] = pv.id; if (pv.cat === 'carb') t.ct = Object.assign({}, t.ct, { jet: D.CARB(pv.id).j0 }); if (pv.cat === 'engine') { t.ew = t.ew || {}; t.ew[pv.id] = 0; } refreshSpec(); }
     GT.pv = null; $('buybar').classList.remove('on'); persist(); toast(tr('bought')); buildGarage();
   };
   function drawThumb(c, b) {
@@ -940,17 +958,24 @@
     const src = G.mode === 'play' && G.sim && !G.crash ? { s: G.sim, i: G.in, b: G.bike, t: G.tune } : (G.mode === 'menu' && G.demo ? { s: G.demo.sim, i: G.demo.in, b: G.demo.bike, t: G.demo.tune } : null);
     if (src) {
       const ex = src.t.eq.exhaust, loud = src.b.electric ? 0 : ex === 'titan' ? 1 : ex === 'straight' ? 0.85 : ex === 'carbon' ? 0.45 : 0;
-      S.engine({ running: true, rpm: P.rpmOf(src.s), throttle: src.i.throttle, slip: src.s.slip, electric: src.b.electric, cyl: src.b.sound.cyl, twoStroke: src.b.sound.twoStroke, twin: src.b.sound.twin, rough: src.b.sound.rough, loud, scrape: src.s.scrape || 0, onPop: () => { G.flame = 0.09; } }, dt);
+      S.engine({ running: true, rpm: P.rpmOf(src.s), throttle: src.i.throttle, slip: src.s.slip, electric: src.b.electric, cyl: src.s.spec.snd.cyl, twoStroke: src.s.spec.snd.twoStroke, twin: src.s.spec.snd.twin, rough: src.s.spec.snd.rough, base: src.s.spec.snd.base, loud, scrape: src.s.scrape || 0, onPop: () => { G.flame = 0.09; } }, dt);
     } else S.engine({ running: false }, dt);
-    render(dt);
+    if (G.mode !== 'site' && G.mode !== 'wash') render(dt);
     if (G.mode === 'garage') renderGarage(dt);
   }
 
   document.addEventListener('visibilitychange', () => { if (document.hidden && G.mode === 'play') show('pause'); });
   addEventListener('resize', () => { resize(); layoutControls(); });
   // не давати сторінці скролитись/масштабуватись жестами під час гри
-  document.addEventListener('touchmove', e => { if (!e.target.closest('#glist,#sbody,.card,input,#layoutbar')) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchmove', e => { if (!e.target.closest('#glist,#sbody,.card,input,#layoutbar,#w-page')) e.preventDefault(); }, { passive: false });
 
+  const peek = {};
+  if (window.Shop) Shop.init({
+    D, DB, S, save: () => save, lang: () => ST().lang, tr, fmtMoney, nameOf, esc, BIKE, persist, updMoney, toast, effText, refreshSpec, ensureDemo,
+    tuneOf: (id, pk) => pk && !save.bikes[id] ? (peek[id] || (peek[id] = D.defaultTune(BIKE(id)))) : tuneOf(id),
+    show, click: () => S.click(), cash: () => S.cash(), confirm: confirmBox,
+  });
+  G.shopReady = true;
   applyLang();
   layoutControls();
   DB.prepImage(() => { DB.cache.clear(); });

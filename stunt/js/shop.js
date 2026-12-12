@@ -1,0 +1,476 @@
+// Магазини у вигляді сайтів (мотосалон, запчастини, барахолка), мийка з губкою, налаштування карбюратора.
+(function () {
+  let A = null; // API з game.js
+  const T = {
+    ua: {
+      city: 'МІСТО', cityT: 'Куди поїдемо?', salon: 'Мотосалон', parts: 'Запчастини', flea: 'Барахолка', wash: 'Мийка',
+      salonSub: 'Нові мотоцикли з гарантією', partsSub: 'Двигуни, карби, тюнінг', fleaSub: 'Б/у мотоцикли від людей', washSub: 'Губка, піна, блиск',
+      all: 'Усі', moped: 'Мопеди', cross: 'Крос / ендуро', scooter: 'Скутери', sport: 'Спорт', classic: 'Класика', electric: 'Електро',
+      buy: 'Купити', inGarage: 'У гаражі ✓', choose: 'Вибрати', selected: 'Обраний', price: 'Ціна', specs: 'Характеристики', back: 'Назад',
+      engine: 'Двигун', volume: 'Об\'єм', power: 'Потужність', mass: 'Маса', carb: 'Карбюратор', gears: 'Передач', topSpeed: 'Макс. швидкість', wheels: 'Колеса',
+      hero: 'Нові надходження', heroT: 'Альфа, Дельта 50/110 і легендарний ІЖ Юпітер-5 — вже в салоні', balance: 'Баланс',
+      forBike: 'Для мотоцикла', search: 'Пошук деталей…', fits: '✓ Підходить', notFits: '✕ Не підходить', install: 'Встановити', installed: 'Встановлено', owned: 'Куплено',
+      boughtCarb: 'Карбюратор куплено. Налаштуй жиклер у гаражі → Двигун', boughtEng: 'Двигун встановлено. Перевір карбюратор і суміш!',
+      fleaT: 'Оголошення: мотоцикли', refresh: 'Оновити', sell: 'Продати свій', sellT: 'Продати мотоцикл', sellBtn: 'Продати за', km: 'км', year: 'р.', haveIt: 'Вже маєш таку', lastBike: 'Не можна продати останній мотоцикл',
+      issFrame: 'Тріснута рама', issArm: 'Тріснутий маятник', issFork: 'Погнута вилка', issTire: 'Пробита шина', issEng: 'Низька компресія', issCarb: 'Забитий карбюратор', issDirt: 'Дуже брудний', issFender: 'Стерте крило', issOk: 'У доброму стані',
+      bonusParts: 'Є тюнінг', bargain: 'Торг', sold: 'Продано!', boughtUsed: 'Куплено! Відремонтуй поломки в гаражі',
+      washT: 'Мийка «Блиск»', washStart: 'Помити', washRinse: 'Змити водою', washClean: 'Чистота', washDone: 'Мотоцикл блищить!', washAlready: 'Мотоцикл і так чистий', washHint: 'Три губкою по брудних місцях', washDirt: 'Бруд',
+      carbT: 'Налаштування карбюратора', jet: 'Головний жиклер', clip: 'Голка (кліпса)', ign: 'Запалювання', mix: 'Суміш', lean: 'бідна', rich: 'багата', ok: 'норма', veryLean: 'дуже бідна!', veryRich: 'дуже багата',
+      warnHeat: 'Перегрів! Двигун зношується і може заклинити', warnBog: 'Затуп при різкому газі', warnHic: 'Провали і постріли', warnSmoke: 'Чорний дим', recJet: 'Підказка: оптимум близько', resetCarb: 'Скинути на рекомендоване (+$40 майстру)',
+      engState: 'Стан двигуна', overhaul: 'Капремонт', cleanCarb: 'Почистити карбюратор', carbClog: 'Карбюратор забитий: −28% потужності', carbSize: 'Розмір карба для двигуна', small: 'замалий', big: 'завеликий', good: 'добре',
+      advance: 'раннє', retard: 'пізнє', seized: 'Двигун заклинило — потрібен капремонт або новий двигун',
+    },
+    ru: {
+      city: 'ГОРОД', cityT: 'Куда поедем?', salon: 'Мотосалон', parts: 'Запчасти', flea: 'Барахолка', wash: 'Мойка',
+      salonSub: 'Новые мотоциклы с гарантией', partsSub: 'Двигатели, карбы, тюнинг', fleaSub: 'Б/у мотоциклы от людей', washSub: 'Губка, пена, блеск',
+      all: 'Все', moped: 'Мопеды', cross: 'Кросс / эндуро', scooter: 'Скутеры', sport: 'Спорт', classic: 'Классика', electric: 'Электро',
+      buy: 'Купить', inGarage: 'В гараже ✓', choose: 'Выбрать', selected: 'Выбран', price: 'Цена', specs: 'Характеристики', back: 'Назад',
+      engine: 'Двигатель', volume: 'Объём', power: 'Мощность', mass: 'Масса', carb: 'Карбюратор', gears: 'Передач', topSpeed: 'Макс. скорость', wheels: 'Колёса',
+      hero: 'Новые поступления', heroT: 'Альфа, Дельта 50/110 и легендарный ИЖ Юпитер-5 — уже в салоне', balance: 'Баланс',
+      forBike: 'Для мотоцикла', search: 'Поиск деталей…', fits: '✓ Подходит', notFits: '✕ Не подходит', install: 'Установить', installed: 'Установлено', owned: 'Куплено',
+      boughtCarb: 'Карбюратор куплен. Настрой жиклёр в гараже → Двигатель', boughtEng: 'Двигатель установлен. Проверь карбюратор и смесь!',
+      fleaT: 'Объявления: мотоциклы', refresh: 'Обновить', sell: 'Продать свой', sellT: 'Продать мотоцикл', sellBtn: 'Продать за', km: 'км', year: 'г.', haveIt: 'Уже есть такой', lastBike: 'Нельзя продать последний мотоцикл',
+      issFrame: 'Треснутая рама', issArm: 'Треснутый маятник', issFork: 'Погнутая вилка', issTire: 'Пробитая шина', issEng: 'Низкая компрессия', issCarb: 'Забитый карбюратор', issDirt: 'Очень грязный', issFender: 'Стёртое крыло', issOk: 'В хорошем состоянии',
+      bonusParts: 'Есть тюнинг', bargain: 'Торг', sold: 'Продано!', boughtUsed: 'Куплено! Отремонтируй поломки в гараже',
+      washT: 'Мойка «Блеск»', washStart: 'Помыть', washRinse: 'Смыть водой', washClean: 'Чистота', washDone: 'Мотоцикл блестит!', washAlready: 'Мотоцикл и так чистый', washHint: 'Три губкой по грязным местам', washDirt: 'Грязь',
+      carbT: 'Настройка карбюратора', jet: 'Главный жиклёр', clip: 'Игла (клипса)', ign: 'Зажигание', mix: 'Смесь', lean: 'бедная', rich: 'богатая', ok: 'норма', veryLean: 'очень бедная!', veryRich: 'очень богатая',
+      warnHeat: 'Перегрев! Двигатель изнашивается и может заклинить', warnBog: 'Тупит при резком газе', warnHic: 'Провалы и выстрелы', warnSmoke: 'Чёрный дым', recJet: 'Подсказка: оптимум около', resetCarb: 'Сбросить на рекомендованное (+$40 мастеру)',
+      engState: 'Состояние двигателя', overhaul: 'Капремонт', cleanCarb: 'Почистить карбюратор', carbClog: 'Карбюратор забит: −28% мощности', carbSize: 'Размер карба для двигателя', small: 'маловат', big: 'великоват', good: 'хорошо',
+      advance: 'раннее', retard: 'позднее', seized: 'Двигатель заклинило — нужен капремонт или новый двигатель',
+    },
+  };
+  const t = k => { const L = T[A.lang()] || T.ua; return L[k] != null ? L[k] : T.ua[k] != null ? T.ua[k] : k; };
+  const $ = id => document.getElementById(id);
+  const CAT = { moped: 'moped', moped2: 'moped', dirt: 'cross', pit: 'cross', moto: 'cross', scooter: 'scooter', sport: 'sport', naked: 'sport', izh: 'classic', emoto: 'electric' };
+  const CC = { scooter: 50, emoto: 0, sport: 600, naked: 1000 };
+  const DESC = {
+    alpha: ['Народний мопед: невибагливий 110-й, легкий, дешевий у ремонті. Ідеальна база для станту і свапу двигуна.', 'Народный мопед: неприхотливый 110-й, лёгкий, дешёвый в ремонте. Идеальная база для станта и свапа двигателя.'],
+    delta50: ['Дельта зі стоковим 50 см³. Повільна, але вчиться на ній кожен. Під свап — Daytona 190 стає як рідна.', 'Дельта со стоковым 50 см³. Медленная, но учится на ней каждый. Под свап — Daytona 190 становится как родная.'],
+    delta110: ['Дельта зі 110-м двигуном: класичний бак, хромовані крила, подвійні амортизатори.', 'Дельта со 110-м двигателем: классический бак, хромированные крылья, двойные амортизаторы.'],
+    izh: ['Легенда: двоциліндровий двотактний 350. Важкий, тягучий на низах. З кросовим кітом стає справжнім кросачем.', 'Легенда: двухцилиндровый двухтактный 350. Тяжёлый, тяговитый на низах. С кроссовым китом становится настоящим кроссачом.'],
+    dirt: ['Кросач 250 4Т — збалансований і легкий на козлі.', 'Кроссач 250 4Т — сбалансированный и лёгкий на козле.'],
+    scooter: ['Міський скутер 50 з варіатором.', 'Городской скутер 50 с вариатором.'],
+    pit: ['Піт-байк YX 140: маленький, злий, під свап до 212.', 'Питбайк YX 140: маленький, злой, под свап до 212.'],
+    emoto: ['Електро: миттєвий момент, тиша.', 'Электро: мгновенный момент, тишина.'],
+    moto: ['Супермото 450: моторний, дорожня гума.', 'Супермото 450: моторный, дорожная резина.'],
+    sport: ['Спорт 600: високі оберти, обтічник.', 'Спорт 600: высокие обороты, обтекатель.'],
+    naked: ['Стрітфайтер 1000: дикий момент.', 'Стритфайтер 1000: дикий момент.'],
+  };
+  const money = n => A.fmtMoney(n);
+  const esc = s => A.esc(s);
+  const nm = o => A.nameOf(o);
+  let page = null, hist = [];
+
+  // ---------- мініатюра мотоцикла
+  function thumb(c, bike, tune, opt) {
+    const x = c.getContext('2d');
+    x.clearRect(0, 0, c.width, c.height);
+    const k = c.width / ((bike.wb + 340) * 1.0);
+    x.save(); x.translate(c.width * 0.2, c.height * 0.76); x.scale(k, k); x.translate(0, -bike.R);
+    A.DB.drawBike(x, bike, tune, { theta: 0, wheelAngle: 0, frontAngle: 0, sr: 0.2, sf: 0.1 }, Object.assign({ rider: false, res: 0.6 }, opt || {}));
+    x.restore();
+  }
+  function specOf(bike, tune) {
+    const D = A.D, sp = D.buildSpec(bike, tune, { power: 1, grip: 1, clutch: 1 });
+    const e = D.engOf(bike, tune), c = bike.carb ? D.CARB(tune.eq.carb) : null;
+    const g = sp.gears[sp.gears.length - 1], vmax = sp.rpmRed / 9.549 / g * sp.R * 3.6;
+    return { hp: D.hpOf(sp), mass: Math.round(sp.mass - 75), cc: e ? e.eng.cc : CC[bike.type] != null ? CC[bike.type] : bike.type === 'pit' ? 140 : bike.type === 'moto' ? 450 : 250, eng: e ? nm(e) : bike.electric ? 'Electric' : '—', carb: c ? nm(c) : bike.electric ? '—' : 'Inj.', gears: sp.cvt ? 'CVT' : sp.gears.length, vmax: Math.round(vmax) };
+  }
+
+  // ---------- браузер
+  function open(site, arg) { hist = []; go(site, arg); A.show('site'); }
+  function go(site, arg, noHist) {
+    if (page && !noHist) hist.push(page);
+    page = { site, arg };
+    const P = $('w-page'); P.scrollTop = 0;
+    P.className = 'bpage s-' + site;
+    const url = { salon: 'motodrive.ua/', parts: 'zapchasti.pro/', flea: 'baraholka.com.ua/moto', bike: 'motodrive.ua/bike/' }[site] + (arg && typeof arg === 'string' ? arg : '');
+    $('w-url').textContent = 'https://' + url;
+    ({ salon: salonPage, bike: bikePage, parts: partsPage, flea: fleaPage })[site](P, arg);
+  }
+  function back() { if (hist.length) { const p = hist.pop(); page = null; go(p.site, p.arg, true); } else A.show('city'); }
+
+  // ---------- МОТОСАЛОН
+  function salonPage(P, cat) {
+    cat = cat || 'all';
+    const save = A.save(), D = A.D;
+    const cats = ['all', 'moped', 'cross', 'scooter', 'classic', 'sport', 'electric'];
+    const list = D.BIKES.filter(b => cat === 'all' || CAT[b.type] === cat).sort((a, b) => a.price - b.price);
+    P.innerHTML = `<header class="sh"><div class="logo">MOTO<span>▲</span>DRIVE</div><nav>${cats.map(c => `<button class="nv${c === cat ? ' on' : ''}" data-cat="${c}">${esc(t(c))}</button>`).join('')}</nav><div class="bal">${esc(t('balance'))}: <b>${money(save.money)}</b></div></header>
+      ${cat === 'all' ? `<div class="hero"><div><small>${esc(t('hero'))}</small><h2>${esc(t('heroT'))}</h2></div><canvas width="360" height="180" id="hero-c"></canvas></div>` : ''}
+      <div class="grid">${list.map(b => {
+        const own = save.ownedBikes.includes(b.id), sp = specOf(b, A.tuneOf(b.id, true));
+        return `<article class="pc" data-b="${b.id}"><canvas width="300" height="170"></canvas>${/^(alpha|delta|izh)/.test(b.id) ? '<i class="badge">NEW</i>' : ''}<h3>${esc(nm(b))}</h3>
+          <ul class="tags"><li>${sp.cc ? sp.cc + ' см³' : '⚡'}</li><li>${sp.hp.toFixed(0)} к.с.</li><li>${sp.mass} кг</li><li>${sp.vmax} км/год</li></ul>
+          <div class="pr">${b.price ? money(b.price) : '$0'}</div><button class="bb${own ? ' own' : ''}" data-buy="${b.id}">${esc(own ? (save.current === b.id ? t('selected') : t('choose')) : t('buy'))}</button></article>`;
+      }).join('')}</div><footer class="sf">© MotoDrive · Доставка по всій країні · Гарантія 12 міс.</footer>`;
+    P.querySelectorAll('.nv').forEach(b => b.onclick = () => { A.click(); go('salon', b.dataset.cat === 'all' ? '' : b.dataset.cat); });
+    P.querySelectorAll('.pc').forEach(el => { const b = A.BIKE(el.dataset.b); thumb(el.querySelector('canvas'), b, A.tuneOf(b.id, true)); el.onclick = e => { if (e.target.dataset.buy) return; A.click(); go('bike', b.id); }; });
+    P.querySelectorAll('[data-buy]').forEach(el => el.onclick = () => buyBike(el.dataset.buy));
+    const hc = $('hero-c'); if (hc) { const b = A.BIKE('izh'); thumb(hc, b, A.tuneOf('izh', true)); }
+  }
+  function buyBike(id) {
+    const save = A.save(), b = A.BIKE(id);
+    if (save.ownedBikes.includes(id)) { save.current = id; A.persist(); A.ensureDemo(); A.toast(nm(b)); go(page.site, page.arg, true); return; }
+    A.confirm(`${t('buy')} ${nm(b)} — ${money(b.price)}?`, () => {
+      if (save.money < b.price) { A.toast(A.tr('notEnough')); return; }
+      save.money -= b.price; save.ownedBikes.push(id); A.tuneOf(id); save.current = id; A.persist(); A.cash(); A.updMoney(); A.ensureDemo(); A.toast(A.tr('bought'));
+      go(page.site, page.arg, true);
+    });
+  }
+  function bikePage(P, id) {
+    const b = A.BIKE(id), save = A.save(), own = save.ownedBikes.includes(id), tn = A.tuneOf(id, true), sp = specOf(b, tn);
+    const L = A.lang() === 'ru' ? 1 : 0;
+    P.innerHTML = `<header class="sh"><div class="logo">MOTO<span>▲</span>DRIVE</div><div class="crumbs">${esc(t('salon'))} › ${esc(t(CAT[b.type]))} › ${esc(nm(b))}</div><div class="bal">${esc(t('balance'))}: <b>${money(save.money)}</b></div></header>
+      <div class="pd"><div class="pimg"><canvas width="640" height="360"></canvas></div><div class="pinfo"><h1>${esc(nm(b))}</h1><p>${esc((DESC[id] || ['', ''])[L])}</p>
+      <div class="pr big">${money(b.price)}</div><button class="bb" data-buy="${id}">${esc(own ? (save.current === id ? t('selected') : t('choose')) : t('buy'))}</button>
+      <h3>${esc(t('specs'))}</h3><table class="spec">${[[t('engine'), sp.eng], [t('volume'), sp.cc ? sp.cc + ' см³' : '—'], [t('power'), sp.hp.toFixed(1) + ' к.с.'], [t('mass'), sp.mass + ' кг'], [t('carb'), sp.carb], [t('gears'), sp.gears], [t('topSpeed'), '≈ ' + sp.vmax + ' км/год']].map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table></div></div>`;
+    thumb(P.querySelector('canvas'), b, tn, { res: 1 });
+    P.querySelector('[data-buy]').onclick = () => buyBike(id);
+  }
+
+  // ---------- ЗАПЧАСТИНИ
+  const ICON_COL = { engine: '#9aa0aa', carb: '#c9a24a', exhaust: '#c9ccd4', intake: '#e3262b', tires: '#34353b', sprocket: '#ff8a00', chain: '#d9b45a', brakes: '#b9bcc4', suspension: '#ffcc00', clutch: '#1f6bff', plug: '#e8e9ee', oil: '#ffb000', cdi: '#2d6cff', kit: '#e3262b', cage: '#2a2b30' };
+  function icon(c, cat) {
+    const x = c.getContext('2d'), W = c.width, H = c.height, col = ICON_COL[cat] || '#8e929e';
+    x.clearRect(0, 0, W, H); x.save(); x.translate(W / 2, H / 2); x.scale(W / 130, W / 130); x.lineJoin = 'round'; x.lineCap = 'round'; x.strokeStyle = '#1b1c22'; x.lineWidth = 3;
+    const R = (w, h, f) => { x.fillStyle = f || col; x.beginPath(); x.roundRect ? x.roundRect(-w / 2, -h / 2, w, h, 6) : x.rect(-w / 2, -h / 2, w, h); x.fill(); x.stroke(); };
+    const C = (cx, cy, r, f) => { x.fillStyle = f || col; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); x.stroke(); };
+    if (cat === 'engine') { R(70, 46, '#a4a9b2'); x.save(); x.translate(18, -30); R(34, 30, '#b8bcc5'); for (let i = -10; i < 14; i += 6) { x.beginPath(); x.moveTo(-22, i); x.lineTo(22, i); x.stroke(); } x.restore(); C(-14, 4, 14, '#cfd2d9'); }
+    else if (cat === 'carb') { x.fillStyle = '#9aa0aa'; x.fillRect(-48, -8, 18, 16); x.strokeRect(-48, -8, 18, 16); R(56, 40); x.fillStyle = '#1b1c22'; x.beginPath(); x.arc(0, 0, 11, 0, 7); x.fill(); x.save(); x.translate(4, -30); R(22, 20, '#d9dbe0'); x.restore(); x.save(); x.translate(0, 30); R(40, 20, '#b0b3ba'); x.restore(); x.fillStyle = '#9aa0aa'; x.fillRect(28, -8, 18, 16); x.strokeRect(28, -8, 18, 16); }
+    else if (cat === 'exhaust') { x.rotate(-0.25); R(86, 28); x.fillStyle = '#111'; x.beginPath(); x.ellipse(43, 0, 6, 12, 0, 0, 7); x.fill(); }
+    else if (cat === 'intake') { x.fillStyle = col; x.beginPath(); x.moveTo(20, -14); x.lineTo(-34, -26); x.quadraticCurveTo(-46, 0, -34, 26); x.lineTo(20, 14); x.closePath(); x.fill(); x.stroke(); }
+    else if (cat === 'tires') { C(0, 0, 40, '#34353b'); C(0, 0, 26, '#c9ccd4'); C(0, 0, 8, '#55585f'); }
+    else if (cat === 'sprocket' || cat === 'chain') { x.fillStyle = col; x.beginPath(); for (let i = 0; i < 40; i++) { const a = i * Math.PI / 20, r = i % 2 ? 38 : 32; x.lineTo(Math.cos(a) * r, Math.sin(a) * r); } x.closePath(); x.fill(); x.stroke(); C(0, 0, 12, '#d9dbe0'); }
+    else if (cat === 'brakes') { C(0, 0, 38, '#b9bcc4'); C(0, 0, 16, '#5c5f68'); x.fillStyle = '#e3262b'; x.fillRect(16, -26, 22, 30); x.strokeRect(16, -26, 22, 30); }
+    else if (cat === 'suspension') { x.strokeStyle = col; x.lineWidth = 6; x.beginPath(); for (let i = 0; i <= 12; i++) x.lineTo(i % 2 ? 14 : -14, -36 + i * 6); x.stroke(); }
+    else if (cat === 'plug') { R(14, 40, '#f2f2f2'); x.translate(0, 26); R(22, 16, '#c9ccd4'); }
+    else if (cat === 'oil') { R(46, 60); x.fillStyle = '#fff'; x.font = '900 14px sans-serif'; x.textAlign = 'center'; x.fillText('OIL', 0, 6); }
+    else if (cat === 'cdi') { R(56, 38); x.fillStyle = '#39ff14'; x.fillRect(10, -8, 8, 6); }
+    else { R(60, 44); }
+    x.restore();
+  }
+  function shadeC(h) { return h; }
+  function partsPage(P, arg) {
+    const D = A.D, save = A.save(), L = D.L[A.lang()] || D.L.ua;
+    const st = page.state || (page.state = { bike: save.current, cat: arg || 'engine', q: '' });
+    if (!save.ownedBikes.includes(st.bike)) st.bike = save.current;
+    const bike = A.BIKE(st.bike), tune = A.tuneOf(bike.id);
+    const cats = D.GROUPS.engine.concat(D.GROUPS.chassis, D.GROUPS.look).filter(c => !D.PARTS[c].color);
+    const fitsCat = c => D.catFits(c, bike);
+    let items = [];
+    const q = st.q.trim().toLowerCase();
+    for (const c of (q ? cats : [st.cat])) for (const it of D.PARTS[c].items) {
+      if (it.price === 0 && !(c === 'engine' || c === 'carb')) continue;
+      if (q && !nm(it).toLowerCase().includes(q)) continue;
+      items.push([c, it]);
+    }
+    P.innerHTML = `<header class="sh"><div class="logo">ZAP<span>⚙</span>CHASTI.PRO</div><input class="srch" id="p-q" placeholder="${esc(t('search'))}" value="${esc(st.q)}"><div class="bal">${esc(t('balance'))}: <b>${money(save.money)}</b></div></header>
+      <div class="pbar">${esc(t('forBike'))}: <select id="p-bike">${save.ownedBikes.map(id => `<option value="${id}"${id === st.bike ? ' selected' : ''}>${esc(nm(A.BIKE(id)))}</option>`).join('')}</select></div>
+      <div class="pl"><aside>${cats.map(c => `<button class="sc${c === st.cat && !q ? ' on' : ''}${fitsCat(c) ? '' : ' no'}" data-c="${c}">${esc(L.cats[c] || c)}</button>`).join('')}</aside>
+      <div class="grid">${items.map(([c, it]) => {
+        const fit = fitsCat(c) && D.itemFits(it, bike), own = tune.owned[c] && tune.owned[c].includes(it.id), eq = tune.eq[c] === it.id;
+        const extra = c === 'engine' ? `${it.eng.cc} см³ · ${(it.eng.T * it.eng.pk / 7023).toFixed(0)} к.с.` : c === 'carb' ? `Ø ${it.d} мм${it.flat ? ' · flat slide' : ''}` : A.effText(it).replace(/^ · /, '');
+        return `<article class="pc pp"><canvas width="260" height="190"></canvas><h3>${esc(nm(it))}</h3><div class="ex">${extra}</div><div class="fit ${fit ? 'y' : 'n'}">${esc(fit ? t('fits') : t('notFits'))}</div>
+          <div class="pr">${money(it.price)}</div><button class="bb${own ? ' own' : ''}" data-c="${c}" data-i="${it.id}" ${fit && !eq ? '' : 'disabled'}>${esc(eq ? t('installed') : own ? t('install') : t('buy'))}</button></article>`;
+      }).join('')}</div></div><footer class="sf">© Zapchasti.PRO · Відправка в день замовлення</footer>`;
+    P.querySelectorAll('.pp canvas').forEach((c, i) => icon(c, items[i][0]));
+    P.querySelectorAll('.sc').forEach(b => b.onclick = () => { A.click(); st.cat = b.dataset.c; st.q = ''; partsPage(P); });
+    $('p-bike').onchange = e => { st.bike = e.target.value; partsPage(P); };
+    const qi = $('p-q'); qi.oninput = () => { st.q = qi.value; clearTimeout(qi._t); qi._t = setTimeout(() => { partsPage(P); const n = $('p-q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 350); };
+    P.querySelectorAll('.bb[data-c]').forEach(b => b.onclick = () => buyPart(bike, tune, b.dataset.c, b.dataset.i, () => partsPage(P)));
+  }
+  function buyPart(bike, tune, cat, id, done) {
+    const D = A.D, save = A.save(), it = D.PARTS[cat].items.find(i => i.id === id);
+    const apply = () => {
+      tune.eq[cat] = id;
+      if (cat === 'carb') { tune.ct = Object.assign({ clip: 3, ign: 0 }, tune.ct, { jet: it.j0 }); tune.carbClog = false; A.toast(t('boughtCarb')); }
+      else if (cat === 'engine') { tune.ew = tune.ew || {}; A.toast(t('boughtEng')); }
+      else A.toast(A.tr('bought'));
+      A.persist(); A.refreshSpec(); A.ensureDemo(); done && done();
+    };
+    if (tune.owned[cat].includes(id)) { A.click(); apply(); return; }
+    A.confirm(`${t('buy')}: ${nm(it)} — ${money(it.price)}?`, () => {
+      if (save.money < it.price) { A.toast(A.tr('notEnough')); return; }
+      save.money -= it.price; tune.owned[cat].push(id); if (cat === 'engine') { tune.ew = tune.ew || {}; tune.ew[id] = 0; } A.cash(); A.updMoney(); apply();
+    });
+  }
+
+  // ---------- БАРАХОЛКА
+  const CITIES = ['Київ', 'Львів', 'Харків', 'Одеса', 'Дніпро', 'Вінниця', 'Полтава', 'Житомир', 'Черкаси', 'Рівне', 'Суми', 'Чернігів'];
+  const NAMES = ['Сергій', 'Олег', 'Діма', 'Андрій', 'Макс', 'Вова', 'Саня', 'Ігор', 'Женя', 'Роман', 'Петро', 'Юра'];
+  function rng(seed) { let s = seed % 2147483647; if (s <= 0) s += 2147483646; return () => (s = s * 16807 % 2147483647) / 2147483647; }
+  function genFlea(seed) {
+    const D = A.D, r = rng(seed), pool = D.BIKES.filter(b => b.price > 0), out = [];
+    for (let i = 0; i < 9; i++) {
+      const b = pool[(r() * pool.length) | 0], L = {};
+      L.id = b.id; L.key = seed + '_' + i;
+      L.hp = { frame: 1, arm: 1, fork: 1, tire: 1 }; L.iss = []; let pen = 0;
+      const roll = p => r() < p;
+      if (roll(0.2)) { L.hp.frame = 0.3 + r() * 0.35; L.iss.push('issFrame'); pen += 0.18; }
+      if (roll(0.2)) { L.hp.arm = 0.3 + r() * 0.35; L.iss.push('issArm'); pen += 0.1; }
+      if (roll(0.28)) { L.hp.fork = 0.25 + r() * 0.45; L.iss.push('issFork'); pen += 0.12; }
+      if (roll(0.25)) { L.hp.tire = 0.15; L.iss.push('issTire'); pen += 0.04; }
+      if (!b.electric && roll(0.35)) { L.ew = 0.45 + r() * 0.45; L.iss.push('issEng'); pen += 0.22; }
+      if (b.carb && roll(0.3)) { L.clog = true; L.iss.push('issCarb'); pen += 0.06; }
+      if (roll(0.3)) { L.wear = 0.3 + r() * 0.6; L.iss.push('issFender'); pen += 0.03; }
+      L.dirt = roll(0.7) ? 0.5 + r() * 0.5 : r() * 0.3; if (L.dirt > 0.7) L.iss.push('issDirt');
+      L.mods = {};
+      if (roll(0.3)) { const ex = ['straight', 'carbon', 'titan'][(r() * 3) | 0]; if (!b.electric) L.mods.exhaust = ex; }
+      if (roll(0.25)) L.mods.tires = 'sport';
+      if (roll(0.2) && b.id !== 'scooter' && !b.electric) L.mods.guards = 'both';
+      if (b.mount === 'hor' && roll(0.25)) { L.mods.carb = 'pz26'; L.jet = 108; }
+      L.km = Math.round((3 + r() * 70) * 1000 / 100) * 100;
+      L.year = b.id === 'izh' ? 1984 + ((r() * 8) | 0) : 2010 + ((r() * 14) | 0);
+      L.city = CITIES[(r() * CITIES.length) | 0]; L.seller = NAMES[(r() * NAMES.length) | 0];
+      L.price = Math.max(150, Math.round(b.price * (0.42 + r() * 0.2) * (1 - Math.min(0.6, pen)) / 10) * 10);
+      L.paint = r() < 0.35 ? D.COLORS[(r() * D.COLORS.length) | 0] : null;
+      out.push(L);
+    }
+    return out;
+  }
+  function fleaTune(L) {
+    const D = A.D, b = A.BIKE(L.id), tn = D.defaultTune(b);
+    tn.hp = Object.assign({}, L.hp); tn.dirt = L.dirt; tn.wear = L.wear || 0; tn.carbClog = !!L.clog;
+    if (L.ew && b.engine) tn.ew[b.engine] = L.ew; else if (L.ew) tn.ew._ = L.ew;
+    for (const c in L.mods) { if (D.PARTS[c] && D.catFits(c, b)) { if (!tn.owned[c].includes(L.mods[c])) tn.owned[c].push(L.mods[c]); tn.eq[c] = L.mods[c]; } }
+    if (L.jet) tn.ct.jet = L.jet;
+    if (L.paint) { tn.eq.paint = L.paint; tn.owned.paint.push(L.paint); }
+    return tn;
+  }
+  function fleaPage(P, arg) {
+    const save = A.save();
+    const slot = Math.floor(Date.now() / 600000);
+    if (!save.flea || (save.flea.slot !== slot && !save.flea.manual)) save.flea = { slot, seed: slot * 7 + 13, gone: [] };
+    const list = genFlea(save.flea.seed).filter(L => !save.flea.gone.includes(L.key));
+    if (arg === 'sell') return sellPage(P);
+    P.innerHTML = `<header class="sh"><div class="logo">baraholka</div><div class="bal">${esc(t('balance'))}: <b>${money(save.money)}</b></div><button class="hb" id="f-sell">${esc(t('sell'))}</button><button class="hb" id="f-ref">↻ ${esc(t('refresh'))}</button></header>
+      <h2 class="fh">${esc(t('fleaT'))} · ${list.length}</h2><div class="fl">${list.map(L => {
+        const b = A.BIKE(L.id), have = save.ownedBikes.includes(L.id);
+        return `<article class="ad" data-k="${L.key}"><canvas width="260" height="150"></canvas><div class="ai"><h3>${esc(nm(b))}, ${L.year} ${esc(t('year'))} <small>${esc(t('bargain'))}</small></h3>
+          <div class="meta">${L.km.toLocaleString('uk-UA')} ${esc(t('km'))} · ${esc(L.city)} · ${esc(L.seller)}</div>
+          <div class="iss">${L.iss.length ? L.iss.map(k => `<span class="bad">${esc(t(k))}</span>`).join('') : `<span class="ok">${esc(t('issOk'))}</span>`}${Object.keys(L.mods).length ? `<span class="mod">${esc(t('bonusParts'))}</span>` : ''}</div></div>
+          <div class="ap"><div class="pr">${money(L.price)}</div><button class="bb" data-k="${L.key}" ${have ? 'disabled' : ''}>${esc(have ? t('haveIt') : t('buy'))}</button></div></article>`;
+      }).join('')}</div>`;
+    P.querySelectorAll('.ad').forEach((el, i) => { const L = list[i]; thumb(el.querySelector('canvas'), A.BIKE(L.id), fleaTune(L), { hp: L.hp, wear: L.wear || 0, dirt: L.dirt }); });
+    $('f-ref').onclick = () => { A.click(); save.flea = { slot, seed: (Date.now() / 1000 | 0) % 100000 + 17, gone: [], manual: true }; A.persist(); fleaPage(P); };
+    $('f-sell').onclick = () => { A.click(); go('flea', 'sell'); };
+    P.querySelectorAll('.bb[data-k]').forEach(b => b.onclick = () => {
+      const L = list.find(x => x.key === b.dataset.k), bike = A.BIKE(L.id);
+      A.confirm(`${t('buy')} ${nm(bike)} (${L.year}) — ${money(L.price)}?`, () => {
+        if (save.money < L.price) { A.toast(A.tr('notEnough')); return; }
+        save.money -= L.price; save.ownedBikes.push(L.id); save.bikes[L.id] = fleaTune(L); save.current = L.id; save.flea.gone.push(L.key);
+        A.persist(); A.cash(); A.updMoney(); A.ensureDemo(); A.toast(t('boughtUsed')); fleaPage(P);
+      });
+    });
+  }
+  function bikeValue(id) {
+    const D = A.D, b = A.BIKE(id), tn = A.tuneOf(id);
+    let parts = 0; for (const c in D.PARTS) { const P = D.PARTS[c]; if (P.color) continue; for (const pid of tn.owned[c] || []) { const it = P.items.find(i => i.id === pid); if (it) parts += it.price; } }
+    const e = D.engOf(b, tn), hp = tn.hp || {}, cond = ((hp.frame || 1) + (hp.arm || 1) + (hp.fork || 1) + (hp.tire || 1)) / 4 * (1 - 0.5 * (e ? (tn.ew || {})[e.id] || 0 : 0)) * (1 - 0.2 * (tn.dirt || 0));
+    return Math.max(50, Math.round((b.price * 0.5 + parts * 0.3) * cond / 10) * 10);
+  }
+  function sellPage(P) {
+    const save = A.save();
+    P.innerHTML = `<header class="sh"><div class="logo">baraholka</div><div class="bal">${esc(t('balance'))}: <b>${money(save.money)}</b></div></header>
+      <h2 class="fh">${esc(t('sellT'))}</h2><div class="fl">${save.ownedBikes.map(id => `<article class="ad"><canvas width="260" height="150" data-id="${id}"></canvas><div class="ai"><h3>${esc(nm(A.BIKE(id)))}</h3></div><div class="ap"><button class="bb" data-s="${id}" ${save.ownedBikes.length < 2 ? 'disabled' : ''}>${esc(t('sellBtn'))} ${money(bikeValue(id))}</button></div></article>`).join('')}</div>`;
+    P.querySelectorAll('canvas[data-id]').forEach(c => thumb(c, A.BIKE(c.dataset.id), A.tuneOf(c.dataset.id)));
+    P.querySelectorAll('[data-s]').forEach(b => b.onclick = () => {
+      const id = b.dataset.s;
+      if (save.ownedBikes.length < 2) { A.toast(t('lastBike')); return; }
+      const v = bikeValue(id);
+      A.confirm(`${t('sellBtn')} ${money(v)}?`, () => {
+        save.money += v; save.ownedBikes = save.ownedBikes.filter(x => x !== id); delete save.bikes[id];
+        if (save.current === id) save.current = save.ownedBikes[0];
+        A.persist(); A.cash(); A.updMoney(); A.ensureDemo(); A.toast(t('sold')); sellPage(P);
+      });
+    });
+  }
+
+  // ---------- МИЙКА
+  const GW = 72, GH = 46;
+  const W = { on: false, mask: null, wgt: null, foam: [], d0: 0, paid: false, rinse: 0, ptr: null, done: false };
+  function openWash() {
+    A.show('wash');
+    const tune = A.tuneOf(A.save().current);
+    W.on = true; W.d0 = tune.dirt || 0; W.paid = false; W.done = false; W.rinse = 0; W.foam = []; W.ptr = null;
+    W.mask = new Float32Array(GW * GH).fill(1); W.wgt = null; W.spr = null;
+    $('wash-go').textContent = t('washStart') + ' — $15'; $('wash-go').disabled = W.d0 < 0.03; $('wash-rinse').disabled = true;
+    $('wash-t').textContent = t('washT'); $('wash-h').textContent = W.d0 < 0.03 ? t('washAlready') : t('washHint');
+    updWash();
+    requestAnimationFrame(washLoop);
+  }
+  function washLayout() {
+    const c = $('wcv'), r = c.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+    const w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    const bike = A.BIKE(A.save().current), DB = A.DB;
+    const k = Math.min(w / (DB.SP.w * 1.1), h / (DB.SP.h * 1.5));
+    return { c, w, h, k, ox: w / 2 - (DB.SP.x0 + DB.SP.w / 2) * k, oy: h * 0.5 - (DB.SP.y0 + DB.SP.h / 2) * k + bike.R * k * 0.2, bike };
+  }
+  function cleanness() {
+    if (!W.wgt) return 0;
+    let a = 0, b = 0; for (let i = 0; i < W.mask.length; i++) { a += W.mask[i] * W.wgt[i]; b += W.wgt[i]; }
+    return 1 - a / Math.max(1e-6, b);
+  }
+  function updWash() {
+    const cl = W.d0 < 0.03 ? 1 : cleanness();
+    $('wash-p').style.width = Math.round(cl * 100) + '%';
+    $('wash-pt').textContent = `${t('washClean')}: ${Math.round(cl * 100)}%`;
+    if (W.paid && !W.done && cl > 0.95) $('wash-rinse').disabled = false;
+  }
+  function washLoop(ts) {
+    if (!W.on) return;
+    const L = washLayout(), x = L.c.getContext('2d'), DB = A.DB, save = A.save(), tune = A.tuneOf(save.current), bike = L.bike;
+    // фон: бокс мийки
+    const g = x.createLinearGradient(0, 0, 0, L.h); g.addColorStop(0, '#1d3c5a'); g.addColorStop(0.62, '#2b5779'); g.addColorStop(0.62, '#596470'); g.addColorStop(1, '#3a424c');
+    x.fillStyle = g; x.fillRect(0, 0, L.w, L.h);
+    x.strokeStyle = 'rgba(255,255,255,0.06)'; x.lineWidth = 2; const tz = L.h / 14; for (let y = 0; y < L.h * 0.62; y += tz) { x.beginPath(); x.moveTo(0, y); x.lineTo(L.w, y); x.stroke(); }
+    for (let xx = 0; xx < L.w; xx += tz * 1.6) { x.beginPath(); x.moveTo(xx, 0); x.lineTo(xx, L.h * 0.62); x.stroke(); }
+    x.fillStyle = 'rgba(160,210,255,0.08)'; for (let i = 0; i < 9; i++) x.fillRect((i * 137 + ts * 0.05) % L.w, 0, 2, L.h * 0.62);
+    // мотоцикл
+    const res = Math.min(2, L.k * 1.4);
+    const spr = DB.getSprite(bike, tune, res); if (!spr) { requestAnimationFrame(washLoop); return; }
+    if (W.spr !== spr) { W.spr = spr; W.wgt = sampleWeights(spr); W.tmp = document.createElement('canvas'); W.tmp.width = spr.c.width; W.tmp.height = spr.c.height; W.mc = document.createElement('canvas'); W.mc.width = GW; W.mc.height = GH; }
+    x.save(); x.translate(L.ox, L.oy); x.scale(L.k, L.k);
+    x.fillStyle = 'rgba(0,0,0,0.35)'; x.beginPath(); x.ellipse(bike.wb / 2, bike.R, bike.wb * 0.75, 18, 0, 0, 7); x.fill();
+    x.translate(0, 0);
+    DB.drawBike(x, bike, tune, { theta: 0, wheelAngle: 0, frontAngle: 0, sr: 0.2, sf: 0.1 }, { rider: false, res, dirt: 0 });
+    // бруд × маска
+    if (W.d0 > 0.02) {
+      const mx = W.mc.getContext('2d'), id = mx.createImageData(GW, GH);
+      for (let i = 0; i < W.mask.length; i++) { id.data[i * 4 + 3] = Math.round(W.mask[i] * 255); }
+      mx.putImageData(id, 0, 0);
+      const tx = W.tmp.getContext('2d'); tx.globalCompositeOperation = 'copy'; tx.drawImage(DB.dirtLayer(spr), 0, 0);
+      tx.globalCompositeOperation = 'destination-in'; tx.imageSmoothingEnabled = true; tx.drawImage(W.mc, 0, 0, W.tmp.width, W.tmp.height); tx.globalCompositeOperation = 'source-over';
+      x.globalAlpha = Math.min(1, W.d0 * 1.1); x.drawImage(W.tmp, DB.SP.x0, DB.SP.y0, DB.SP.w, DB.SP.h); x.globalAlpha = 1;
+    }
+    // піна
+    const dt = 1 / 60;
+    for (const f of W.foam) { f.life -= dt * (W.rinse > 0 ? 3 : 0.05); }
+    W.foam = W.foam.filter(f => f.life > 0);
+    for (const f of W.foam) {
+      x.fillStyle = `rgba(255,255,255,${Math.min(0.85, f.life)})`; x.beginPath(); x.arc(f.x, f.y + (W.rinse > 0 ? (1 - f.life) * 60 : 0), f.r, 0, 7); x.fill();
+      x.strokeStyle = `rgba(170,200,230,${Math.min(0.6, f.life)})`; x.lineWidth = 2; x.stroke();
+    }
+    x.restore();
+    // струмінь води
+    if (W.rinse > 0) {
+      W.rinse -= dt;
+      const sx = L.w * (1.1 - (1.2 - W.rinse) / 1.2 * 1.2);
+      x.strokeStyle = 'rgba(180,225,255,0.55)'; x.lineWidth = 14 * (L.k + 0.5);
+      for (let i = 0; i < 4; i++) { x.beginPath(); x.moveTo(L.w * 0.5 + i * 40, -10); x.quadraticCurveTo(sx, L.h * 0.2, sx + i * 30 - 40, L.h * 0.8); x.stroke(); }
+      if (W.rinse <= 0) finishWash();
+    }
+    // губка
+    if (W.ptr && W.paid && !W.done) {
+      x.save(); x.translate(W.ptr[0], W.ptr[1]); x.rotate(-0.15);
+      const sw = 90 * Math.max(0.6, L.k * 1.4), sh = sw * 0.6;
+      x.fillStyle = '#ffd23a'; x.strokeStyle = '#7a5a00'; x.lineWidth = 3; x.beginPath(); x.roundRect ? x.roundRect(-sw / 2, -sh / 2, sw, sh, 12) : x.rect(-sw / 2, -sh / 2, sw, sh); x.fill(); x.stroke();
+      x.fillStyle = '#3aa84a'; x.fillRect(-sw / 2, -sh / 2, sw, sh * 0.22);
+      x.fillStyle = 'rgba(160,120,0,0.5)'; for (let i = 0; i < 14; i++) { x.beginPath(); x.arc(-sw / 2 + ((i * 37) % sw), -sh * 0.15 + ((i * 23) % (sh * 0.6)), 3, 0, 7); x.fill(); }
+      x.restore();
+    }
+    requestAnimationFrame(washLoop);
+  }
+  function sampleWeights(spr) {
+    const c = document.createElement('canvas'); c.width = GW; c.height = GH;
+    const x = c.getContext('2d'); x.drawImage(spr.c, 0, 0, GW, GH);
+    const d = x.getImageData(0, 0, GW, GH).data, w = new Float32Array(GW * GH);
+    for (let i = 0; i < w.length; i++) w[i] = d[i * 4 + 3] > 40 ? 1 : 0;
+    return w;
+  }
+  function scrub(px, py, dist) {
+    const L = washLayout(), DB = A.DB, dpr = L.c.width / L.c.getBoundingClientRect().width;
+    const sx = px * dpr, sy = py * dpr; W.ptr = [sx, sy];
+    if (!W.paid || W.done) return;
+    const lx = (sx - L.ox) / L.k, ly = (sy - L.oy) / L.k;
+    const gx = (lx - DB.SP.x0) / DB.SP.w * GW, gy = (ly - DB.SP.y0) / DB.SP.h * GH;
+    const rad = 3.2, amt = Math.min(0.5, 0.05 + dist * 0.012);
+    for (let j = Math.floor(gy - rad); j <= gy + rad; j++) for (let i = Math.floor(gx - rad); i <= gx + rad; i++) {
+      if (i < 0 || j < 0 || i >= GW || j >= GH) continue;
+      const d = Math.hypot(i + 0.5 - gx, j + 0.5 - gy); if (d > rad) continue;
+      const k = j * GW + i; W.mask[k] = Math.max(0, W.mask[k] - amt * (1 - d / rad * 0.6));
+    }
+    if (W.foam.length < 400 && Math.random() < 0.8) for (let n = 0; n < 2; n++) W.foam.push({ x: lx + (Math.random() - 0.5) * 70, y: ly + (Math.random() - 0.5) * 40, r: 5 + Math.random() * 12, life: 1 });
+    if (Math.random() < 0.15) A.click();
+    updWash();
+  }
+  function finishWash() {
+    const save = A.save(), tune = A.tuneOf(save.current);
+    tune.dirt = 0; W.done = true; W.foam = []; W.mask.fill(0); W.d0 = 0;
+    A.persist(); A.refreshSpec(); A.ensureDemo(); A.toast(t('washDone')); A.cash();
+    $('wash-rinse').disabled = true; $('wash-h').textContent = '✨ ' + t('washDone'); updWash();
+  }
+  function bindWash() {
+    const c = $('wcv'); let last = null;
+    c.addEventListener('pointerdown', e => { c.setPointerCapture(e.pointerId); last = [e.offsetX, e.offsetY]; scrub(e.offsetX, e.offsetY, 0); });
+    c.addEventListener('pointermove', e => { const d = last ? Math.hypot(e.offsetX - last[0], e.offsetY - last[1]) : 0; if (e.buttons || e.pointerType === 'touch') { if (last) scrub(e.offsetX, e.offsetY, d); } else W.ptr = [e.offsetX * (c.width / c.getBoundingClientRect().width), e.offsetY * (c.height / c.getBoundingClientRect().height)]; last = [e.offsetX, e.offsetY]; });
+    c.addEventListener('pointerup', () => { last = null; });
+    $('wash-go').onclick = () => {
+      const save = A.save();
+      if (save.money < 15) { A.toast(A.tr('notEnough')); return; }
+      save.money -= 15; A.updMoney(); A.cash(); A.persist(); W.paid = true; $('wash-go').disabled = true; $('wash-h').textContent = t('washHint');
+    };
+    $('wash-rinse').onclick = () => { A.click(); W.rinse = 1.2; $('wash-rinse').disabled = true; };
+    $('wash-back').onclick = () => { W.on = false; A.click(); A.show('city'); };
+  }
+
+  // ---------- налаштування карбюратора (гараж → двигун)
+  function carbPanel(list, bike, tune, rebuild) {
+    const D = A.D;
+    if (!bike.carb && !bike.mount) return;
+    const e = D.engOf(bike, tune), ewv = e ? ((tune.ew || {})[e.id] || 0) : ((tune.ew || {})._ || 0);
+    let html = '';
+    if (!bike.electric) {
+      const cost = Math.round(((e ? e.price : bike.price * 0.15) * 0.45 * ewv + 40) / 10) * 10;
+      html += `<div class="cat"><h3>${esc(t('engState'))}: ${Math.round((1 - ewv) * 100)}%</h3>${ewv >= 1 ? `<div class="note warn">${esc(t('seized'))}</div>` : ''}${ewv > 0.02 ? `<button class="act" id="eng-oh">${esc(t('overhaul'))} — ${money(cost)}</button>` : ''}</div>`;
+      list.insertAdjacentHTML('beforeend', html);
+      const ob = $('eng-oh'); if (ob) ob.onclick = () => { const s = A.save(); if (s.money < cost) { A.toast(A.tr('notEnough')); return; } s.money -= cost; tune.ew = tune.ew || {}; tune.ew[e ? e.id : '_'] = 0; A.persist(); A.updMoney(); A.cash(); A.refreshSpec(); A.toast(A.tr('repaired')); rebuild(); };
+    }
+    if (!bike.carb) return;
+    const cc = D.carbCalc(bike, tune), ct = tune.ct || (tune.ct = { jet: cc.jo, clip: 3, ign: 0 });
+    const mixTxt = cc.eMid < -0.1 ? t('veryLean') : cc.eMid < -0.03 ? t('lean') : cc.eMid > 0.12 ? t('veryRich') : cc.eMid > 0.04 ? t('rich') : t('ok');
+    const mixCls = Math.abs(cc.eMid) <= 0.04 ? 'good' : Math.abs(cc.eMid) > 0.1 ? 'bad' : 'meh';
+    const sz = cc.r < 0.85 ? t('small') : cc.r > 1.25 ? t('big') : t('good');
+    const warns = [];
+    if (cc.heat > 0.05) warns.push(t('warnHeat')); if (cc.bog > 0.05) warns.push(t('warnBog')); if (cc.hic > 0.05) warns.push(t('warnHic')); if (cc.smoke > 0.05) warns.push(t('warnSmoke'));
+    if (tune.carbClog) warns.unshift(t('carbClog'));
+    const jetMin = Math.max(40, Math.round(cc.jo * 0.6 / 2) * 2), jetMax = Math.round(cc.jo * 1.45 / 2) * 2;
+    list.insertAdjacentHTML('beforeend', `<div class="cat carbp"><h3>${esc(t('carbT'))}: ${esc(nm(D.CARB(tune.eq.carb)))}</h3>
+      <div class="note">${esc(t('carbSize'))}: <b>${esc(sz)}</b> (Ø${D.CARB(tune.eq.carb).d} / ${e ? e.eng.d : '—'} мм) · ${esc(A.tr('power'))}: <b>${Math.round(cc.pf * 100)}%</b></div>
+      <div class="row"><label>${esc(t('jet'))}</label><input type="range" data-ct="jet" min="${jetMin}" max="${jetMax}" step="2" value="${ct.jet}"><span class="rv">#${ct.jet}</span></div>
+      <div class="row"><label>${esc(t('clip'))}</label><input type="range" data-ct="clip" min="1" max="5" step="1" value="${ct.clip || 3}"><span class="rv">${ct.clip || 3}</span></div>
+      <div class="row"><label>${esc(t('ign'))}</label><input type="range" data-ct="ign" min="-10" max="10" step="1" value="${ct.ign || 0}"><span class="rv">${(ct.ign > 0 ? '+' : '') + (ct.ign || 0)}° ${ct.ign > 0 ? esc(t('advance')) : ct.ign < 0 ? esc(t('retard')) : ''}</span></div>
+      <div class="note">${esc(t('mix'))}: <b class="mx ${mixCls}">${esc(mixTxt)}</b></div>
+      ${warns.map(w => `<div class="note warn">⚠ ${esc(w)}</div>`).join('')}
+      <div class="note">${esc(t('recJet'))} #${cc.jo - 4}…#${cc.jo + 4}</div>
+      ${tune.carbClog ? `<button class="act" id="carb-clean">${esc(t('cleanCarb'))} — $60</button>` : ''}
+      <button class="act alt" id="carb-rec">${esc(t('resetCarb'))}</button></div>`);
+    list.querySelectorAll('[data-ct]').forEach(inp => inp.onchange = inp.oninput = ev => {
+      ct[inp.dataset.ct] = +inp.value; A.persist(); A.refreshSpec();
+      if (ev.type === 'change') rebuild(); else inp.nextElementSibling.textContent = inp.dataset.ct === 'jet' ? '#' + inp.value : inp.dataset.ct === 'ign' ? (inp.value > 0 ? '+' : '') + inp.value + '°' : inp.value;
+    });
+    const cb = $('carb-clean'); if (cb) cb.onclick = () => { const s = A.save(); if (s.money < 60) { A.toast(A.tr('notEnough')); return; } s.money -= 60; tune.carbClog = false; A.persist(); A.updMoney(); A.cash(); A.refreshSpec(); rebuild(); };
+    $('carb-rec').onclick = () => { const s = A.save(); if (s.money < 40) { A.toast(A.tr('notEnough')); return; } s.money -= 40; tune.ct = { jet: cc.jo, clip: D.clipOpt(tune), ign: D.ignOpt(tune) }; A.persist(); A.updMoney(); A.refreshSpec(); rebuild(); };
+  }
+
+  // ---------- хаб «Місто»
+  function bindCity() {
+    $('c-salon').onclick = () => { A.click(); open('salon'); };
+    $('c-parts').onclick = () => { A.click(); open('parts'); };
+    $('c-flea').onclick = () => { A.click(); open('flea'); };
+    $('c-wash').onclick = () => { A.click(); openWash(); };
+    $('c-back').onclick = () => { A.click(); A.show('menu'); };
+    $('w-back').onclick = () => { A.click(); back(); };
+    $('w-close').onclick = () => { A.click(); A.show('city'); };
+  }
+  function applyLang() {
+    for (const [id, k] of [['c-title', 'cityT'], ['c-salon-t', 'salon'], ['c-parts-t', 'parts'], ['c-flea-t', 'flea'], ['c-wash-t', 'wash'], ['c-salon-s', 'salonSub'], ['c-parts-s', 'partsSub'], ['c-flea-s', 'fleaSub'], ['c-wash-s', 'washSub'], ['b-city', 'city'], ['wash-rinse', 'washRinse']]) { const el = $(id); if (el) el.textContent = t(k); }
+    const d = A.save().bikes[A.save().current]; const el = $('c-wash-d'); if (el && d) el.textContent = `${t('washDirt')}: ${Math.round((d.dirt || 0) * 100)}%`;
+  }
+  window.Shop = {
+    init(api) { A = api; bindCity(); bindWash(); applyLang(); },
+    applyLang, carbPanel, open, openWash, t, stopWash() { W.on = false; },
+  };
+})();
