@@ -27,7 +27,7 @@
       crashed: false, crashReason: '',
       wheelieDist: 0, wheelieTime: 0, bestWheelie: 0, totalWheelie: 0,
       maxTheta: 0, landed: 0, clutchEng: 1, Te: 0, Tcl: 0,
-      limiter: false, backfire: 0, thE: 0, engWear: spec.engWear || 0, heatT: 0, pop: 0, bogT: 0,
+      limiter: false, backfire: 0, thE: 0, stalled: !spec.electric && !spec.god && (!!spec.noStart || Math.random() > (spec.startQ != null ? spec.startQ : 1)), crankT: 0, stallT: 0, floodT: 0, wet: 0, stallWhy: spec.noStart || '', starts: 0, engWear: spec.engWear || 0, heatT: 0, pop: 0, bogT: 0,
       bend: 0, scrape: 0, pen: 0, wear: spec.wear || 0, wear0: spec.wear || 0,
       // рельєф: висота заднього контакту, вертикальна швидкість, політ
       y: 0, vy: 0, cool: 0, air: false, thW: 0, phi: 0, airT: 0, airX0: 0, landN: 0, lastLand: null,
@@ -67,7 +67,30 @@
     let hicK = 1;
     if (sp.hic > 0 && tin > 0.5) { s.heatT += dt; const n = Math.sin(s.heatT * 37) * Math.sin(s.heatT * 13.7); if (n > 1 - sp.hic * 0.9) { hicK = 0.35; s.pop = 0.05; } }
     if (s.pop > 0) s.pop -= dt;
-    const t = s.thE * (1 - Math.min(0.7, s.bogT * sp.bog * 2)) * hicK;
+    // --- заглух / заводиться / захлинається (налаштування карба, запалювання, розточки)
+    if (!sp.electric && !sp.god) {
+      if (s.stalled) {
+        if (tin > 0.15) { // газ = стартер: крутимо ~0.7 с, тоді або схопив, або ні
+          s.crankT += dt;
+          if (s.crankT > 0.7) {
+            s.crankT = 0; s.starts++;
+            const q = sp.noStart ? 0 : Math.max(0, (sp.startQ != null ? sp.startQ : 0.95) - s.wet * 0.7 + (s.wet > 0 && tin > 0.9 ? 0.25 : 0));
+            if (Math.random() < q) { s.stalled = false; s.wet = 0; s.stallWhy = ''; s.we = Math.max(s.we, sp.rpmIdle * 1.15 / RPM); }
+            else if (tin > 0.9) s.wet = Math.max(0, s.wet - 0.3); // повний газ продуває залиту свічку
+          }
+        } else s.crankT = 0;
+      } else {
+        if (sp.stallIdle > 0 && tin < 0.06) { s.stallT += dt * sp.stallIdle * (rpm < sp.rpmIdle * 1.6 ? 1 : 0.35); if (s.stallT > 1.2) { s.stalled = true; s.stallWhy = 'idle'; s.stallT = 0; } }
+        else s.stallT = Math.max(0, s.stallT - dt);
+        if (sp.flood > 0 && s.thE > 0.7) {
+          s.floodT += dt * sp.flood;
+          if (Math.random() < Math.min(0.5, sp.flood * dt * 8)) { hicK = Math.min(hicK, 0.25); s.pop = Math.max(s.pop, 0.03); } // захлинається
+          if (s.floodT > 2.5) { s.stalled = true; s.stallWhy = 'flood'; s.wet = Math.min(1, 0.3 + sp.flood * 0.4); s.floodT = 0; }
+        } else s.floodT = Math.max(0, s.floodT - dt * 0.6);
+      }
+    }
+    const run = sp.electric || !s.stalled;
+    const t = run ? s.thE * (1 - Math.min(0.7, s.bogT * sp.bog * 2)) * hicK : 0;
     // перегрів від бідної суміші / раннього запалювання — двигун зношується, може заклинити
     if (!sp.electric && !sp.god) {
       s.engWear += ((sp.heat || 0) * t * Math.min(1.2, rpm / sp.rpmRed) * 0.012 + 0.000004 * t) * dt;
@@ -76,7 +99,8 @@
     let Te = t * sp.Tmax * torqueShape(sp, rpm) * (1 - 0.45 * Math.max(0, s.engWear - (sp.engWear || 0)));
     Te -= (1 - t) * sp.Tmax * (sp.electric ? 0.02 : 0.13) * Math.min(1.5, rpm / sp.rpmRed);
     const idleW = sp.rpmIdle / RPM;
-    if (!sp.electric && s.we < idleW) Te += Math.min(sp.Tmax * 0.45, (idleW - s.we) * 0.8);
+    if (!sp.electric && run && s.we < idleW) Te += Math.min(sp.Tmax * 0.45, (idleW - s.we) * 0.8);
+    if (!run) Te = -sp.Tmax * 0.12 * Math.min(1, s.we * RPM / 1500); // заглушений: лише компресія гальмує
     s.limiter = false;
     if (s.we > sp.rpmRed / RPM) { Te = -sp.Tmax * 0.35; s.limiter = true; }
     if (sp.electric && s.we < 0) s.we = 0;
@@ -259,6 +283,9 @@
       }
     }
     if (s.pen <= 0 && s.bend > (s.bendSet || 0)) s.bend = Math.max(s.bendSet || 0, s.bend - 0.35 * dt); // пластик пружинить назад
+    // видимий згин крила: пластик не гнеться потроху, а складається хлопком (за ~0.1 с), відпустив — частково відскакує
+    { const tgt = s.pen > 0 ? Math.min(1.75, 0.75 + s.bend * 1.3 + s.pen * 5) : Math.min(1.75, s.bend * 1.2);
+      const v = s.bendV || 0; s.bendV = tgt > v ? Math.min(tgt, v + 11 * dt) : Math.max(tgt, v - 2.5 * dt); }
     if (s.theta <= 0 && alpha <= 0 && s.omega <= 0) {
       if (s.omega < -1.2) s.landed = Math.min(1, -s.omega / 4);
       s.theta = 0; s.omega = 0;

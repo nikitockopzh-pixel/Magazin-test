@@ -61,6 +61,7 @@ h1,h2,h3,.disp{font-family:"Russo One",Impact,sans-serif;font-weight:400;margin:
 .sw.eq{border-color:#fff;box-shadow:0 0 0 3px var(--cyan)}
 .sw.pv{box-shadow:0 0 0 3px var(--pink)}
 .bike{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;align-items:center;padding:8px;border-radius:12px;background:var(--panel);border:2px solid transparent;text-align:left}
+.bike.shopln{grid-template-columns:1fr;border:2px dashed rgba(148,163,184,.35);background:transparent}.cat.shopln{border:1px dashed rgba(148,163,184,.35)}
 .bike.eq{border-color:var(--cyan)}.bike.pv{border-color:var(--pink)}
 .bike canvas{width:110px;height:66px}
 .bike b{font-family:"Russo One",Impact,sans-serif;font-weight:400;font-size:17px;display:block}
@@ -222,6 +223,17 @@ input[type=range]{width:min(260px,100%);accent-color:var(--pink);height:32px}
 .act:disabled{opacity:.45;cursor:default}
 .carbp .row label{min-width:140px}.carbp input[type=range]{flex:1}
 .note.warn{color:#f59e0b}.mx.good{color:#86efac}.mx.meh{color:#fcd34d}.mx.bad{color:#f87171}
+
+.carbp h4{margin:12px 0 4px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#94a3b8}.carbp .row label small{display:block;font-size:11px;color:#8b93a3;font-weight:400}
+#bore{z-index:60;padding:0;background:radial-gradient(circle at 50% 45%,#2b2f38,#121419 70%);flex-direction:column}
+#bore-c{flex:1;width:100%;min-height:0;touch-action:none}
+.bore-top,.bore-bot{display:flex;gap:12px;align-items:center;padding:max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left));color:#e5e7eb;flex-wrap:wrap}
+.bore-top h2{font:18px "Russo One",sans-serif;margin:0}#bore-d{margin-left:auto;font-size:14px}#bore-d b.ok{color:#4ade80;background:none}#bore-d b.bad{color:#f87171;background:none}
+.bore-bot{padding:8px max(14px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));justify-content:center}.bore-bot span{flex:1;min-width:200px;font-size:14px;color:#cbd5e1}
+#bore .wb{border:0;border-radius:12px;padding:10px 16px;font:600 15px system-ui,sans-serif;background:#2f3440;color:#fff;cursor:pointer}#bore .wb.gold{background:#e6b54a;color:#1a1306}
+.navtg{border:1px solid rgba(148,163,184,.45);background:rgba(255,255,255,.08);color:inherit;border-radius:10px;padding:7px 12px;font:600 13px system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.bpage .pl .navtg{grid-column:1/-1;justify-self:start;margin:12px 0 0 12px;background:#fff;color:#334155;border-color:#cbd5e1}.bpage .pl.navoff{grid-template-columns:1fr!important}.bpage .pl.navoff aside{display:none}
+.pp.col .swb{height:120px;border-radius:12px;border:1px solid rgba(0,0,0,.15);margin-bottom:8px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -274,6 +286,9 @@ input[type=range]{width:min(260px,100%);accent-color:var(--pink);height:32px}
     <div class="bpage" id="w-page"></div>
   </div>
 </section>
+<section id="bore" class="screen"><div class="bore-top"><button class="wb" id="bore-back">←</button><h2 id="bore-t"></h2><div id="bore-d"></div></div>
+  <canvas id="bore-c"></canvas>
+  <div class="bore-bot"><span id="bore-hint"></span><button class="wb" id="bore-ins"></button><button class="wb gold" id="bore-done"></button></div></section>
 <section id="wash" class="screen">
   <canvas id="wcv"></canvas>
   <div class="wtop"><button class="ibtn" id="wash-back" aria-label="Back">←</button><b id="wash-t"></b><div class="wprog"><s id="wash-p"></s><span id="wash-pt"></span></div></div>

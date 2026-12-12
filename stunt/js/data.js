@@ -117,6 +117,16 @@
   L.ua.reasonSeize = 'Двигун заклинило від перегріву'; L.ru.reasonSeize = 'Двигатель заклинило от перегрева'; L.en.reasonSeize = 'Engine seized from overheating';
   L.ua.dirtLbl = 'Бруд'; L.ru.dirtLbl = 'Грязь'; L.en.dirtLbl = 'Dirt'; L.ua.toWash = 'час на мийку (Місто → Мийка)'; L.ru.toWash = 'пора на мойку (Город → Мойка)'; L.en.toWash = 'time for a wash (City → Car wash)';
 
+  Object.assign(L.ua, { moreBikes: '+ Інші мотоцикли', moreBikesS: 'Купуються в Місті → Мотосалон', partsInShop: 'У гаражі лише ставиш куплене і налаштовуєш. Нові деталі — у магазині «Запчастини».', toParts: 'Відкрити магазин запчастин' });
+  Object.assign(L.ru, { moreBikes: '+ Другие мотоциклы', moreBikesS: 'Покупаются в Городе → Мотосалон', partsInShop: 'В гараже только ставишь купленное и настраиваешь. Новые детали — в магазине «Запчасти».', toParts: 'Открыть магазин запчастей' });
+  Object.assign(L.en, { moreBikes: '+ More bikes', moreBikesS: 'Buy them in City → Dealership', partsInShop: 'The garage is for installing what you own and tuning. Buy parts in the Parts shop.', toParts: 'Open parts shop' });
+  Object.assign(L.ua, { stalled: 'ЗАГЛОХ — крути газ, щоб завести', cranking: 'ЗАВОДИМО…', sw_idle: 'бідні / низькі холості', sw_flood: 'захлинувся: багатий жиклер',
+    ns_lean: 'НЕ ЗАВОДИТЬСЯ: бідна суміш на холостих (пілот / гвинт якості)', ns_flood: 'ЗАЛИВАЄ СВІЧКУ: суміш надто багата', ns_ign: 'НЕ ЗАВОДИТЬСЯ: запалювання збите', ns_tight: 'ПОРШЕНЬ ЗАКЛИНИЛО: циліндр розточено замало', ns_comp: 'НЕМА КОМПРЕСІЇ: циліндр розточено забагато', ns_unbored: 'Поршень Big Bore не стає — розточи циліндр у гаражі' });
+  Object.assign(L.ru, { stalled: 'ЗАГЛОХ — крути газ, чтобы завести', cranking: 'ЗАВОДИМ…', sw_idle: 'бедный / низкий холостой', sw_flood: 'захлебнулся: богатый жиклёр',
+    ns_lean: 'НЕ ЗАВОДИТСЯ: бедная смесь на холостых (пилот / винт качества)', ns_flood: 'ЗАЛИВАЕТ СВЕЧУ: смесь слишком богатая', ns_ign: 'НЕ ЗАВОДИТСЯ: зажигание сбито', ns_tight: 'ПОРШЕНЬ ЗАКЛИНИЛО: цилиндр расточен мало', ns_comp: 'НЕТ КОМПРЕССИИ: цилиндр расточен слишком', ns_unbored: 'Поршень Big Bore не встаёт — расточи цилиндр в гараже' });
+  Object.assign(L.en, { stalled: 'STALLED — twist the throttle to start', cranking: 'CRANKING…', sw_idle: 'lean / low idle', sw_flood: 'flooded: main jet too rich',
+    ns_lean: 'WON\'T START: idle mixture too lean', ns_flood: 'FLOODING THE PLUG: mixture too rich', ns_ign: 'WON\'T START: ignition timing off', ns_tight: 'PISTON SEIZED: bore too tight', ns_comp: 'NO COMPRESSION: bored too far', ns_unbored: 'Big bore piston won\'t fit — bore the cylinder in the garage' });
+
   const BIKES = [];
   // Мотоцикли з фото. Геометрія в "юнітах" (300 юнітів = 1 м), початок — вісь заднього колеса, y вниз.
   // a: точки посадки райдера (hip/grip/peg), фара, вихлоп; g: голова вилки та вісь маятника; tail: [x, y, кінчик] — хвіст, що гнеться.
@@ -241,7 +251,7 @@
     ] },
     bore: { group: 'engine', noElectric: true, items: [
       { id: 'stock', name: { ua: 'Стоковий циліндр', ru: 'Стоковый цилиндр', en: 'Stock cylinder' }, price: 0 },
-      { id: 'big', name: { ua: 'Поршнева Big Bore', ru: 'Поршневая Big Bore', en: 'Big bore kit' }, price: 3200, eff: { power: 1.22, mass: 1 } },
+      { id: 'big', name: { ua: 'Поршнева Big Bore (потрібна розточка)', ru: 'Поршневая Big Bore (нужна расточка)', en: 'Big bore kit (needs boring)' }, price: 3200, eff: { mass: 1 } },
     ] },
     ecu: { group: 'engine', noElectric: true, items: [
       { id: 'stock', name: { ua: 'Стокова', ru: 'Стоковая', en: 'Stock' }, price: 0 },
@@ -435,7 +445,26 @@
   function clipOpt(tune) { const m = jetMods(tune); return m >= 10 ? 4 : 3; }
   function ignOpt(tune) { return tune.eq.cdi === 'race' ? 2 : 0; }
   const carbSize = r => r < 1 ? 1 - 0.75 * Math.pow(1 - r, 1.3) : 1 + 0.35 * (r - 1) - 1.1 * (r - 1) * (r - 1);
-  // повний розрахунок карбюратора: потужність, відгук, перегрів, «затуп», провали
+  // пілотний жиклер (холості й до 1/4 газу)
+  function pjOpt(bike, tune, carbId) {
+    const c = CARB(carbId || tune.eq.carb), e = engOf(bike, tune); if (!c) return 0;
+    const st = e ? e.eng.st : bike.sound && bike.sound.twoStroke;
+    return Math.round((22 + c.d * 0.55 + (st ? 3 : 0) + (tune.eq.bore === 'big' ? 2 : 0)) / 2) * 2;
+  }
+  // розточка під поршень Big Bore: c — зазор поршень/циліндр, мм (норма 0.04–0.07), oval — овальність
+  function boreCalc(bike, tune) {
+    if (tune.eq.bore !== 'big') return null;
+    const b = tune.boreS || {};
+    if (!b.done) return { pf: 1, heat: 0, smoke: 0, startPen: 0, noStart: 'unbored', c: 0, oval: 0 };
+    const c = b.c, oval = b.oval || 0;
+    let pf = 1.22, heat = 0, smoke = 0, startPen = 0, noStart = null;
+    if (c < 0.015) noStart = 'tight';
+    else if (c < 0.035) { heat += (0.035 - c) * 45; pf *= 1 - (0.035 - c) * 4; }
+    else if (c > 0.08) { const x = c - 0.08; pf *= Math.max(0.25, 1 - x * 3.2); smoke += x * 6; startPen += x * 3; if (c > 0.32) noStart = 'comp'; }
+    pf *= 1 - oval * 0.8; smoke += oval * 2; startPen += oval * 1.5; heat += oval * 0.4;
+    return { pf, heat, smoke, startPen, noStart, c, oval };
+  }
+  // повний розрахунок карбюратора: потужність, відгук, перегрів, «затуп», провали, заводиться / глохне / захлинається
   function carbCalc(bike, tune) {
     const c = CARB(tune.eq.carb);
     if (!bike.carb || !c) return null;
@@ -443,19 +472,31 @@
     const sStock = carbSize(CARB(bike.carb).d / (bike.mount ? ENG(bike.engine).eng.d : dO));
     const r = c.d / dO, ct = tune.ct || {};
     const jo = jetOpt(bike, tune), jet = ct.jet || jo, eJ = (jet - jo) / jo;
-    const dc = (ct.clip || 3) - clipOpt(tune), eMid = eJ + dc * 0.03;
+    const pjo = pjOpt(bike, tune), pj = ct.pj || pjo, as = ct.as != null ? ct.as : 1.5, idl = ct.idle || 5;
+    const eLow = (pj - pjo) / pjo - (as - 1.5) * 0.12; // суміш на низах: пілот + гвинт якості (викрутив — біднішає)
+    const dc = (ct.clip || 3) - clipOpt(tune), eMid = eJ + dc * 0.03 + eLow * 0.25;
     const dI = (ct.ign || 0) - ignOpt(tune);
     const oil = tune.eq.oil === 'synth' ? 0.6 : tune.eq.oil === 'semi' ? 0.8 : 1;
+    const bore = boreCalc(bike, tune);
     let pf = carbSize(r) / sStock;
     pf *= 1 - 3.5 * eJ * eJ + (eJ < 0 ? Math.min(0.02, -0.15 * eJ) : 0);
     pf *= 1 - 0.025 * Math.abs(dc);
+    pf *= 1 - 0.6 * eLow * eLow;
     pf *= 1 - 0.006 * dI * dI + (dI > 0 && dI <= 2 ? 0.006 * dI : 0);
     if (tune.carbClog) pf *= 0.72;
-    const heat = (Math.max(0, -eMid - 0.05) * 8 + Math.max(0, dI - 3) * 0.15 + (dI < -4 ? 0.1 : 0)) * oil;
-    const bog = Math.max(0, eMid - 0.08) * 4 + Math.max(0, r - 1.2) * 1.5;
+    if (bore) pf *= bore.pf;
+    const heat = (Math.max(0, -eMid - 0.05) * 8 + Math.max(0, dI - 3) * 0.15 + (dI < -4 ? 0.1 : 0) + (bore ? bore.heat : 0)) * oil;
+    const bog = Math.max(0, eMid - 0.08) * 4 + Math.max(0, r - 1.2) * 1.5 + Math.max(0, eLow - 0.1) * 3;
     const hic = Math.max(0, -eMid - 0.06) * 3 + (tune.carbClog ? 0.4 : 0) / (tune.eq.plug === 'irid' ? 1.6 : 1);
     const lag = Math.max(0.015, 0.035 + 0.07 * Math.max(0, r - 1) + (c.flat ? -0.012 : 0.008) + (c.pump ? -0.008 : 0) + Math.max(0, -dI) * 0.003);
-    return { pf: Math.max(0.3, pf), rpmShift: Math.max(-0.12, Math.min(0.12, (r - 1) * 0.15)) * pk, lag, heat, bog, hic, jo, jet, eJ, eMid, dc, dI, r, smoke: Math.max(0, eMid - 0.06) * 5 };
+    // запуск: бідні холості не схоплюють, багаті — заливають свічку, збите запалювання — віддає в ногу
+    const startQ = Math.max(0, Math.min(0.97, 0.95 - Math.max(0, -eLow - 0.12) * 3.2 - Math.max(0, eLow - 0.18) * 2.6 - Math.max(0, Math.abs(dI) - 6) * 0.13 - (tune.carbClog ? 0.15 : 0) - (bore ? bore.startPen : 0) - (idl <= 2 ? 0.2 : 0)));
+    const noStart = bore && bore.noStart ? bore.noStart : startQ < 0.06 ? (Math.abs(dI) >= 11 ? 'ign' : eLow < 0 ? 'lean' : 'flood') : null;
+    const stallIdle = Math.max(0, -eLow - 0.06) * 4 + (idl <= 3 ? (4 - idl) * 0.7 : 0);
+    const flood = Math.max(0, eJ - 0.16) * 5 + Math.max(0, eLow - 0.3) * 2;
+    return { pf: Math.max(0.2, pf), rpmShift: Math.max(-0.12, Math.min(0.12, (r - 1) * 0.15)) * pk, lag, heat, bog, hic, jo, jet, eJ, eMid, dc, dI, r,
+      smoke: Math.max(0, eMid - 0.06) * 5 + Math.max(0, eLow - 0.15) * 2 + (bore ? bore.smoke : 0),
+      pjo, pj, as, eLow, idle: idl, idleK: 1 + (idl - 5) * 0.07, startQ, noStart, stallIdle, flood, bore };
   }
 
   // фото-мотоцикли: вигляд не змінюємо — без наклейок, обвісу, перефарбовки рами
@@ -485,7 +526,7 @@
     }
     if (bike.engine) { t.eq.engine = bike.engine; t.owned.engine = [bike.engine]; }
     if (bike.carb) { t.eq.carb = bike.carb; t.owned.carb = [bike.carb]; }
-    t.ct = { jet: bike.carb ? jetOpt(bike, t) : 0, clip: 3, ign: 0 }; t.ew = {}; t.dirt = 0; t.carbClog = false;
+    t.ct = { jet: bike.carb ? jetOpt(bike, t) : 0, clip: 3, ign: 0, pj: bike.carb ? pjOpt(bike, t) : 0, as: 1.5, idle: 5 }; t.ew = {}; t.dirt = 0; t.carbClog = false;
     return t;
   }
 
@@ -532,7 +573,7 @@
           if (!t.led) t.led = { under: true }; if (typeof t.wear !== 'number') t.wear = 0; if (!t.hp) t.hp = { frame: 1, arm: 1, fork: 1, tire: 1 }; t.brk = Object.assign({ force: 1, soft: 0.65, tip: 0.8 }, t.brk || {});
           if (b.engine && !ENG(t.eq.engine)) { t.eq.engine = b.engine; t.owned.engine = [b.engine]; }
           if (b.carb && !CARB(t.eq.carb)) { t.eq.carb = b.carb; t.owned.carb = [b.carb]; }
-          if (!t.ct) t.ct = { jet: b.carb ? jetOpt(b, t) : 0, clip: 3, ign: 0 }; if (!t.ew) t.ew = {}; if (typeof t.dirt !== 'number') t.dirt = 0;
+          if (!t.ct) t.ct = { jet: b.carb ? jetOpt(b, t) : 0, clip: 3, ign: 0 }; if (b.carb && !t.ct.pj) Object.assign(t.ct, { pj: pjOpt(b, t), as: 1.5, idle: 5 }); if (!t.ew) t.ew = {}; if (typeof t.dirt !== 'number') t.dirt = 0;
         }
         return s;
       }
@@ -558,8 +599,8 @@
     const e = engOf(bike, tune), e0 = bike.mount ? ENG(bike.engine) : null;
     let T0 = p.Tmax, pk = p.rpmPeak, idle = p.rpmIdle, rr = p.rpmRed;
     if (e) { T0 = e.eng.T; pk = e.eng.pk; idle = e.eng.idle; rr = e.eng.red; mass += e.eng.m - e0.eng.m; }
-    const cc = carbCalc(bike, tune);
-    if (cc) { power *= cc.pf; pk += cc.rpmShift; }
+    const cc = carbCalc(bike, tune), bc = cc ? cc.bore : (bike.electric ? null : boreCalc(bike, tune));
+    if (cc) { power *= cc.pf; pk += cc.rpmShift; idle *= cc.idleK; } else if (bc) power *= bc.pf;
     const ew = e ? ((tune.ew || {})[e.id] || 0) : (tune.ew && tune.ew._ || 0);
     const dirt = tune.dirt || 0;
     power *= (1 - 0.45 * ew) * (1 - 0.05 * dirt); mass += 3 * dirt;
@@ -571,6 +612,7 @@
       mass: m, b: p.b, h: p.h, k: p.k, R, Rf: (bike.Rf || bike.R) / 300, wb: bike.wb / 300,
       thrLag: cc ? cc.lag : 0.02, heat: cc ? cc.heat : 0, bog: cc ? cc.bog : 0, hic: cc ? cc.hic : 0, smoke: cc ? cc.smoke : 0, engWear: ew, engId: e ? e.id : '_',
       snd: e ? e.eng.snd : bike.sound, cage: tune.eq.cage === 'cage',
+      startQ: cc ? cc.startQ : bc ? Math.max(0.1, 0.96 - bc.startPen) : 0.97, noStart: cc ? cc.noStart : bc ? bc.noStart : null, stallIdle: cc ? cc.stallIdle : 0, flood: cc ? cc.flood : 0,
       Tmax, rpmPeak: pk, rpmIdle: idle, rpmRed: rr + (bike.electric ? 0 : red),
       gears: p.gears.map(g => g * gear), cvt: !!p.cvt, cvtSpeed: p.cvtSpeed,
       Je: p.Je * Je, Iw: p.Iw, mu: (p.mu + mu) * (admin.grip || 1),
@@ -590,5 +632,5 @@
     return best;
   }
 
-  window.GameData = { L, BIKES, PARTS, GROUPS, COLORS, catFits, itemFits, carbCalc, jetOpt, clipOpt, ignOpt, engOf, ENG, CARB, defaultTune, load, save, newSave, buildSpec, hpOf, SETTINGS_DEFAULT, ADMIN_DEFAULT, KEY };
+  window.GameData = { L, BIKES, PARTS, GROUPS, COLORS, catFits, itemFits, carbCalc, boreCalc, jetOpt, pjOpt, clipOpt, ignOpt, engOf, ENG, CARB, defaultTune, load, save, newSave, buildSpec, hpOf, SETTINGS_DEFAULT, ADMIN_DEFAULT, KEY };
 })();

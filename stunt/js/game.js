@@ -374,7 +374,7 @@
     // мотоцикл
     ctx.save();
     ctx.translate(rx, ry); ctx.rotate(-theta); ctx.scale(k, k); ctx.translate(0, -b.R);
-    const dbo = { res: k > 0.95 ? 1.5 : k > 0.45 ? 1 : 0.75, rider: !crash, pose: !live && !crash ? G.pose : 'sit', bend: s.bend !== undefined ? Math.min(1.75, s.bend * 1.2 + (s.pen || 0) * 1.6) : 0, wear: s.wear !== undefined ? s.wear : undefined, hp: s.hp, flat: s.flat };
+    const dbo = { res: k > 0.95 ? 1.5 : k > 0.45 ? 1 : 0.75, rider: !crash, pose: !live && !crash ? G.pose : 'sit', bend: s.bendV !== undefined ? s.bendV : s.bend !== undefined ? Math.min(1.75, s.bend * 1.2) : 0, wear: s.wear !== undefined ? s.wear : undefined, hp: s.hp, flat: s.flat };
     if (crash && crash.parts && crash.parts.length) {
       // поломка: рама/маятник/вилка розвалюються, частини розлітаються окремо
       const wb = b.wb, hasF = crash.parts.some(p => p.id === 'f'), hasR = crash.parts.some(p => p.id === 'r');
@@ -456,7 +456,7 @@
     $('h-gear').textContent = s.spec.cvt ? 'A' : s.gear;
     $('rpmbar').firstElementChild.style.width = clamp(P.rpmOf(s) / s.spec.rpmRed * 100, 0, 100) + '%';
     $('wd').textContent = s.wheelieDist.toFixed(1) + ' м';
-    $('wl').textContent = s.scrape > 0 ? tr('scrape') : s.wheelieDist > 0.3 ? tr('wheelie') + (G.mult > 1 ? '  ×' + G.mult : '') : '';
+    $('wl').textContent = s.stalled ? (s.spec.noStart ? tr('ns_' + s.spec.noStart) : s.crankT > 0 ? tr('cranking') : tr('stalled') + (s.stallWhy ? ' · ' + tr('sw_' + s.stallWhy) : '')) : s.scrape > 0 ? tr('scrape') : s.wheelieDist > 0.3 ? tr('wheelie') + (G.mult > 1 ? '  ×' + G.mult : '') : '';
     $('h-money').textContent = fmtMoney(save.money) + (G.earn >= 1 ? '  +' + Math.floor(G.earn) : '');
     $('h-best').textContent = (G.sand ? (s.x / 1000).toFixed(2) + ' ' + tr('km') + ' · ' : '') + tr('best') + ': ' + Math.max(save.best, s.bestWheelie).toFixed(1) + ' м';
     if (G.sand && s.hp) {
@@ -645,8 +645,8 @@
     updMoney();
     const list = $('glist');
     if (GT.tab === 'bikes') {
-      list.innerHTML = D.BIKES.map(b => {
-        const own = save.ownedBikes.includes(b.id), sel = save.current === b.id;
+      list.innerHTML = D.BIKES.filter(b => save.ownedBikes.includes(b.id)).map(b => {
+        const own = true, sel = save.current === b.id;
         const st = sel ? tr('selected') : own ? tr('owned') : fmtMoney(b.price);
         const note = b.electric ? tr('elecNote') : b.phys.cvt ? tr('cvtNote') : '';
         return `<button class="bike${sel ? ' eq' : ''}${GT.viewBike === b.id && !sel ? ' pv' : ''}" data-b="${b.id}"><canvas width="220" height="132"></canvas><span><b>${esc(nameOf(b))}</b><small>${esc(st)}${note ? ' · ' + esc(note) : ''}</small></span></button>`;
@@ -656,11 +656,12 @@
         drawThumb(el.querySelector('canvas'), b);
         el.onclick = () => {
           S.click(); GT.viewBike = b.id;
-          if (save.ownedBikes.includes(b.id)) { save.current = b.id; persist(); GT.pv = null; $('buybar').classList.remove('on'); ensureDemo(); }
-          else { GT.pv = { type: 'bike', id: b.id, price: b.price }; showBuy(nameOf(b), b.price); }
+          save.current = b.id; persist(); GT.pv = null; $('buybar').classList.remove('on'); ensureDemo();
           buildGarage();
         };
       });
+      list.insertAdjacentHTML('beforeend', `<button class="bike shopln" id="g-salon"><span><b>${esc(tr('moreBikes'))}</b><small>${esc(tr('moreBikesS'))}</small></span></button>`);
+      $('g-salon').onclick = () => { S.click(); if (window.Shop) Shop.open('salon'); };
     } else {
       const bike = BIKE(GT.viewBike), tune = tuneOf(bike.id), cats = D.GROUPS[GT.tab].filter(c => D.catFits(c, bike));
       const L = D.L[ST().lang] || D.L.ua;
@@ -668,12 +669,12 @@
         const c = D.PARTS[cat];
         let html = `<div class="cat"><h3>${esc(L.cats[cat])}</h3><div class="opts">`;
         if (c.color) {
-          html += c.list.map(col => {
+          html += c.list.filter(col => tune.owned[cat].includes(col)).map(col => {
             const own = tune.owned[cat].includes(col), eq = tune.eq[cat] === col, pv = GT.pv && GT.pv.cat === cat && GT.pv.id === col;
             return `<button class="sw${eq ? ' eq' : ''}${pv ? ' pv' : ''}" data-c="${cat}" data-i="${col}" style="background:${col}" aria-label="${col}${own ? '' : ' ' + fmtMoney(c.price)}"></button>`;
           }).join('');
         } else {
-          html += c.items.filter(it => D.itemFits(it, bike)).map(it => {
+          html += c.items.filter(it => D.itemFits(it, bike) && tune.owned[cat].includes(it.id)).map(it => {
             const own = tune.owned[cat].includes(it.id), eq = tune.eq[cat] === it.id, pv = GT.pv && GT.pv.cat === cat && GT.pv.id === it.id;
             const sw = it.c ? `<i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${it.c};margin-right:6px;vertical-align:-1px"></i>` : '';
             const sub = eq ? tr('equipped') : own ? tr('owned') : `<span class="lock">${fmtMoney(it.price)}</span>`;
@@ -691,6 +692,8 @@
         if (cat === 'plate' && tune.eq.plate === 'num') html += `<input class="txtin" id="in-num" maxlength="3" inputmode="numeric" value="${esc(tune.num || '')}" placeholder="${esc(tr('number'))}">`;
         return html + '</div>';
       }).join('');
+      list.insertAdjacentHTML('afterbegin', `<div class="cat shopln"><div class="note">${esc(tr('partsInShop'))}</div><button class="act alt" id="g-parts">${esc(tr('toParts'))}</button></div>`);
+      $('g-parts').onclick = () => { S.click(); if (window.Shop) Shop.open('parts', GT.tab === 'look' ? 'paint' : GT.tab === 'chassis' ? 'tires' : 'engine'); };
       if (GT.tab === 'engine' && window.Shop) Shop.carbPanel(list, bike, tune, buildGarage);
       if (GT.tab === 'chassis') {
         const wr = tune.wear || 0, cost = Math.max(50, Math.round(wr * 400 / 10) * 10);
@@ -738,8 +741,9 @@
   function clickPart(cat, id) {
     S.click();
     const bike = BIKE(GT.viewBike), tune = tuneOf(bike.id), c = D.PARTS[cat];
+    if (cat === 'bore' && id === 'big' && !(tune.boreS && tune.boreS.done)) { toast(window.Shop ? Shop.t('boughtBore') : ''); return; }
     if (tune.owned[cat].includes(id)) {
-      if (cat === 'carb' && tune.eq.carb !== id) { const ci = D.CARB(id); tune.ct = Object.assign({}, tune.ct, { jet: ci.j0 }); }
+      if (cat === 'carb' && tune.eq.carb !== id) { const ci = D.CARB(id); tune.ct = Object.assign({}, tune.ct, { jet: ci.j0, pj: Math.round((22 + ci.d * 0.55) / 2) * 2 }); }
       tune.eq[cat] = id; GT.pv = null; $('buybar').classList.remove('on'); persist(); refreshSpec();
     } else {
       const price = c.color ? c.price : c.items.find(i => i.id === id).price;
@@ -958,7 +962,7 @@
     const src = G.mode === 'play' && G.sim && !G.crash ? { s: G.sim, i: G.in, b: G.bike, t: G.tune } : (G.mode === 'menu' && G.demo ? { s: G.demo.sim, i: G.demo.in, b: G.demo.bike, t: G.demo.tune } : null);
     if (src) {
       const ex = src.t.eq.exhaust, loud = src.b.electric ? 0 : ex === 'titan' ? 1 : ex === 'straight' ? 0.85 : ex === 'carbon' ? 0.45 : 0;
-      S.engine({ running: true, rpm: P.rpmOf(src.s), throttle: src.i.throttle, slip: src.s.slip, electric: src.b.electric, cyl: src.s.spec.snd.cyl, twoStroke: src.s.spec.snd.twoStroke, twin: src.s.spec.snd.twin, rough: src.s.spec.snd.rough, base: src.s.spec.snd.base, loud, scrape: src.s.scrape || 0, onPop: () => { G.flame = 0.09; } }, dt);
+      S.engine({ running: !src.s.stalled || src.s.crankT > 0, rpm: src.s.stalled ? 300 + Math.sin(src.s.crankT * 40) * 120 : P.rpmOf(src.s), throttle: src.i.throttle, slip: src.s.slip, electric: src.b.electric, cyl: src.s.spec.snd.cyl, twoStroke: src.s.spec.snd.twoStroke, twin: src.s.spec.snd.twin, rough: src.s.spec.snd.rough, base: src.s.spec.snd.base, loud, scrape: src.s.scrape || 0, onPop: () => { G.flame = 0.09; } }, dt);
     } else S.engine({ running: false }, dt);
     if (G.mode !== 'site' && G.mode !== 'wash') render(dt);
     if (G.mode === 'garage') renderGarage(dt);

@@ -5,37 +5,49 @@
     ua: {
       city: 'МІСТО', cityT: 'Куди поїдемо?', salon: 'Мотосалон', parts: 'Запчастини', flea: 'Барахолка', wash: 'Мийка',
       salonSub: 'Нові мотоцикли з гарантією', partsSub: 'Двигуни, карби, тюнінг', fleaSub: 'Б/у мотоцикли від людей', washSub: 'Губка, піна, блиск',
-      all: 'Усі', moped: 'Мопеди', cross: 'Крос / ендуро', scooter: 'Скутери', sport: 'Спорт', classic: 'Класика', electric: 'Електро', pit: 'Піт-байки', moto: 'Супермото',
+      cats: 'Категорії', hideCats: 'Сховати категорії', all: 'Усі', moped: 'Мопеди', cross: 'Крос / ендуро', scooter: 'Скутери', sport: 'Спорт', classic: 'Класика', electric: 'Електро', pit: 'Піт-байки', moto: 'Супермото',
       buy: 'Купити', inGarage: 'У гаражі ✓', choose: 'Вибрати', selected: 'Обраний', price: 'Ціна', specs: 'Характеристики', back: 'Назад',
       engine: 'Двигун', volume: 'Об\'єм', power: 'Потужність', mass: 'Маса', carb: 'Карбюратор', gears: 'Передач', topSpeed: 'Макс. швидкість', wheels: 'Колеса',
       hero: 'Нові надходження', heroT: 'Нова лінійка: від мопеда Альфа до BMW M 1000 RR — вже в салоні', balance: 'Баланс',
       forBike: 'Для мотоцикла', search: 'Пошук деталей…', fits: '✓ Підходить', notFits: '✕ Не підходить', install: 'Встановити', installed: 'Встановлено', owned: 'Куплено',
-      boughtCarb: 'Карбюратор куплено. Налаштуй жиклер у гаражі → Двигун', boughtEng: 'Двигун встановлено. Перевір карбюратор і суміш!',
+      boughtCarb: 'Карбюратор куплено. Налаштуй жиклери у гаражі → Двигун', boughtBore: 'Поршнева куплена. Розточи циліндр у гаражі → Двигун', boughtEng: 'Двигун встановлено. Перевір карбюратор і суміш!',
       fleaT: 'Оголошення: мотоцикли', refresh: 'Оновити', sell: 'Продати свій', sellT: 'Продати мотоцикл', sellBtn: 'Продати за', km: 'км', year: 'р.', haveIt: 'Вже маєш таку', lastBike: 'Не можна продати останній мотоцикл',
       issFrame: 'Тріснута рама', issArm: 'Тріснутий маятник', issFork: 'Погнута вилка', issTire: 'Пробита шина', issEng: 'Низька компресія', issCarb: 'Забитий карбюратор', issDirt: 'Дуже брудний', issFender: 'Стерте крило', issOk: 'У доброму стані',
       bonusParts: 'Є тюнінг', bargain: 'Торг', sold: 'Продано!', boughtUsed: 'Куплено! Відремонтуй поломки в гаражі',
       washT: 'Мийка «Блиск»', washStart: 'Помити', washRinse: 'Змити водою', washClean: 'Чистота', washDone: 'Мотоцикл блищить!', washAlready: 'Мотоцикл і так чистий', washHint: 'Три губкою по брудних місцях', washDirt: 'Бруд',
       carbT: 'Налаштування карбюратора', jet: 'Головний жиклер', clip: 'Голка (кліпса)', ign: 'Запалювання', mix: 'Суміш', lean: 'бідна', rich: 'багата', ok: 'норма', veryLean: 'дуже бідна!', veryRich: 'дуже багата',
-      warnHeat: 'Перегрів! Двигун зношується і може заклинити', warnBog: 'Затуп при різкому газі', warnHic: 'Провали і постріли', warnSmoke: 'Чорний дим', recJet: 'Підказка: оптимум близько', resetCarb: 'Скинути на рекомендоване (+$40 майстру)',
+      warnHeat: 'Перегрів! Двигун зношується і може заклинити', warnBog: 'Затуп при різкому газі', warnHic: 'Провали і постріли', warnSmoke: 'Чорний дим', recJet: 'Підказка майстра', resetCarb: 'Скинути на рекомендоване (+$40 майстру)',
       engState: 'Стан двигуна', overhaul: 'Капремонт', cleanCarb: 'Почистити карбюратор', carbClog: 'Карбюратор забитий: −28% потужності', carbSize: 'Розмір карба для двигуна', small: 'замалий', big: 'завеликий', good: 'добре',
+      pj: 'Пілотний жиклер', pjHint: 'холості й до ¼ газу', asLbl: 'Гвинт якості', asHint: 'викрутив — біднішає', turns: 'об.', idleS: 'Гвинт холостих', idleHint: 'замало — глохне', clipHint: 'середній газ: вище — багатше', jetHint: 'повний газ', ignLbl: 'Кут випередження', ignHint: 'рано — детонація, пізно — тупить',
+      lowCirc: 'Холості та низи', highCirc: 'Середній і повний газ', mixLow: 'Суміш на низах', mixHigh: 'Суміш на повному газі', startLbl: 'Запуск', warnStall: 'Глохне, коли скидаєш газ', warnFlood: 'Захлинається на повному газі, може заглухнути',
+      boreT: 'Розточка циліндра (Big Bore)', borePiston: 'Поршень', boreStock: 'Сток', boreGot: 'Циліндр', boreGap: 'Зазор', boreOval: 'Овальність', boreState: 'Стан', boreHint: 'Норма зазору 0.035–0.080 мм. Замало — поршень заклинить, забагато — нема компресії.',
+      boreNone: 'не розточено', boreTight: 'Затісно — поршень заклинить!', boreSnug: 'Тугувато: гріється, можна дорозточити', boreGood: 'Ідеально — поршень ходить як треба', boreLoose: 'Завеликий зазор: менше потужності, дим', boreScrap: 'Циліндр запоротий — нема компресії',
+      boreGo: 'Розточити циліндр', boreMore: 'Дорозточити', boreNew: 'Новий циліндр', boreOn: 'Поставити Big Bore', boreOff: 'Повернути стоковий циліндр', boreIns: 'Вставити розточну головку', boreDone: 'Готово', boreCircle: 'Веди пальцем по колу',
+      boreStep1: 'Встав розточну головку в циліндр', boreStep2: 'Крути пальцем по колу. Швидко — знімає більше, але б\'є в овал. Біля цілі — повільно!',
       advance: 'раннє', retard: 'пізнє', seized: 'Двигун заклинило — потрібен капремонт або новий двигун',
     },
     ru: {
       city: 'ГОРОД', cityT: 'Куда поедем?', salon: 'Мотосалон', parts: 'Запчасти', flea: 'Барахолка', wash: 'Мойка',
       salonSub: 'Новые мотоциклы с гарантией', partsSub: 'Двигатели, карбы, тюнинг', fleaSub: 'Б/у мотоциклы от людей', washSub: 'Губка, пена, блеск',
-      all: 'Все', moped: 'Мопеды', cross: 'Кросс / эндуро', scooter: 'Скутеры', sport: 'Спорт', classic: 'Классика', electric: 'Электро', pit: 'Питбайки', moto: 'Супермото',
+      cats: 'Категории', hideCats: 'Скрыть категории', all: 'Все', moped: 'Мопеды', cross: 'Кросс / эндуро', scooter: 'Скутеры', sport: 'Спорт', classic: 'Классика', electric: 'Электро', pit: 'Питбайки', moto: 'Супермото',
       buy: 'Купить', inGarage: 'В гараже ✓', choose: 'Выбрать', selected: 'Выбран', price: 'Цена', specs: 'Характеристики', back: 'Назад',
       engine: 'Двигатель', volume: 'Объём', power: 'Мощность', mass: 'Масса', carb: 'Карбюратор', gears: 'Передач', topSpeed: 'Макс. скорость', wheels: 'Колёса',
       hero: 'Новые поступления', heroT: 'Новая линейка: от мопеда Альфа до BMW M 1000 RR — уже в салоне', balance: 'Баланс',
       forBike: 'Для мотоцикла', search: 'Поиск деталей…', fits: '✓ Подходит', notFits: '✕ Не подходит', install: 'Установить', installed: 'Установлено', owned: 'Куплено',
-      boughtCarb: 'Карбюратор куплен. Настрой жиклёр в гараже → Двигатель', boughtEng: 'Двигатель установлен. Проверь карбюратор и смесь!',
+      boughtCarb: 'Карбюратор куплен. Настрой жиклёры в гараже → Двигатель', boughtBore: 'Поршневая куплена. Расточи цилиндр в гараже → Двигатель', boughtEng: 'Двигатель установлен. Проверь карбюратор и смесь!',
       fleaT: 'Объявления: мотоциклы', refresh: 'Обновить', sell: 'Продать свой', sellT: 'Продать мотоцикл', sellBtn: 'Продать за', km: 'км', year: 'г.', haveIt: 'Уже есть такой', lastBike: 'Нельзя продать последний мотоцикл',
       issFrame: 'Треснутая рама', issArm: 'Треснутый маятник', issFork: 'Погнутая вилка', issTire: 'Пробитая шина', issEng: 'Низкая компрессия', issCarb: 'Забитый карбюратор', issDirt: 'Очень грязный', issFender: 'Стёртое крыло', issOk: 'В хорошем состоянии',
       bonusParts: 'Есть тюнинг', bargain: 'Торг', sold: 'Продано!', boughtUsed: 'Куплено! Отремонтируй поломки в гараже',
       washT: 'Мойка «Блеск»', washStart: 'Помыть', washRinse: 'Смыть водой', washClean: 'Чистота', washDone: 'Мотоцикл блестит!', washAlready: 'Мотоцикл и так чистый', washHint: 'Три губкой по грязным местам', washDirt: 'Грязь',
       carbT: 'Настройка карбюратора', jet: 'Главный жиклёр', clip: 'Игла (клипса)', ign: 'Зажигание', mix: 'Смесь', lean: 'бедная', rich: 'богатая', ok: 'норма', veryLean: 'очень бедная!', veryRich: 'очень богатая',
-      warnHeat: 'Перегрев! Двигатель изнашивается и может заклинить', warnBog: 'Тупит при резком газе', warnHic: 'Провалы и выстрелы', warnSmoke: 'Чёрный дым', recJet: 'Подсказка: оптимум около', resetCarb: 'Сбросить на рекомендованное (+$40 мастеру)',
+      warnHeat: 'Перегрев! Двигатель изнашивается и может заклинить', warnBog: 'Тупит при резком газе', warnHic: 'Провалы и выстрелы', warnSmoke: 'Чёрный дым', recJet: 'Подсказка мастера', resetCarb: 'Сбросить на рекомендованное (+$40 мастеру)',
       engState: 'Состояние двигателя', overhaul: 'Капремонт', cleanCarb: 'Почистить карбюратор', carbClog: 'Карбюратор забит: −28% мощности', carbSize: 'Размер карба для двигателя', small: 'маловат', big: 'великоват', good: 'хорошо',
+      pj: 'Пилотный жиклёр', pjHint: 'холостой и до ¼ газа', asLbl: 'Винт качества', asHint: 'выкрутил — беднеет', turns: 'об.', idleS: 'Винт холостых', idleHint: 'мало — глохнет', clipHint: 'средний газ: выше — богаче', jetHint: 'полный газ', ignLbl: 'Угол опережения', ignHint: 'рано — детонация, поздно — тупит',
+      lowCirc: 'Холостой и низы', highCirc: 'Средний и полный газ', mixLow: 'Смесь на низах', mixHigh: 'Смесь на полном газу', startLbl: 'Запуск', warnStall: 'Глохнет, когда сбрасываешь газ', warnFlood: 'Захлёбывается на полном газу, может заглохнуть',
+      boreT: 'Расточка цилиндра (Big Bore)', borePiston: 'Поршень', boreStock: 'Сток', boreGot: 'Цилиндр', boreGap: 'Зазор', boreOval: 'Овальность', boreState: 'Состояние', boreHint: 'Норма зазора 0.035–0.080 мм. Мало — поршень заклинит, много — нет компрессии.',
+      boreNone: 'не расточен', boreTight: 'Тесно — поршень заклинит!', boreSnug: 'Туговато: греется, можно дорасточить', boreGood: 'Идеально — поршень ходит как надо', boreLoose: 'Большой зазор: меньше мощности, дым', boreScrap: 'Цилиндр запорот — нет компрессии',
+      boreGo: 'Расточить цилиндр', boreMore: 'Дорасточить', boreNew: 'Новый цилиндр', boreOn: 'Поставить Big Bore', boreOff: 'Вернуть стоковый цилиндр', boreIns: 'Вставить расточную головку', boreDone: 'Готово', boreCircle: 'Веди пальцем по кругу',
+      boreStep1: 'Вставь расточную головку в цилиндр', boreStep2: 'Крути пальцем по кругу. Быстро — снимает больше, но бьёт в овал. У цели — медленно!',
       advance: 'раннее', retard: 'позднее', seized: 'Двигатель заклинило — нужен капремонт или новый двигатель',
     },
   };
@@ -62,6 +74,7 @@
   const esc = s => A.esc(s);
   const nm = o => A.nameOf(o);
   let page = null, hist = [];
+  const NAV = { salonOff: false };
 
   // ---------- мініатюра мотоцикла
   function thumb(c, bike, tune, opt) {
@@ -98,7 +111,7 @@
     const save = A.save(), D = A.D;
     const cats = ['all', 'moped', 'scooter', 'pit', 'cross', 'moto', 'sport', 'electric'];
     const list = D.BIKES.filter(b => cat === 'all' || CAT[b.type] === cat).sort((a, b) => a.price - b.price);
-    P.innerHTML = `<header class="sh"><div class="logo">MOTO<span>▲</span>DRIVE</div><nav>${cats.map(c => `<button class="nv${c === cat ? ' on' : ''}" data-cat="${c}">${esc(t(c))}</button>`).join('')}</nav><div class="bal">${esc(t('balance'))}: <b>${money(save.money)}</b></div></header>
+    P.innerHTML = `<header class="sh"><div class="logo">MOTO<span>▲</span>DRIVE</div><button class="navtg" id="s-nav">${NAV.salonOff ? '☰ ' + esc(t('cats')) + (cat !== 'all' ? ': ' + esc(t(cat)) : '') : '✕'}</button>${NAV.salonOff ? '' : `<nav>${cats.map(c => `<button class="nv${c === cat ? ' on' : ''}" data-cat="${c}">${esc(t(c))}</button>`).join('')}</nav>`}<div class="bal">${esc(t('balance'))}: <b>${money(save.money)}</b></div></header>
       ${cat === 'all' ? `<div class="hero"><div><small>${esc(t('hero'))}</small><h2>${esc(t('heroT'))}</h2></div><canvas width="360" height="180" id="hero-c"></canvas></div>` : ''}
       <div class="grid">${list.map(b => {
         const own = save.ownedBikes.includes(b.id), sp = specOf(b, A.tuneOf(b.id, true));
@@ -107,6 +120,7 @@
           <div class="pr">${b.price ? money(b.price) : '$0'}</div><button class="bb${own ? ' own' : ''}" data-buy="${b.id}">${esc(own ? (save.current === b.id ? t('selected') : t('choose')) : t('buy'))}</button></article>`;
       }).join('')}</div><footer class="sf">© MotoDrive · Доставка по всій країні · Гарантія 12 міс.</footer>`;
     P.querySelectorAll('.nv').forEach(b => b.onclick = () => { A.click(); go('salon', b.dataset.cat === 'all' ? '' : b.dataset.cat); });
+    $('s-nav').onclick = () => { A.click(); NAV.salonOff = !NAV.salonOff; go('salon', cat === 'all' ? '' : cat, true); };
     P.querySelectorAll('.pc').forEach(el => { const b = A.BIKE(el.dataset.b); thumb(el.querySelector('canvas'), b, A.tuneOf(b.id, true)); el.onclick = e => { if (e.target.dataset.buy) return; A.click(); go('bike', b.id); }; });
     P.querySelectorAll('[data-buy]').forEach(el => el.onclick = () => buyBike(el.dataset.buy));
     const hc = $('hero-c'); if (hc) { const b = A.BIKE('m1000rr'); thumb(hc, b, A.tuneOf('m1000rr', true)); }
@@ -158,19 +172,20 @@
     const st = page.state || (page.state = { bike: save.current, cat: arg || 'engine', q: '' });
     if (!save.ownedBikes.includes(st.bike)) st.bike = save.current;
     const bike = A.BIKE(st.bike), tune = A.tuneOf(bike.id);
-    const cats = D.GROUPS.engine.concat(D.GROUPS.chassis, D.GROUPS.look).filter(c => !D.PARTS[c].color);
+    const cats = D.GROUPS.engine.concat(D.GROUPS.chassis, D.GROUPS.look);
     const fitsCat = c => D.catFits(c, bike);
     let items = [];
     const q = st.q.trim().toLowerCase();
-    for (const c of (q ? cats : [st.cat])) for (const it of D.PARTS[c].items) {
+    const colorCat = !q && D.PARTS[st.cat].color;
+    for (const c of (q ? cats : [st.cat])) for (const it of (D.PARTS[c].items || [])) {
       if (it.price === 0 && !(c === 'engine' || c === 'carb')) continue;
       if (q && !nm(it).toLowerCase().includes(q)) continue;
       items.push([c, it]);
     }
     P.innerHTML = `<header class="sh"><div class="logo">ZAP<span>⚙</span>CHASTI.PRO</div><input class="srch" id="p-q" placeholder="${esc(t('search'))}" value="${esc(st.q)}"><div class="bal">${esc(t('balance'))}: <b>${money(save.money)}</b></div></header>
       <div class="pbar">${esc(t('forBike'))}: <select id="p-bike">${save.ownedBikes.map(id => `<option value="${id}"${id === st.bike ? ' selected' : ''}>${esc(nm(A.BIKE(id)))}</option>`).join('')}</select></div>
-      <div class="pl"><aside>${cats.map(c => `<button class="sc${c === st.cat && !q ? ' on' : ''}${fitsCat(c) ? '' : ' no'}" data-c="${c}">${esc(L.cats[c] || c)}</button>`).join('')}</aside>
-      <div class="grid">${items.map(([c, it]) => {
+      <div class="pl${st.navOff ? ' navoff' : ''}"><button class="navtg" id="p-nav">${st.navOff ? '☰ ' + esc(t('cats')) : '✕ ' + esc(t('hideCats'))}</button><aside>${cats.map(c => `<button class="sc${c === st.cat && !q ? ' on' : ''}${fitsCat(c) ? '' : ' no'}" data-c="${c}">${esc(L.cats[c] || c)}</button>`).join('')}</aside>
+      <div class="grid">${colorCat ? colorGrid(bike, tune, st.cat) : ''}${items.map(([c, it]) => {
         const fit = fitsCat(c) && D.itemFits(it, bike), own = tune.owned[c] && tune.owned[c].includes(it.id), eq = tune.eq[c] === it.id;
         const extra = c === 'engine' ? `${it.eng.cc} см³ · ${(it.eng.T * it.eng.pk / 7023).toFixed(0)} к.с.` : c === 'carb' ? `Ø ${it.d} мм${it.flat ? ' · flat slide' : ''}` : A.effText(it).replace(/^ · /, '');
         return `<article class="pc pp"><canvas width="260" height="190"></canvas><h3>${esc(nm(it))}</h3><div class="ex">${extra}</div><div class="fit ${fit ? 'y' : 'n'}">${esc(fit ? t('fits') : t('notFits'))}</div>
@@ -181,12 +196,31 @@
     $('p-bike').onchange = e => { st.bike = e.target.value; partsPage(P); };
     const qi = $('p-q'); qi.oninput = () => { st.q = qi.value; clearTimeout(qi._t); qi._t = setTimeout(() => { partsPage(P); const n = $('p-q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 350); };
     P.querySelectorAll('.bb[data-c]').forEach(b => b.onclick = () => buyPart(bike, tune, b.dataset.c, b.dataset.i, () => partsPage(P)));
+    P.querySelectorAll('.bb[data-col]').forEach(b => b.onclick = () => buyColor(bike, tune, st.cat, b.dataset.col, () => partsPage(P)));
+    $('p-nav').onclick = () => { A.click(); st.navOff = !st.navOff; partsPage(P); };
+  }
+  // фарба / шолом — кольори в магазині
+  function colorGrid(bike, tune, cat) {
+    const c = A.D.PARTS[cat];
+    if (!A.D.catFits(cat, bike)) return `<div class="ex" style="grid-column:1/-1">${esc(t('notFits'))}</div>`;
+    return c.list.map(col => { const own = tune.owned[cat].includes(col), eq = tune.eq[cat] === col;
+      return `<article class="pc pp col"><div class="swb" style="background:${col}"></div><h3>${esc(col.toUpperCase())}</h3><div class="pr">${own ? '' : money(c.price)}</div><button class="bb${own ? ' own' : ''}" data-col="${col}" ${eq ? 'disabled' : ''}>${esc(eq ? t('installed') : own ? t('install') : t('buy'))}</button></article>`; }).join('');
+  }
+  function buyColor(bike, tune, cat, col, done) {
+    const c = A.D.PARTS[cat], save = A.save();
+    const apply = () => { tune.eq[cat] = col; A.persist(); A.refreshSpec(); A.ensureDemo(); A.toast(A.tr('bought')); done && done(); };
+    if (tune.owned[cat].includes(col)) { A.click(); apply(); return; }
+    A.confirm(`${t('buy')}: ${col.toUpperCase()} — ${money(c.price)}?`, () => {
+      if (save.money < c.price) { A.toast(A.tr('notEnough')); return; }
+      save.money -= c.price; tune.owned[cat].push(col); A.cash(); A.updMoney(); apply();
+    });
   }
   function buyPart(bike, tune, cat, id, done) {
     const D = A.D, save = A.save(), it = D.PARTS[cat].items.find(i => i.id === id);
     const apply = () => {
+      if (cat === 'bore' && id === 'big' && !(tune.boreS && tune.boreS.done)) { A.toast(t('boughtBore')); A.persist(); A.refreshSpec(); done && done(); return; }
       tune.eq[cat] = id;
-      if (cat === 'carb') { tune.ct = Object.assign({ clip: 3, ign: 0 }, tune.ct, { jet: it.j0 }); tune.carbClog = false; A.toast(t('boughtCarb')); }
+      if (cat === 'carb') { tune.ct = Object.assign({ clip: 3, ign: 0, as: 1.5, idle: 5 }, tune.ct, { jet: it.j0, pj: Math.round((22 + it.d * 0.55) / 2) * 2 }); tune.carbClog = false; A.toast(t('boughtCarb')); }
       else if (cat === 'engine') { tune.ew = tune.ew || {}; A.toast(t('boughtEng')); }
       else A.toast(A.tr('bought'));
       A.persist(); A.refreshSpec(); A.ensureDemo(); done && done();
@@ -430,31 +464,162 @@
       list.insertAdjacentHTML('beforeend', html);
       const ob = $('eng-oh'); if (ob) ob.onclick = () => { const s = A.save(); if (s.money < cost) { A.toast(A.tr('notEnough')); return; } s.money -= cost; tune.ew = tune.ew || {}; tune.ew[e ? e.id : '_'] = 0; A.persist(); A.updMoney(); A.cash(); A.refreshSpec(); A.toast(A.tr('repaired')); rebuild(); };
     }
+    borePanel(list, bike, tune, rebuild);
     if (!bike.carb) return;
     const cc = D.carbCalc(bike, tune), ct = tune.ct || (tune.ct = { jet: cc.jo, clip: 3, ign: 0 });
-    const mixTxt = cc.eMid < -0.1 ? t('veryLean') : cc.eMid < -0.03 ? t('lean') : cc.eMid > 0.12 ? t('veryRich') : cc.eMid > 0.04 ? t('rich') : t('ok');
-    const mixCls = Math.abs(cc.eMid) <= 0.04 ? 'good' : Math.abs(cc.eMid) > 0.1 ? 'bad' : 'meh';
+    if (!ct.pj) Object.assign(ct, { pj: cc.pjo, as: 1.5, idle: 5 });
+    const mixW = (e, okW) => e < -0.1 ? ['veryLean', 'bad'] : e < -okW ? ['lean', 'meh'] : e > 0.12 ? ['veryRich', 'bad'] : e > okW ? ['rich', 'meh'] : ['ok', 'good'];
+    const [lowT, lowC] = mixW(cc.eLow, 0.05), [hiT, hiC] = mixW(cc.eJ, 0.04);
     const sz = cc.r < 0.85 ? t('small') : cc.r > 1.25 ? t('big') : t('good');
     const warns = [];
+    if (cc.noStart) warns.push(A.tr('ns_' + cc.noStart));
+    if (cc.stallIdle > 0.05) warns.push(t('warnStall')); if (cc.flood > 0.05) warns.push(t('warnFlood'));
     if (cc.heat > 0.05) warns.push(t('warnHeat')); if (cc.bog > 0.05) warns.push(t('warnBog')); if (cc.hic > 0.05) warns.push(t('warnHic')); if (cc.smoke > 0.05) warns.push(t('warnSmoke'));
     if (tune.carbClog) warns.unshift(t('carbClog'));
     const jetMin = Math.max(40, Math.round(cc.jo * 0.6 / 2) * 2), jetMax = Math.round(cc.jo * 1.45 / 2) * 2;
+    const pjMin = Math.max(15, Math.round(cc.pjo * 0.6 / 2) * 2), pjMax = Math.round(cc.pjo * 1.5 / 2) * 2;
+    const fmt = { jet: v => '#' + v, pj: v => '#' + v, clip: v => v, as: v => (+v).toFixed(2) + ' ' + t('turns'), idle: v => v + '/9', ign: v => (v > 0 ? '+' : '') + v + '°' };
+    const row = (k, lbl, min, max, step, v, hint) => `<div class="row"><label>${esc(t(lbl))}${hint ? `<small>${esc(t(hint))}</small>` : ''}</label><input type="range" data-ct="${k}" min="${min}" max="${max}" step="${step}" value="${v}"><span class="rv">${fmt[k](v)}</span></div>`;
+    const sq = Math.round(cc.startQ * 100);
     list.insertAdjacentHTML('beforeend', `<div class="cat carbp"><h3>${esc(t('carbT'))}: ${esc(nm(D.CARB(tune.eq.carb)))}</h3>
-      <div class="note">${esc(t('carbSize'))}: <b>${esc(sz)}</b> (Ø${D.CARB(tune.eq.carb).d} / ${e ? e.eng.d : '—'} мм) · ${esc(A.tr('power'))}: <b>${Math.round(cc.pf * 100)}%</b></div>
-      <div class="row"><label>${esc(t('jet'))}</label><input type="range" data-ct="jet" min="${jetMin}" max="${jetMax}" step="2" value="${ct.jet}"><span class="rv">#${ct.jet}</span></div>
-      <div class="row"><label>${esc(t('clip'))}</label><input type="range" data-ct="clip" min="1" max="5" step="1" value="${ct.clip || 3}"><span class="rv">${ct.clip || 3}</span></div>
-      <div class="row"><label>${esc(t('ign'))}</label><input type="range" data-ct="ign" min="-10" max="10" step="1" value="${ct.ign || 0}"><span class="rv">${(ct.ign > 0 ? '+' : '') + (ct.ign || 0)}° ${ct.ign > 0 ? esc(t('advance')) : ct.ign < 0 ? esc(t('retard')) : ''}</span></div>
-      <div class="note">${esc(t('mix'))}: <b class="mx ${mixCls}">${esc(mixTxt)}</b></div>
+      <div class="note">${esc(t('carbSize'))}: <b>${esc(sz)}</b> (Ø${D.CARB(tune.eq.carb).d} / ${e ? e.eng.d : '—'} мм) · ${esc(A.tr('power'))}: <b>${Math.round(cc.pf * 100)}%</b> · ${esc(t('startLbl'))}: <b class="mx ${sq > 80 ? 'good' : sq > 35 ? 'meh' : 'bad'}">${cc.noStart ? '✕' : sq + '%'}</b></div>
+      <h4>${esc(t('lowCirc'))}</h4>
+      ${row('pj', 'pj', pjMin, pjMax, 2, ct.pj, 'pjHint')}
+      ${row('as', 'asLbl', 0.5, 4, 0.25, ct.as != null ? ct.as : 1.5, 'asHint')}
+      ${row('idle', 'idleS', 1, 9, 1, ct.idle || 5, 'idleHint')}
+      <div class="note">${esc(t('mixLow'))}: <b class="mx ${lowC}">${esc(t(lowT))}</b></div>
+      <h4>${esc(t('highCirc'))}</h4>
+      ${row('clip', 'clip', 1, 5, 1, ct.clip || 3, 'clipHint')}
+      ${row('jet', 'jet', jetMin, jetMax, 2, ct.jet, 'jetHint')}
+      <div class="note">${esc(t('mixHigh'))}: <b class="mx ${hiC}">${esc(t(hiT))}</b></div>
+      <h4>${esc(t('ign'))}</h4>
+      ${row('ign', 'ignLbl', -15, 15, 1, ct.ign || 0, 'ignHint')}
       ${warns.map(w => `<div class="note warn">⚠ ${esc(w)}</div>`).join('')}
-      <div class="note">${esc(t('recJet'))} #${cc.jo - 4}…#${cc.jo + 4}</div>
+      <div class="note">${esc(t('recJet'))}: ${esc(t('pj'))} #${cc.pjo} · ${esc(t('jet'))} #${cc.jo - 4}…#${cc.jo + 4}</div>
       ${tune.carbClog ? `<button class="act" id="carb-clean">${esc(t('cleanCarb'))} — $60</button>` : ''}
       <button class="act alt" id="carb-rec">${esc(t('resetCarb'))}</button></div>`);
     list.querySelectorAll('[data-ct]').forEach(inp => inp.onchange = inp.oninput = ev => {
       ct[inp.dataset.ct] = +inp.value; A.persist(); A.refreshSpec();
-      if (ev.type === 'change') rebuild(); else inp.nextElementSibling.textContent = inp.dataset.ct === 'jet' ? '#' + inp.value : inp.dataset.ct === 'ign' ? (inp.value > 0 ? '+' : '') + inp.value + '°' : inp.value;
+      if (ev.type === 'change') rebuild(); else inp.nextElementSibling.textContent = fmt[inp.dataset.ct](+inp.value);
     });
     const cb = $('carb-clean'); if (cb) cb.onclick = () => { const s = A.save(); if (s.money < 60) { A.toast(A.tr('notEnough')); return; } s.money -= 60; tune.carbClog = false; A.persist(); A.updMoney(); A.cash(); A.refreshSpec(); rebuild(); };
-    $('carb-rec').onclick = () => { const s = A.save(); if (s.money < 40) { A.toast(A.tr('notEnough')); return; } s.money -= 40; tune.ct = { jet: cc.jo, clip: D.clipOpt(tune), ign: D.ignOpt(tune) }; A.persist(); A.updMoney(); A.refreshSpec(); rebuild(); };
+    $('carb-rec').onclick = () => { const s = A.save(); if (s.money < 40) { A.toast(A.tr('notEnough')); return; } s.money -= 40; tune.ct = { jet: cc.jo, clip: D.clipOpt(tune), ign: D.ignOpt(tune), pj: cc.pjo, as: 1.5, idle: 5 }; A.persist(); A.updMoney(); A.refreshSpec(); rebuild(); };
+  }
+
+  // ---------- розточка циліндра під поршень Big Bore (міні-гра)
+  function boreInfo(bike, tune) {
+    const e = A.D.engOf(bike, tune), cc = e ? e.eng.cc : bike.type === 'scooter' ? 50 : bike.type === 'sport' ? 1000 : 690;
+    const d0 = Math.round(Math.cbrt(cc / (bike.type === 'sport' ? 4 : 1) * 1000 / 0.785 / 0.95) * 10) / 10; // діаметр стоку, мм (хід ≈ 0.95 діаметра)
+    const pist = Math.round(d0 * 1.08 * 100) / 100;
+    return { d0, pist };
+  }
+  function borePanel(list, bike, tune, rebuild) {
+    if (bike.electric || !(tune.owned.bore || []).includes('big')) return;
+    const bi = boreInfo(bike, tune), bs = tune.boreS || {};
+    const st = !bs.done ? t('boreNone') : bs.c < 0.015 ? t('boreTight') : bs.c < 0.035 ? t('boreSnug') : bs.c <= 0.08 ? t('boreGood') : bs.c <= 0.32 ? t('boreLoose') : t('boreScrap');
+    const cls = !bs.done ? 'meh' : bs.c >= 0.035 && bs.c <= 0.08 && (bs.oval || 0) < 0.15 ? 'good' : bs.c < 0.015 || bs.c > 0.32 ? 'bad' : 'meh';
+    const scrap = bs.done && (bs.c > 0.32 || bs.c < 0.015);
+    list.insertAdjacentHTML('beforeend', `<div class="cat borep"><h3>${esc(t('boreT'))}</h3>
+      <div class="note">${esc(t('borePiston'))}: <b>Ø${bi.pist.toFixed(2)} мм</b> · ${esc(t('boreStock'))}: Ø${bi.d0.toFixed(2)} мм</div>
+      ${bs.done ? `<div class="note">${esc(t('boreGot'))}: <b>Ø${bs.d.toFixed(3)} мм</b> · ${esc(t('boreGap'))}: <b>${bs.c.toFixed(3)} мм</b> · ${esc(t('boreOval'))}: <b>${Math.round((bs.oval || 0) * 100)}%</b></div>` : ''}
+      <div class="note">${esc(t('boreState'))}: <b class="mx ${cls}">${esc(st)}</b></div>
+      <div class="note">${esc(t('boreHint'))}</div>
+      ${!bs.done ? `<button class="act" id="bore-go">${esc(t('boreGo'))}</button>` : scrap ? `<button class="act" id="bore-new">${esc(t('boreNew'))} — $900</button>` : bs.c < 0.035 ? `<button class="act" id="bore-go">${esc(t('boreMore'))}</button>` : ''}
+      ${tune.eq.bore === 'big' ? `<button class="act alt" id="bore-off">${esc(t('boreOff'))}</button>` : bs.done && !scrap ? `<button class="act" id="bore-on">${esc(t('boreOn'))}</button>` : ''}</div>`);
+    const go = $('bore-go'); if (go) go.onclick = () => openBore(bike, tune, rebuild);
+    const nw = $('bore-new'); if (nw) nw.onclick = () => { const s = A.save(); if (s.money < 900) { A.toast(A.tr('notEnough')); return; } s.money -= 900; tune.boreS = { done: false }; tune.eq.bore = 'stock'; A.persist(); A.updMoney(); A.cash(); A.refreshSpec(); rebuild(); };
+    const on = $('bore-on'); if (on) on.onclick = () => { tune.eq.bore = 'big'; A.persist(); A.refreshSpec(); rebuild(); };
+    const off = $('bore-off'); if (off) off.onclick = () => { tune.eq.bore = 'stock'; A.persist(); A.refreshSpec(); rebuild(); };
+  }
+  const BR = { on: false };
+  function openBore(bike, tune, rebuild) {
+    const bi = boreInfo(bike, tune), bs = tune.boreS && tune.boreS.done ? tune.boreS : null;
+    Object.assign(BR, { on: true, bike, tune, rebuild, d0: bi.d0, pist: bi.pist, d: bs ? bs.d : bi.d0, oval: bs ? bs.oval || 0 : 0, inserted: !!bs, ang: null, last: 0, spd: 0, chips: [], heat: 0 });
+    $('bore').classList.add('on'); $('bore-t').textContent = t('boreT');
+    $('bore-ins').textContent = t('boreIns'); $('bore-done').textContent = t('boreDone'); $('bore-back').textContent = '←';
+    $('bore-ins').style.display = BR.inserted ? 'none' : '';
+    boreTxt(); requestAnimationFrame(boreLoop);
+  }
+  function boreTxt() {
+    const gap = BR.d - BR.pist;
+    $('bore-d').innerHTML = `${esc(t('boreGot'))}: <b>Ø${BR.d.toFixed(3)}</b> · ${esc(t('borePiston'))}: Ø${BR.pist.toFixed(2)} · ${esc(t('boreGap'))}: <b class="${gap >= 0.035 && gap <= 0.08 ? 'ok' : gap > 0.08 ? 'bad' : ''}">${gap.toFixed(3)}</b>`;
+    $('bore-hint').textContent = !BR.inserted ? t('boreStep1') : t('boreStep2');
+  }
+  function boreLoop() {
+    if (!BR.on) return;
+    const c = $('bore-c'), r = c.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+    const w = Math.round(r.width * dpr), h = Math.round(r.height * dpr); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    const x = c.getContext('2d'), cx = w / 2, cy = h / 2, R = Math.min(w, h) * 0.36;
+    x.clearRect(0, 0, w, h);
+    // циліндр зверху: ребра охолодження, гільза, дзеркало
+    x.fillStyle = '#3a3d45'; x.beginPath(); x.arc(cx, cy, R * 1.32, 0, 7); x.fill();
+    x.strokeStyle = '#555a65'; x.lineWidth = 3 * dpr; for (let i = 1; i <= 4; i++) { x.beginPath(); x.arc(cx, cy, R * (1.05 + i * 0.06), 0, 7); x.stroke(); }
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; x.fillStyle = '#22242a'; x.beginPath(); x.arc(cx + Math.cos(a) * R * 1.2, cy + Math.sin(a) * R * 1.2, R * 0.07, 0, 7); x.fill(); }
+    const k = (BR.d - BR.d0) / (BR.pist * 1.02 - BR.d0); // наскільки розточено
+    const rr = R * (0.86 + 0.14 * Math.min(1.3, Math.max(0, k)));
+    const g = x.createRadialGradient(cx - rr * 0.3, cy - rr * 0.3, rr * 0.1, cx, cy, rr);
+    g.addColorStop(0, '#d9dce3'); g.addColorStop(0.7, '#9aa0ab'); g.addColorStop(1, '#5c616c');
+    x.fillStyle = g; x.beginPath(); x.ellipse(cx, cy, rr * (1 + BR.oval * 0.12), rr * (1 - BR.oval * 0.12), 0.6, 0, 7); x.fill();
+    // хон-сітка
+    x.strokeStyle = 'rgba(60,64,72,.25)'; x.lineWidth = 1 * dpr; for (let i = -6; i <= 6; i++) { x.beginPath(); x.moveTo(cx + i * rr * 0.16 - rr, cy - rr); x.lineTo(cx + i * rr * 0.16 + rr, cy + rr); x.stroke(); }
+    // ціль — діаметр поршня + зазор
+    const rt = R * (0.86 + 0.14 * ((BR.pist + 0.055 - BR.d0) / (BR.pist * 1.02 - BR.d0)));
+    x.setLineDash([8 * dpr, 6 * dpr]); x.strokeStyle = '#3ee07a'; x.lineWidth = 2 * dpr; x.beginPath(); x.arc(cx, cy, rt, 0, 7); x.stroke(); x.setLineDash([]);
+    if (BR.inserted) { // розточна головка
+      const a = BR.ang == null ? 0 : BR.ang, hx = cx + Math.cos(a) * rr * 0.92, hy = cy + Math.sin(a) * rr * 0.92;
+      x.strokeStyle = '#c99a2e'; x.lineWidth = R * 0.14; x.lineCap = 'round'; x.beginPath(); x.moveTo(cx, cy); x.lineTo(hx, hy); x.stroke();
+      x.fillStyle = '#f2c14e'; x.beginPath(); x.arc(cx, cy, R * 0.16, 0, 7); x.fill(); x.fillStyle = '#ffffff'; x.beginPath(); x.arc(hx, hy, R * 0.06, 0, 7); x.fill();
+      x.fillStyle = 'rgba(255,255,255,.75)'; x.font = `${12 * dpr}px sans-serif`; x.textAlign = 'center'; x.fillText(t('boreCircle'), cx, cy + R * 1.5);
+    } else { // поршень лежить збоку — вставити
+      x.fillStyle = '#c3c7cf'; x.beginPath(); x.arc(cx + R * 1.75, cy, R * 0.42, 0, 7); x.fill(); x.strokeStyle = '#7a808c'; x.lineWidth = 3 * dpr; x.stroke();
+    }
+    for (const p of BR.chips) { p.x += p.vx; p.y += p.vy; p.vy += 0.3 * dpr; p.l -= 1; x.fillStyle = `rgba(230,200,120,${p.l / 40})`; x.fillRect(p.x, p.y, 3 * dpr, 2 * dpr); }
+    BR.chips = BR.chips.filter(p => p.l > 0);
+    BR.spd *= 0.9;
+    requestAnimationFrame(boreLoop);
+  }
+  function boreMove(ev) {
+    if (!BR.on || !BR.inserted || !(ev.buttons & 1) && ev.pointerType === 'mouse') return;
+    const c = $('bore-c'), r = c.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+    const px = (ev.clientX - r.left) - r.width / 2, py = (ev.clientY - r.top) - r.height / 2, rad = Math.hypot(px, py), R = Math.min(r.width, r.height) * 0.36;
+    const a = Math.atan2(py, px), now = performance.now();
+    if (BR.ang != null && rad > R * 0.25) {
+      let da = a - BR.ang; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
+      const dt = Math.max(8, now - BR.last) / 1000, om = Math.abs(da) / dt;
+      if (Math.abs(da) < 1.2) {
+        // знімаємо метал: що швидше крутиш — то більше знімає, але різець «гуляє» (овал); палець далеко від кола — теж овал
+        // глибина різу зменшується до кінця (чистові проходи), але зупинитися вчасно — твоя справа
+        const tot = BR.pist + 0.055 - BR.d0, rem = BR.pist + 0.055 - BR.d, prog = Math.max(0.05, Math.min(1, rem / tot * 1.6));
+        const rate = 0.05 * Math.min(2.2, om / 5) * prog;
+        BR.d += Math.abs(da) * rate;
+        // овал: швидко й нерівно крутиш — різець б'є; повільні рівні проходи вирівнюють
+        const wl = Math.min(0.6, Math.max(0, om - 12) * 0.025 + Math.abs(rad / (R * 0.92) - 1) * 0.6), kk = Math.min(1, 0.04 * Math.abs(da));
+        BR.oval += (wl - BR.oval) * kk;
+        if (Math.random() < 0.6) BR.chips.push({ x: (r.width / 2 + Math.cos(a) * R * 0.9) * dpr, y: (r.height / 2 + Math.sin(a) * R * 0.9) * dpr, vx: (Math.random() - 0.5) * 4 * dpr, vy: -Math.random() * 3 * dpr, l: 40 });
+        if (A.S && A.S.blip) A.S.blip(); boreTxt();
+      }
+    }
+    BR.ang = a; BR.last = now;
+  }
+  function finishBore() {
+    const tn = BR.tune;
+    if (BR.inserted) {
+      const c = Math.round((BR.d - BR.pist) * 1000) / 1000;
+      tn.boreS = { done: true, d: BR.d, c, oval: Math.round(BR.oval * 1000) / 1000 };
+      if (c >= 0.015 && c <= 0.32) tn.eq.bore = 'big';
+      A.toast(c < 0.015 ? t('boreTight') : c < 0.035 ? t('boreSnug') : c <= 0.08 ? t('boreGood') : c <= 0.32 ? t('boreLoose') : t('boreScrap'));
+      A.persist(); A.refreshSpec();
+    }
+    BR.on = false; $('bore').classList.remove('on'); BR.rebuild && BR.rebuild();
+  }
+  function bindBore() {
+    const c = $('bore-c'); if (!c) return;
+    c.addEventListener('pointerdown', e => { c.setPointerCapture(e.pointerId); BR.ang = null; boreMove(e); });
+    c.addEventListener('pointermove', boreMove);
+    c.addEventListener('pointerup', () => { BR.ang = null; });
+    $('bore-ins').onclick = () => { A.click(); BR.inserted = true; $('bore-ins').style.display = 'none'; boreTxt(); };
+    $('bore-done').onclick = () => { A.click(); finishBore(); };
+    $('bore-back').onclick = () => { A.click(); BR.on = false; $('bore').classList.remove('on'); };
   }
 
   // ---------- хаб «Місто»
@@ -472,7 +637,7 @@
     const d = A.save().bikes[A.save().current]; const el = $('c-wash-d'); if (el && d) el.textContent = `${t('washDirt')}: ${Math.round((d.dirt || 0) * 100)}%`;
   }
   window.Shop = {
-    init(api) { A = api; bindCity(); bindWash(); applyLang(); },
+    init(api) { A = api; bindCity(); bindWash(); bindBore(); applyLang(); },
     applyLang, carbPanel, open, openWash, t, stopWash() { W.on = false; },
   };
 })();
