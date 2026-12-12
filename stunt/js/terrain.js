@@ -41,6 +41,16 @@
     pt(x + h * 0.55 * rr(2.8, 3.6), base, 1);             // пологий спуск
     flat(rr(8, 14));
   }
+  // трамплін-кікер: крутий підйом з вигнутою кромкою, далі довгий пологий спуск-приземлення
+  function kicker(h, big) {
+    features.push({ x, kind: 'kicker' });
+    const base = y, L1 = h * rr(1.7, 2.1);
+    flat(rr(12, 20));
+    pt(x + L1 * 0.8, base + h * 0.7, 1);                 // крутий схил
+    pt(x + L1 * 0.25, base + h, 0);                      // вигнута кромка
+    pt(x + h * rr(7, 9) * (big ? 1.4 : 1), base, 0);     // довге приземлення
+    flat(rr(10, 18));
+  }
   function pit(w, depth) {
     features.push({ x, kind: 'pit' });
     const base = y; flat(rr(8, 14));
@@ -61,9 +71,10 @@
     flat(rr(25, 60));
     if (k < 0.2) dunes((3 + r() * 4) | 0, 0.9 + 1.5 * d);
     else if (k < 0.38) whoops((5 + r() * 5) | 0, 0.28 + 0.22 * d);
-    else if (k < 0.55) table(0.8 + rr(0.1, 0.9) + 1.1 * d);
-    else if (k < 0.7) gap(1.0 + rr(0.1, 0.7) + 0.9 * d, 7 + rr(0, 5) + 4 * d, 0.5 + rr(0.1, 0.5));
-    else if (k < 0.82) pit(7 + r() * 8, 0.6 + r() * (0.9 + 0.8 * d));
+    else if (k < 0.5) table(0.8 + rr(0.1, 0.9) + 1.1 * d);
+    else if (k < 0.62) gap(1.0 + rr(0.1, 0.7) + 0.9 * d, 7 + rr(0, 5) + 4 * d, 0.5 + rr(0.1, 0.5));
+    else if (k < 0.74) kicker(1.1 + rr(0.1, 0.8) + 1.3 * d, r() < 0.3);
+    else if (k < 0.84) pit(7 + r() * 8, 0.6 + r() * (0.9 + 0.8 * d));
     else hill(2.5 + r() * 2.5 + 2 * d, 38 + r() * 30, 18 + r() * 22);
   }
   pt(x + 200, y, 0);
@@ -93,6 +104,7 @@
     const t = (px - xs[i]) / d, dy = ys[i + 1] - ys[i];
     return ty[i + 1] === 1 ? dy / d : dy * Math.PI / 2 * Math.sin(Math.PI * t) / d;
   }
-  window.Terrain = { H, dH, LEN, features, xs, ys };
+  function d2H(px) { const e = 0.6; return (dH(px + e) - dH(px - e)) / (2 * e); }
+  window.Terrain = { H, dH, d2H, LEN, features, xs, ys };
   if (typeof module !== 'undefined') module.exports = window.Terrain;
 })();

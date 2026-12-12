@@ -226,6 +226,13 @@
     const hip = local2world(b.a.hip[0], b.a.hip[1], s.theta, s.x, b.R, 0);
     G.crash = { t: 0, phi: G.sand ? s.phi : 0, theta: s.theta, omega: Math.max(1, s.omega), v: s.v, x: s.x, down: false, lift: 0,
       pose: DB.riderPose(b.a, s.theta), r: { x: hip[0], y: hip[1], vx: s.v * 0.7, vy: 1.4, rot: s.theta, vr: 2.6 } };
+    // поломка конструкції: частини відлітають
+    const R0 = s.crashReason, rnd = () => Math.random();
+    const mk = (id, px, dir) => ({ id, px, ox: 0, oy: 0, vx: dir * (1.8 + rnd() * 3), vy: 2.5 + rnd() * 3, rot: 0, vr: dir * -(3 + rnd() * 4) });
+    G.crash.parts = [];
+    if (R0 === 'fork' || R0 === 'frame') G.crash.parts.push(mk('f', b.wb, 1));
+    if (R0 === 'arm' || R0 === 'frame') G.crash.parts.push(mk('r', 0, -1));
+    if (G.crash.parts.length) { S.crash(); if (ST().particles) for (let i = 0; i < 16; i++) WD.addPart({ type: 'spark', x: s.x + b.wb * 0.4 / 300, y: (G.sand ? window.Terrain.H(s.x) : 0) + 0.5, vx: s.v * 0.5 + (rnd() - 0.5) * 8, vy: 1 + rnd() * 5, life: 0.6, max: 0.6 }); }
     S.crash(); if (ST().shake) G.shake = 14;
     G.in.throttle = 0;
   }
@@ -242,13 +249,22 @@
     const wb = b.wb;
     const Rm = b.R / 300;
     let low = 0;
-    for (const [px, py, r] of [[-0.26 * wb, -0.55 * wb, 0], [0.3 * wb, -0.56 * wb, 0], [0.55 * wb, -0.72 * wb, 0], [0, 0, Rm], [wb, 0, Rm]]) {
+    const gone = id => c.parts && c.parts.some(p => p.id === id);
+    const pts = [[0.3 * wb, -0.56 * wb, 0], [0.45 * wb, -0.12 * wb, 0]];
+    if (!gone('r')) pts.push([-0.26 * wb, -0.55 * wb, 0], [0, 0, Rm]);
+    if (!gone('f')) pts.push([0.55 * wb, -0.72 * wb, 0], [wb, 0, Rm]);
+    for (const [px, py, r] of pts) {
       low = Math.min(low, local2world(px, py, c.theta, 0, b.R, 0)[1] - r);
     }
     c.lift += (-low - c.lift) * Math.min(1, dt * 12);
     if (c.down && c.v > 0.6 && ST().particles && Math.random() < dt * 40) {
       const tp = local2world(-0.26 * wb, -0.55 * wb, c.theta, c.x, b.R, c.lift);
       WD.addPart({ type: 'spark', x: tp[0], y: 0.02 + GZ(c.x), vx: c.v * 0.5 + (Math.random() - 0.5) * 4, vy: 1 + Math.random() * 3, life: 0.5, max: 0.5 });
+    }
+    if (c.parts) for (const p of c.parts) {
+      p.vy -= 9.8 * dt; p.ox += p.vx * dt; p.oy += p.vy * dt; p.rot += p.vr * dt;
+      const hl = Math.max(0, local2world(p.px, 0, c.theta, c.x, b.R, c.lift)[1] - Rm);
+      if (p.oy < -hl) { p.oy = -hl; if (p.vy < -1.2) { p.vy = -p.vy * 0.3; S.thump(0.4); } else p.vy = 0; p.vx *= 1 - Math.min(1, 4 * dt); p.vr *= 1 - Math.min(1, 5 * dt); }
     }
     const r = c.r;
     r.vy -= 9.8 * dt; r.x += r.vx * dt; r.y += r.vy * dt; r.rot += r.vr * dt;
@@ -334,7 +350,34 @@
     // мотоцикл
     ctx.save();
     ctx.translate(rx, ry); ctx.rotate(-theta); ctx.scale(k, k); ctx.translate(0, -b.R);
-    DB.drawBike(ctx, b, tune, s, { res: k > 0.55 ? 1 : 0.6, rider: !crash, pose: !live && !crash ? G.pose : 'sit', bend: s.bend !== undefined ? Math.min(1.2, s.bend * 0.45 + (s.pen || 0) * 0.9) : 0, wear: s.wear !== undefined ? s.wear : undefined });
+    const dbo = { res: k > 0.55 ? 1 : 0.6, rider: !crash, pose: !live && !crash ? G.pose : 'sit', bend: s.bend !== undefined ? Math.min(1.2, s.bend * 0.45 + (s.pen || 0) * 0.9) : 0, wear: s.wear !== undefined ? s.wear : undefined, hp: s.hp, flat: s.flat };
+    if (crash && crash.parts && crash.parts.length) {
+      // поломка: рама/маятник/вилка розвалюються, частини розлітаються окремо
+      const wb = b.wb, hasF = crash.parts.some(p => p.id === 'f'), hasR = crash.parts.some(p => p.id === 'r');
+      // рваний злам: однакова зубчаста лінія з обох боків, щоб частини були «відірвані» одна від одної
+      const edge = (x0, seed) => { const pts = []; for (let y = -0.85 * wb, i = 0; y <= 0.3 * wb; y += wb * 0.05, i++) { const h = Math.sin(seed * 91.7 + i * 12.9898) * 43758.5453; pts.push([x0 + ((h - Math.floor(h)) - 0.5) * wb * 0.09 + (i % 2 ? wb * 0.012 : -wb * 0.012), y]); } return pts; };
+      const eR = edge(0.28 * wb, 1), eF = edge(0.6 * wb, 2);
+      const tracePoly = (L, R) => { // L/R: ліва/права межа (масиви точок) або null = нескінченність
+        ctx.beginPath();
+        const top = -0.9 * wb, bot = 0.35 * wb;
+        if (L) { ctx.moveTo(L[0][0], top); for (const p of L) ctx.lineTo(p[0], p[1]); ctx.lineTo(L[L.length - 1][0], bot); } else { ctx.moveTo(-1e5, top); ctx.lineTo(-1e5, bot); }
+        if (R) { ctx.lineTo(R[R.length - 1][0], bot); for (let i = R.length - 1; i >= 0; i--) ctx.lineTo(R[i][0], R[i][1]); ctx.lineTo(R[0][0], top); } else { ctx.lineTo(1e5, bot); ctx.lineTo(1e5, top); }
+        ctx.closePath();
+      };
+      const tear = e0 => { const e = e0.filter(p => p[1] > -0.62 * wb && p[1] < 0.12 * wb); ctx.save(); ctx.strokeStyle = 'rgba(20,20,24,.9)'; ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.beginPath(); e.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore(); };
+      ctx.save(); tracePoly(hasR ? eR : null, hasF ? eF : null); ctx.clip(); DB.drawBike(ctx, b, tune, s, dbo); ctx.restore();
+      if (hasR) tear(eR); if (hasF) tear(eF);
+      for (const p of crash.parts) {
+        const a = p.ox * ppm, bb = -p.oy * ppm, c = Math.cos(theta), sn = Math.sin(theta);
+        ctx.save();
+        ctx.translate((a * c - bb * sn) / k, (a * sn + bb * c) / k);
+        ctx.translate(p.px, 0); ctx.rotate(-p.rot); ctx.translate(-p.px, 0);
+        if (p.id === 'f') tracePoly(eF, null); else tracePoly(null, eR);
+        ctx.save(); ctx.clip(); DB.drawBike(ctx, b, tune, s, dbo); ctx.restore();
+        tear(p.id === 'f' ? eF : eR);
+        ctx.restore();
+      }
+    } else DB.drawBike(ctx, b, tune, s, dbo);
     // вогонь з прямотоку
     const loud = tune.eq.exhaust && tune.eq.exhaust !== 'stock' && !b.electric;
     if (G.flame > 0 && loud && A.can) {

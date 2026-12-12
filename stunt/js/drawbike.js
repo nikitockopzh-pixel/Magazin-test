@@ -844,7 +844,7 @@
     const lc = ledColor(tune), wled = lc && tune.led && tune.led.wheels ? lc : null;
     // колеса
     const fy = opt.frontY || 0;
-    ctx.save(); drawWheel(ctx, bike.R, st.wheelAngle || 0, bike.wheel, rim, tire, { spin: st.ww, disc: road, led: wled }); ctx.restore();
+    ctx.save(); if (opt.flat) { ctx.translate(0, bike.R); ctx.scale(1.06, 0.84); ctx.translate(0, -bike.R); } drawWheel(ctx, bike.R, st.wheelAngle || 0, bike.wheel, rim, tire, { spin: st.ww, disc: road, led: wled }); ctx.restore();
     ctx.save(); ctx.translate(bike.wb, fy); drawWheel(ctx, bike.R, st.frontAngle || 0, bike.wheel, rim, tire, { spin: st.frontW, disc: road || bike.type === 'emoto', led: wled }); ctx.restore();
     // --- підвіска: вилка телескопічно, маятник на шарнірі, пружина амортизатора
     const sr = Math.max(-0.4, Math.min(1.2, st.sr || 0)), sf = Math.max(-0.4, Math.min(1.2, st.sf || 0));
@@ -881,6 +881,7 @@
       drawRider(ctx, P, tune, tune.eq.paint);
     }
     drawAcc(ctx, bike, tune, 1);
+    if (opt.hp) drawCracks(ctx, bike, opt.hp);
     ctx.restore();
     if (spr && needSplit) {
       for (const pl of [g.armPoly, g.hubR]) { ctx.save(); ctx.rotate(beta); ctx.beginPath(); polyPath(ctx, pl); ctx.clip(); ctx.drawImage(spr.c, SP.x0, SP.y0, SP.w, SP.h); ctx.restore(); }
@@ -890,6 +891,22 @@
     // пружина: низ на верху маятника, верх ховається (плавно зникає) під сидінням
     const A = T(g.sTop), Bq = [g.sBot[0] * Math.cos(beta) - g.sBot[1] * Math.sin(beta), g.sBot[0] * Math.sin(beta) + g.sBot[1] * Math.cos(beta)];
     drawShock(ctx, bike, tune, A, Bq, T([g.sTop[0], g.seatY])[1]);
+  }
+
+  // тріщини на раме/вилці/маятнику залежно від стану (hp 1 = ціле)
+  function drawCracks(ctx, bike, hp) {
+    const wb = bike.wb;
+    const line = (x, y, n, sz, seed) => {
+      ctx.beginPath(); ctx.moveTo(x, y);
+      for (let i = 1; i <= n; i++) { const a = Math.sin(seed * 12.9 + i * 78.2) * 43758.5; const f = a - Math.floor(a); x += sz * (0.6 + f * 0.8); y += (i % 2 ? 1 : -1) * sz * (0.5 + f * 0.9); ctx.lineTo(x, y); }
+      ctx.stroke();
+    };
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const draw = (v, x, y, sz, seed) => { const d = 1 - v; if (d < 0.18) return; ctx.strokeStyle = 'rgba(15,16,20,.85)'; ctx.lineWidth = 2 + d * 3; line(x, y, 3 + Math.round(d * 6), sz, seed); if (d > 0.5) { ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1; line(x + 2, y + 2, 4, sz, seed + 1); } };
+    draw(hp.frame, wb * 0.42, -wb * 0.34, wb * 0.03, 1);
+    draw(hp.arm, wb * 0.12, -wb * 0.04, wb * 0.028, 2);
+    draw(hp.fork, wb * 0.86, -wb * 0.2, wb * 0.026, 3);
+    ctx.restore();
   }
 
   // видимі аксесуари: щиток двигуна, захист рук, скло, кофр

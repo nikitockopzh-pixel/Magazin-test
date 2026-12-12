@@ -185,8 +185,11 @@
     // --- підвіска: пружина + демпфер; присідає ззаду при розгоні, пірнає спереду при гальмуванні
     {
       const grounded = !s.air && s.theta < 0.03;
-      const tr = s.air ? -0.25 : Math.max(-0.25, Math.min(1, s.a / 9 * 1.1 + (grounded ? 0.12 : 0.3)));
-      const tf = s.air ? -0.25 : grounded ? Math.max(-0.1, Math.min(1, -s.a / 9 * 1.5 + 0.1)) : -0.2;
+      // рельєф: у западині/на спуску з вигином підвіска стискається, на гребені розправляється (v²·кривизна)
+      let bumpR = 0, bumpF = 0;
+      if (T && !s.air && T.d2H) { const v2 = s.v * s.v; bumpR = Math.max(-0.3, Math.min(0.9, v2 * T.d2H(s.x) / 9.8)); bumpF = Math.max(-0.3, Math.min(0.9, v2 * T.d2H(s.x + sp.wb) / 9.8)); }
+      const tr = s.air ? -0.25 : Math.max(-0.25, Math.min(1, s.a / 9 * 1.1 + (grounded ? 0.12 : 0.3) + bumpR));
+      const tf = s.air ? -0.25 : grounded ? Math.max(-0.1, Math.min(1, -s.a / 9 * 1.5 + 0.1 + bumpF)) : -0.2;
       if (s.kq) { s.kq.t -= dt; if (s.kq.t <= 0) { s.vr += s.kq.vr; s.vf += s.kq.vf; s.kq = null; } }
       const w0 = 24, zeta = Math.min(0.95, 0.38 + 0.17 * (sp.pitchDamp / 0.5));
       // прогресивна пружина: наприкінці ходу (пробій) жорсткішає, ліміти ходу гасять удар
