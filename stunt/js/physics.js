@@ -97,7 +97,8 @@
       if (s.engWear >= 1 && s.v > 1) { s.crashed = true; s.crashReason = 'seize'; }
     }
     let Te = t * sp.Tmax * torqueShape(sp, rpm) * (1 - 0.45 * Math.max(0, s.engWear - (sp.engWear || 0)));
-    Te -= (1 - t) * sp.Tmax * (sp.electric ? 0.02 : 0.13) * Math.min(1.5, rpm / sp.rpmRed);
+    // насосні втрати й тертя при закритому газі; з вижатим зчепленням мотор «сідає» швидше (нема інерції колеса)
+    Te -= (1 - t) * sp.Tmax * (sp.electric ? 0.02 : 0.16 + 0.26 * (1 - (s.clutchEng != null ? s.clutchEng : 1))) * Math.min(1.5, rpm / sp.rpmRed);
     const idleW = sp.rpmIdle / RPM;
     if (!sp.electric && run && s.we < idleW) Te += Math.min(sp.Tmax * 0.45, (idleW - s.we) * 0.8);
     if (!run) Te = -sp.Tmax * 0.12 * Math.min(1, s.we * RPM / 1500); // заглушений: лише компресія гальмує
