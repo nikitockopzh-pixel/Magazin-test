@@ -128,86 +128,64 @@
     ns_lean: 'WON\'T START: idle mixture too lean', ns_flood: 'FLOODING THE PLUG: mixture too rich', ns_ign: 'WON\'T START: ignition timing off', ns_tight: 'PISTON SEIZED: bore too tight', ns_comp: 'NO COMPRESSION: bored too far', ns_unbored: 'Big bore piston won\'t fit — bore the cylinder in the garage' });
 
   const BIKES = [];
-  // Мотоцикли з фото. Геометрія в "юнітах" (300 юнітів = 1 м), початок — вісь заднього колеса, y вниз.
-  // a: точки посадки райдера (hip/grip/peg), фара, вихлоп; g: голова вилки та вісь маятника; tail: [x, y, кінчик] — хвіст, що гнеться.
+  // Мультяшні мотоцикли (Toon Bikes Pack). Геометрія задається в пікселях вихідного малюнка (t: масштаб і вісь заднього колеса)
+  // і переводиться в "юніти" (300 юнітів = 1 м), початок — вісь заднього колеса, y вниз.
+  // gp: голова вилки (вісь вилки йде від неї до переднього колеса), вісь маятника, полігони пера вилки й маятника (вони ходять окремо від рами).
+  // tr: хід підвіски [перед, зад] (0 — жорстко). tl: хвіст, що гнеться [x кріплення, y низу, x кінчика].
   const nm3 = (ua, ru, en) => ({ ua, ru: ru || ua, en: en || ua });
-  const SND = { mx: { cyl: 1, base: 0.45, rough: 0.55 } };
-  function bike(o) { o.photo = true; o.wheel = o.wheel || 'knobby'; BIKES.push(o); return o; }
-  bike({ id: 'alpha', name: nm3('Motoland Alpha RX 110'), type: 'moped', mount: 'hor', engine: 'fmh110', carb: 'pz19', price: 0, color: '#c4161c', paintable: true,
-    R: 79, Rf: 89, wb: 369, crash: 62,
-    phys: { mass: 165, b: 0.42, h: 0.84, k: 0.32, Tmax: 10.5, rpmPeak: 7000, rpmIdle: 1600, rpmRed: 9200, gears: [40, 24, 17, 12.8], Je: 0.017, Iw: 0.26, mu: 1.3, clutchK: 3.0, cdA: 0.55 },
-    sound: { cyl: 1, base: 0.62, rough: 0.7 },
-    a: { lean: 0.25, hip: [62, -185], grip: [140, -228], peg: [135, -5], light: [297, -193], can: [[100, 20], [-10, 22]], tip: [-10, 22], glow: [0, 360, 15], plate: [-110, -112], sticker: [100, -120, 120, 40, 0] },
-    g: { head: [277, -163], pivot: [132, -38] }, tail: [0, -90, -125] });
-  bike({ id: 'delta', name: nm3('Мопед Дельта 50', 'Мопед Дельта 50', 'Delta 50 moped'), type: 'moped', mount: 'hor', engine: 'fmb50', carb: 'pz16', price: 900, color: '#c4161c', paintable: true,
-    R: 87, Rf: 79, wb: 340, crash: 60,
-    phys: { mass: 155, b: 0.34, h: 0.86, k: 0.32, Tmax: 6.5, rpmPeak: 7000, rpmIdle: 1700, rpmRed: 9000, gears: [44, 26, 18, 13.5], Je: 0.015, Iw: 0.26, mu: 1.3, clutchK: 3.0, cdA: 0.55 },
-    sound: { cyl: 1, base: 0.72, rough: 0.75 },
-    a: { lean: 0.25, hip: [70, -165], grip: [190, -205], peg: [105, 25], light: [288, -198], can: [[120, -18], [40, -10]], tip: [40, -10], glow: [0, 330, 10], plate: [-120, -108], sticker: [80, -120, 120, 40, 0] },
-    g: { head: [268, -163], pivot: [140, -30] }, tail: [0, -80, -150] });
-  bike({ id: 'jog', name: nm3('Yamaha Jog 50'), type: 'scooter', carb: 'sc17', price: 1200, color: '#18181c', wheel: 'scooter', keepRear: true,
-    R: 63, Rf: 66, wb: 371, crash: 55,
-    phys: { mass: 150, b: 0.4, h: 0.76, k: 0.36, Tmax: 7.5, rpmPeak: 7500, rpmIdle: 2000, rpmRed: 10500, gears: [24, 10], cvt: true, cvtSpeed: 15, Je: 0.006, Iw: 0.12, mu: 1.15, clutchK: 2.4, cdA: 0.55 },
-    sound: { cyl: 1, base: 0.7, rough: 0.9, twoStroke: true },
-    a: { lean: 0.08, hip: [80, -190], grip: [248, -238], peg: [200, -20], light: [305, -238], can: [[40, 5], [-50, -15]], tip: [-50, -15], glow: [0, 360, 0], plate: [-60, -120], sticker: [60, -150, 140, 40, 0] },
-    g: { head: [294, -168], pivot: [104, -58] }, tail: [10, -100, -100] });
-  bike({ id: 'ycf125', name: nm3('YCF Start 125'), type: 'pit', mount: 'hor', engine: 'fmi125', carb: 'pz22', price: 2400, color: '#1f4fd8', paintable: true,
-    R: 70, Rf: 74, wb: 346, crash: 76,
-    phys: { mass: 150, b: 0.43, h: 0.8, k: 0.34, Tmax: 12, rpmPeak: 7500, rpmIdle: 1600, rpmRed: 9600, gears: [30, 21, 16, 13], Je: 0.012, Iw: 0.28, mu: 1.3, clutchK: 2.7, cdA: 0.55 },
-    sound: { cyl: 1, base: 0.6, rough: 0.7 },
-    a: { lean: 0.42, hip: [95, -180], grip: [212, -236], peg: [140, -15], light: [300, -140], can: [[90, -120], [-10, -135]], tip: [-10, -133], glow: [0, 350, -15], plate: [30, -140], sticker: [120, -150, 120, 40, 0.1] },
-    g: { head: [257, -177], pivot: [117, -57] }, tail: [10, -150, -45] });
-  bike({ id: 'regul', name: nm3('Regulmoto Seven 140'), type: 'pit', mount: 'hor', engine: 'yx140', carb: 'pz26', price: 3200, color: '#18b8c4', paintable: true,
-    R: 81, Rf: 83, wb: 359, crash: 70,
-    phys: { mass: 158, b: 0.56, h: 0.78, k: 0.34, Tmax: 16, rpmPeak: 7500, rpmIdle: 1700, rpmRed: 10000, gears: [30, 21, 16, 13], Je: 0.012, Iw: 0.3, mu: 1.3, clutchK: 2.7, cdA: 0.55 },
-    sound: { cyl: 1, base: 0.55, rough: 0.75 },
-    a: { lean: 0.42, hip: [100, -198], grip: [240, -240], peg: [150, -15], light: [310, -150], can: [[100, -120], [-20, -150]], tip: [-20, -148], glow: [0, 360, -15], plate: [20, -150], sticker: [130, -160, 120, 40, 0.1] },
-    g: { head: [272, -180], pivot: [115, -53] }, tail: [10, -150, -88] });
-  bike({ id: 'talaria', name: nm3('Talaria Sting R'), type: 'emoto', electric: true, price: 6800, color: '#18181c',
-    R: 99, Rf: 96, wb: 390, crash: 78,
-    phys: { mass: 146, b: 0.54, h: 0.82, k: 0.35, Tmax: 46, rpmPeak: 2600, rpmIdle: 0, rpmRed: 6500, gears: [9.2], Je: 0.011, Iw: 0.35, mu: 1.3, clutchK: 3.0, cdA: 0.55, electric: true },
+  const SND = { mx: { cyl: 1, base: 0.5, rough: 0.6 } };
+  function toon(o) {
+    const T = o.t, P = ([x, y]) => [Math.round((x - T.rx) * T.s), Math.round((y - T.ry) * T.s)];
+    const R = Math.round(T.R * T.s);
+    o.photo = true; o.toon = true; o.R = R; o.Rf = R; o.wb = Math.round((T.fx - T.rx) * T.s); o.wheel = 'toon';
+    const a = o.ap, gl = a.glow ? [P(a.glow[0])[0], P(a.glow[1])[0], P(a.glow[0])[1]] : [0, o.wb, -10];
+    o.a = { lean: a.lean, hip: a.hipU || P(a.hip), grip: P(a.grip), peg: P(a.peg), light: P(a.light), can: a.can ? a.can.map(P) : null, tip: P(a.tip || a.light), glow: gl, plate: P(a.plate || [T.rx, T.ry - 200]), sticker: [0, -150, 100, 30, 0] };
+    o.g = { head: P(o.gp.head), pivot: P(o.gp.pivot) };
+    o.gpU = { fork: o.gp.fork.map(P), arm: o.gp.arm ? o.gp.arm.map(P) : null };
+    o.trF = o.tr[0]; o.trR = o.tr[1];
+    o.tail = o.tl ? [P([o.tl[0], 0])[0], P([0, o.tl[1]])[1], P([o.tl[2], 0])[0]] : [-2000, -2000, -2100];
+    o.hue = T.hue;
+    BIKES.push(o); return o;
+  }
+  toon({ id: 'bicycle', name: nm3('Велосипед «Рудий»', 'Велосипед «Рыжий»', 'Ginger bicycle'), type: 'bicycle', rk: 0.82, electric: true, pedal: true, price: 0, color: '#f7931e', paintable: true,
+    t: { s: 0.40755, rx: 195.5, ry: 743.2, fx: 990.5, R: 216.7, hue: 0.08 }, crash: 80, tr: [0.8, 0],
+    phys: { mass: 86, b: 0.42, h: 0.95, k: 0.3, Tmax: 16, rpmPeak: 900, rpmIdle: 0, rpmRed: 2900, gears: [9.2], Je: 0.004, Iw: 0.22, mu: 1.2, clutchK: 3.0, cdA: 0.45, electric: true },
+    sound: { electric: true, silent: true },
+    ap: { lean: 0.3, hip: [410, 300], grip: [800, 245], peg: [545, 745], light: [880, 300], glow: [[250, 745], [800, 745]] },
+    gp: { head: [860, 320], pivot: [545, 745], fork: [[880, 500], [925, 485], [1020, 730], [1010, 775], [970, 780], [950, 755]], arm: null }, tl: null });
+  toon({ id: 'kick', name: nm3('Електросамокат', 'Электросамокат', 'Electric kick scooter'), type: 'kick', rk: 0.84, electric: true, price: 450, color: '#7a7a7a',
+    t: { s: 0.35521, rx: 232, ry: 821.1, fx: 1009, R: 145.9, hue: 0 }, crash: 58, tr: [0.35, 0],
+    phys: { mass: 92, b: 0.48, h: 0.9, k: 0.3, Tmax: 13, rpmPeak: 2000, rpmIdle: 0, rpmRed: 4200, gears: [9], Je: 0.004, Iw: 0.1, mu: 1.1, clutchK: 3.0, cdA: 0.45, electric: true },
     sound: { electric: true },
-    a: { lean: 0.42, hip: [80, -175], grip: [272, -235], peg: [150, -15], light: [312, -180], can: null, tip: [0, -100], glow: [0, 390, -15], plate: [310, -175], sticker: [150, -150, 120, 40, 0] },
-    g: { head: [295, -190], pivot: [119, -75] }, tail: [20, -150, -35] });
-  bike({ id: 'crf450', name: nm3('Honda CRF450R'), type: 'dirt', mount: 'mx', engine: 'mx450', carb: 'fcr39', price: 9500, color: '#e3262b', paintable: true,
-    R: 102, Rf: 106, wb: 437, crash: 73,
-    phys: { mass: 191, b: 0.68, h: 0.82, k: 0.38, Tmax: 46, rpmPeak: 7800, rpmIdle: 1800, rpmRed: 11500, gears: [20, 15, 12, 10, 8.6], Je: 0.027, Iw: 0.6, mu: 1.35, clutchK: 2.7, cdA: 0.6 },
+    ap: { lean: 0.05, hipU: [130, -290], grip: [840, 215], peg: [500, 790], light: [880, 215], tip: [300, 760], glow: [[250, 840], [800, 840]] },
+    gp: { head: [850, 240], pivot: [500, 820], fork: [[935, 640], [985, 625], [1065, 800], [1050, 845], [1000, 850], [975, 815]], arm: null }, tl: [360, 770, 150] });
+  toon({ id: 'scooty', name: nm3('Моторолер «Бриз» 50', 'Мотороллер «Бриз» 50', 'Breeze 50 scooter'), type: 'scooter', carb: 'sc17', price: 1100, color: '#8ccfdd', paintable: true,
+    t: { s: 0.55618, rx: 269, ry: 776, fx: 981, R: 131.9, hue: 0.52 }, crash: 60, tr: [0.7, 0.8],
+    phys: { mass: 140, b: 0.38, h: 0.78, k: 0.36, Tmax: 7.2, rpmPeak: 7500, rpmIdle: 2000, rpmRed: 10500, gears: [24, 10], cvt: true, cvtSpeed: 14, Je: 0.006, Iw: 0.12, mu: 1.15, clutchK: 2.4, cdA: 0.55 },
+    sound: { cyl: 1, base: 0.72, rough: 0.9, twoStroke: true },
+    ap: { lean: 0.08, hip: [390, 425], grip: [720, 290], peg: [650, 735], light: [895, 285], tip: [200, 790], can: [[330, 790], [200, 790]], glow: [[280, 800], [600, 800]] },
+    gp: { head: [925, 660], pivot: [450, 760], fork: [[915, 680], [955, 660], [1000, 770], [990, 795], [960, 795], [935, 760]], arm: null }, tl: [200, 600, 110] });
+  toon({ id: 'dirt', name: nm3('Кросовик «Апельсин» 250', 'Кроссовик «Апельсин» 250', 'Orange 250 dirt bike'), type: 'dirt', mount: 'mx', engine: 'mx250', carb: 'pwk38', price: 4800, color: '#f0811a', paintable: true,
+    t: { s: 0.56203, rx: 188.3, ry: 774.4, fx: 978.3, R: 237.9, hue: 0.08 }, crash: 78, tr: [1.3, 1.3],
+    phys: { mass: 178, b: 0.62, h: 0.86, k: 0.37, Tmax: 28, rpmPeak: 9000, rpmIdle: 1900, rpmRed: 13000, gears: [24, 18, 14.5, 12, 10.3], Je: 0.018, Iw: 0.62, mu: 1.35, clutchK: 2.7, cdA: 0.6 },
     sound: SND.mx,
-    a: { lean: 0.42, hip: [110, -205], grip: [278, -258], peg: [170, -20], light: [320, -185], can: [[110, -110], [-10, -160]], tip: [-10, -155], glow: [0, 430, -20], plate: [40, -160], sticker: [150, -170, 140, 40, 0.1] },
-    g: { head: [318, -195], pivot: [142, -61] }, tail: [10, -178, -87] });
-  bike({ id: 'yz450', name: nm3('Yamaha YZ450F'), type: 'dirt', mount: 'mx', engine: 'mx450', carb: 'fcr39', price: 9800, color: '#1f4fd8', paintable: true,
-    R: 102, Rf: 106, wb: 439, crash: 74,
-    phys: { mass: 193, b: 0.68, h: 0.83, k: 0.38, Tmax: 46, rpmPeak: 7800, rpmIdle: 1800, rpmRed: 11500, gears: [20, 15, 12, 10, 8.6], Je: 0.028, Iw: 0.6, mu: 1.35, clutchK: 2.6, cdA: 0.6 },
-    sound: SND.mx,
-    a: { lean: 0.42, hip: [110, -205], grip: [272, -262], peg: [170, -20], light: [325, -180], can: [[110, -110], [-5, -150]], tip: [-5, -148], glow: [0, 430, -20], plate: [40, -160], sticker: [150, -170, 140, 40, 0.1] },
-    g: { head: [312, -195], pivot: [137, -63] }, tail: [13, -175, -85] });
-  bike({ id: 'ktm450', name: nm3('KTM 450 EXC-F'), type: 'dirt', mount: 'mx', engine: 'mx450', carb: 'fcr39', price: 10800, color: '#ff6a00', paintable: true,
-    R: 102, Rf: 102, wb: 435, crash: 70,
-    phys: { mass: 190, b: 0.67, h: 0.83, k: 0.38, Tmax: 46, rpmPeak: 7800, rpmIdle: 1800, rpmRed: 11500, gears: [20, 15, 12, 10, 8.6, 7.6], Je: 0.028, Iw: 0.6, mu: 1.35, clutchK: 2.6, cdA: 0.6 },
-    sound: SND.mx,
-    a: { lean: 0.42, hip: [110, -208], grip: [278, -260], peg: [170, -22], light: [330, -175], can: [[90, -110], [-15, -165]], tip: [-15, -160], glow: [0, 430, -20], plate: [40, -165], sticker: [150, -170, 140, 40, 0.1] },
-    g: { head: [318, -200], pivot: [142, -62] }, tail: [10, -180, -97] });
-  bike({ id: 'smc690', name: nm3('KTM 690 SMC R'), type: 'moto', price: 14500, color: '#ff6a00', paintable: true, wheel: 'smoto',
-    R: 93, Rf: 88, wb: 428, crash: 61,
-    phys: { mass: 228, b: 0.7, h: 0.8, k: 0.4, Tmax: 74, rpmPeak: 6500, rpmIdle: 1600, rpmRed: 8800, gears: [15.5, 11, 8.8, 7.4, 6.5, 5.8], Je: 0.05, Iw: 0.7, mu: 1.3, clutchK: 2.5, cdA: 0.6 },
-    sound: { cyl: 1, base: 0.38, rough: 0.62 },
-    a: { lean: 0.4, hip: [110, -205], grip: [290, -250], peg: [165, -25], light: [360, -165], can: [[60, -150], [-50, -175]], tip: [-50, -172], glow: [0, 430, -20], plate: [50, -165], sticker: [150, -170, 140, 40, 0.1] },
-    g: { head: [335, -195], pivot: [150, -45] }, tail: [0, -120, -100] });
-  bike({ id: 'cbr1000', name: nm3('Honda CBR1000RR-R Fireblade'), type: 'sport', price: 30000, color: '#d4121e', paintable: true, wheel: 'cast',
-    R: 96, Rf: 89, wb: 424, crash: 61,
-    phys: { mass: 281, b: 0.62, h: 0.68, k: 0.4, Tmax: 113, rpmPeak: 12000, rpmIdle: 1300, rpmRed: 14500, gears: [12.6, 9.8, 8.1, 7.0, 6.3, 5.8], Je: 0.05, Iw: 0.8, mu: 1.35, clutchK: 2.4, cdA: 0.42 },
-    sound: { cyl: 4, base: 0.3, rough: 0.25 },
-    a: { lean: 0.85, hip: [80, -165], grip: [325, -178], peg: [115, -35], light: [432, -148], can: [[50, -20], [-60, -120]], tip: [-60, -118], glow: [0, 430, -10], plate: [-75, -120], sticker: [200, -120, 140, 40, 0.1] },
-    g: { head: [342, -158], pivot: [127, -68] }, tail: [10, -128, -95] });
-  bike({ id: 'm1000rr', name: nm3('BMW M 1000 RR'), type: 'sport', price: 38000, color: '#f0f0f0', wheel: 'cast',
-    R: 98, Rf: 89, wb: 430, crash: 68,
-    phys: { mass: 272, b: 0.62, h: 0.68, k: 0.4, Tmax: 113, rpmPeak: 11000, rpmIdle: 1300, rpmRed: 15100, gears: [12.4, 9.6, 8.0, 7.0, 6.3, 5.8], Je: 0.048, Iw: 0.8, mu: 1.38, clutchK: 2.4, cdA: 0.4 },
-    sound: { cyl: 4, base: 0.28, rough: 0.22 },
-    a: { lean: 0.85, hip: [90, -168], grip: [315, -200], peg: [120, -35], light: [440, -130], can: [[90, 0], [-15, -75]], tip: [-15, -73], glow: [0, 430, -10], plate: [-70, -125], sticker: [200, -120, 140, 40, 0.1] },
-    g: { head: [335, -160], pivot: [125, -70] }, tail: [10, -110, -80] });
+    ap: { lean: 0.42, hip: [420, 365], grip: [705, 228], peg: [470, 700], light: [835, 330], tip: [90, 470], can: [[200, 480], [90, 470]], glow: [[300, 660], [800, 660]] },
+    gp: { head: [805, 255], pivot: [425, 690], fork: [[880, 592], [950, 560], [1058, 752], [1042, 808], [980, 822], [920, 792]], arm: [[138, 700], [170, 688], [405, 638], [445, 652], [448, 728], [262, 792], [208, 818], [140, 808]] }, tl: [300, 545, 55] });
+  toon({ id: 'cruiser', name: nm3('Круізер «Блюз» 883', 'Круизер «Блюз» 883', 'Blues 883 cruiser'), type: 'cruiser', mount: 'vtw', engine: 'vt883', carb: 'cv40', price: 9500, color: '#1a95c8', paintable: true,
+    t: { s: 0.67688, rx: 271, ry: 657, fx: 989, R: 184.7, hue: 0.54 }, crash: 64, tr: [0.8, 0.7],
+    phys: { mass: 320, b: 0.56, h: 0.76, k: 0.45, Tmax: 70, rpmPeak: 3500, rpmIdle: 900, rpmRed: 6000, gears: [19, 12.5, 9, 7.1, 5.8], Je: 0.09, Iw: 0.9, mu: 1.3, clutchK: 2.4, cdA: 0.7 },
+    sound: { cyl: 2, base: 0.26, rough: 0.95, twin: true },
+    ap: { lean: 0.15, hip: [470, 440], grip: [670, 295], peg: [760, 640], light: [940, 380], tip: [225, 690], can: [[430, 690], [225, 690]], glow: [[420, 740], [780, 740]] },
+    gp: { head: [835, 368], pivot: [440, 620], fork: [[845, 525], [925, 500], [1025, 650], [990, 695], [950, 690], [905, 640], [830, 700], [800, 690], [812, 600]], arm: [[232, 598], [320, 590], [430, 598], [448, 640], [330, 660], [300, 664], [232, 664]] }, tl: [420, 560, 110] });
+  toon({ id: 'sport', name: nm3('Спортбайк «Червоний» 600', 'Спортбайк «Красный» 600', 'Red 600 sportbike'), type: 'sport', price: 17000, color: '#cc0000', paintable: true,
+    t: { s: 0.563, rx: 217, ry: 691, fx: 963, R: 161, hue: 0 }, crash: 70, tr: [0.9, 0.9],
+    phys: { mass: 228, b: 0.6, h: 0.68, k: 0.4, Tmax: 66, rpmPeak: 11500, rpmIdle: 1300, rpmRed: 14000, gears: [14, 10.5, 8.6, 7.4, 6.6, 6], Je: 0.04, Iw: 0.7, mu: 1.35, clutchK: 2.4, cdA: 0.42 },
+    sound: { cyl: 4, base: 0.32, rough: 0.25 },
+    ap: { lean: 0.85, hip: [420, 405], grip: [800, 350], peg: [500, 600], light: [1000, 440], tip: [190, 650], can: [[300, 640], [190, 650]], glow: [[450, 770], [780, 770]] },
+    gp: { head: [880, 475], pivot: [460, 665], fork: [[905, 605], [945, 590], [990, 690], [972, 712], [945, 705]], arm: [[165, 630], [250, 550], [370, 600], [470, 640], [475, 720], [400, 700], [260, 690], [190, 700], [170, 690]] }, tl: [330, 480, 115] });
   for (const b of BIKES) { b.phys.crash = b.crash; }
   // старі мотоцикли (до фото-оновлення): ціни для компенсації
-  const OLD_BIKES = { scooter: 900, pit: 2200, emoto: 6500, moto: 11000, sport: 18000, naked: 32000, delta50: 1100, delta110: 1700, izh: 2800 };
+  const OLD_BIKES = { alpha: 900, delta: 900, jog: 1200, ycf125: 2400, regul: 3200, talaria: 6800, crf450: 9500, yz450: 9800, ktm450: 10800, smc690: 14500, cbr1000: 30000, m1000rr: 38000, scooter: 900, pit: 2200, emoto: 6500, moto: 11000, sport: 18000, naked: 32000, delta50: 1100, delta110: 1700, izh: 2800 };
   const COLORS = ['#e3262b', '#ff8a00', '#ffd400', '#7cff4f', '#18c964', '#2ec4b6', '#1f6bff', '#0d1b4c', '#9b30ff', '#ff3ea5', '#f4f4f4', '#9aa3ad', '#1b1b1f', '#c9a24a'];
   const NEON = ['#ff2bd6', '#00e5ff', '#39ff14', '#ff3b30', '#ffd400', '#8a2bff', '#ffffff'];
 
@@ -371,6 +349,8 @@
     { id: 'j5', fit: ['izh'], name: N('ІЖ Юпітер-5, 350 см³ 2Т, 2 цил.', 'ИЖ Юпитер-5, 350 см³ 2Т, 2 цил.', 'IZh Jupiter-5, 350cc 2T twin'), price: 1500, eng: { cc: 350, T: 31, pk: 5300, idle: 1200, red: 6800, m: 40, d: 28, st: true, snd: { cyl: 2, base: 0.42, rough: 0.8, twoStroke: true, twin: true } } },
     { id: 'p5', fit: ['izh'], name: N('ІЖ Планета-5, 350 см³ 2Т', 'ИЖ Планета-5, 350 см³ 2Т', 'IZh Planeta-5, 350cc 2T'), price: 1400, eng: { cc: 350, T: 33, pk: 4800, idle: 1100, red: 6200, m: 38, d: 30, st: true, snd: { cyl: 1, base: 0.4, rough: 0.9, twoStroke: true } } },
     { id: 'j5s', fit: ['izh'], name: N('Юпітер-5 спорт (розточка, ступ. 4)', 'Юпитер-5 спорт (расточка)', 'Jupiter-5 sport (bored)'), price: 3400, eng: { cc: 380, T: 37, pk: 5900, idle: 1300, red: 7600, m: 40, d: 32, st: true, snd: { cyl: 2, base: 0.4, rough: 0.85, twoStroke: true, twin: true } } },
+    { id: 'vt883', fit: ['vtw'], name: N('V-twin 883 см³'), price: 4200, eng: { cc: 883, T: 70, pk: 3500, idle: 900, red: 6000, m: 62, d: 40, snd: { cyl: 2, base: 0.26, rough: 0.95, twin: true } } },
+    { id: 'vt1200', fit: ['vtw'], name: N('V-twin 1200 см³'), price: 6900, eng: { cc: 1200, T: 96, pk: 3300, idle: 850, red: 5800, m: 70, d: 42, snd: { cyl: 2, base: 0.22, rough: 1, twin: true } } },
   ] };
   // d — дифузор, мм; j0 — жиклер з коробки; flat — плоский золотник (швидший відгук)
   PARTS.carb = { group: 'engine', needCarb: true, items: [
@@ -389,6 +369,8 @@
     { id: 'pwk38', name: N('PWK 38'), price: 2100, d: 38, j0: 165, flat: true },
     { id: 'fcr39', name: N('FCR 39 (з прискорювачем)', 'FCR 39 (с ускорителем)', 'FCR 39 (accel pump)'), price: 2600, d: 39, j0: 178, flat: true, pump: true },
     { id: 'pwk40', name: N('PWK 40'), price: 2500, d: 40, j0: 175, flat: true },
+    { id: 'cv40', name: N('CV 40 (круізер)', 'CV 40 (круизер)', 'CV 40 (cruiser)'), price: 1400, d: 40, j0: 170 },
+    { id: 'cv42', name: N('CV 42 (круізер)', 'CV 42 (круизер)', 'CV 42 (cruiser)'), price: 1900, d: 42, j0: 180 },
   ] };
   PARTS.kit = { group: 'chassis', onlyIds: [], items: [
     { id: 'stock', name: N('Стоковий вигляд', 'Стоковый вид', 'Stock look'), price: 0 },
@@ -407,7 +389,7 @@
     { id: 'semi', name: N('Напівсинтетика', 'Полусинтетика', 'Semi-synthetic'), price: 120 },
     { id: 'synth', name: N('Синтетика (менше гріється)', 'Синтетика (меньше греется)', 'Full synthetic (runs cooler)'), price: 260 },
   ] };
-  PARTS.chain = { group: 'chassis', not: ['scooter', 'emoto'], items: [
+  PARTS.chain = { group: 'chassis', not: ['scooter', 'emoto', 'kick'], items: [
     { id: 'stock', name: N('Стоковий ланцюг', 'Стоковая цепь', 'Stock chain'), price: 0 },
     { id: 'oring', name: N('Ланцюг з сальниками', 'Цепь с сальниками', 'O-ring chain'), price: 300, eff: { power: 1.015 } },
     { id: 'gold', name: N('Золотий гоночний ланцюг', 'Золотая гоночная цепь', 'Gold race chain'), price: 650, eff: { power: 1.03, mass: -0.5 } },
@@ -505,6 +487,7 @@
     const c = PARTS[cat];
     if (c.noElectric && bike.electric) return false;
     if (c.onlyElectric && !bike.electric) return false;
+    if (c.onlyElectric && bike.pedal) return false;
     if (c.only && !c.only.includes(bike.type)) return false;
     if (c.not && c.not.includes(bike.type)) return false;
     if (c.needMount && !bike.mount) return false;
@@ -539,7 +522,7 @@
   const ADMIN_DEFAULT = { unlocked: false, power: 1, grip: 1, clutch: 1, god: false };
 
   function newSave() {
-    const s = { v: 2, money: 300, bikes: { alpha: defaultTune(BIKES[0]) }, ownedBikes: ['alpha'], current: 'alpha', best: 0, settings: Object.assign({}, SETTINGS_DEFAULT), admin: Object.assign({}, ADMIN_DEFAULT) };
+    const s = { v: 3, money: 300, bikes: { bicycle: defaultTune(BIKES[0]) }, ownedBikes: ['bicycle'], current: 'bicycle', best: 0, settings: Object.assign({}, SETTINGS_DEFAULT), admin: Object.assign({}, ADMIN_DEFAULT) };
     return s;
   }
   const KEY = 'nightStunt.save.v1';
@@ -550,21 +533,20 @@
         const s = JSON.parse(raw);
         s.settings = Object.assign({}, SETTINGS_DEFAULT, s.settings || {});
         s.admin = Object.assign({}, ADMIN_DEFAULT, s.admin || {});
-        // перехід на фото-мотоцикли: старі моделі прибрано, за них — компенсація 60% ціни
-        if (!s.v || s.v < 2) {
+        // перехід на мультяшні мотоцикли (v3): старі моделі прибрано, за них — компенсація 60% ціни
+        if (!s.v || s.v < 3) {
           let refund = 0; const own = [];
           for (const id of s.ownedBikes || []) {
-            if (id === 'delta50' || id === 'delta110') { if (!own.includes('delta')) own.push('delta'); continue; }
             if (BIKES.some(b => b.id === id)) { if (!own.includes(id)) own.push(id); continue; }
             refund += Math.round((OLD_BIKES[id] || 0) * 0.6);
           }
-          if (!own.includes('alpha')) own.unshift('alpha');
-          for (const id in s.bikes) if (!own.includes(id) || id === 'delta') delete s.bikes[id];
-          s.ownedBikes = own; s.money = (s.money || 0) + refund; s.refund = refund;
-          if (!own.includes(s.current)) s.current = own.includes('delta') && /^delta/.test(s.current) ? 'delta' : 'alpha';
-          s.v = 2;
+          if (!own.includes('bicycle')) own.unshift('bicycle');
+          for (const id in s.bikes) if (!own.includes(id)) delete s.bikes[id];
+          s.ownedBikes = own; s.money = (s.money || 0) + refund; s.refund = (s.refund || 0) + refund;
+          if (!own.includes(s.current)) s.current = 'bicycle';
+          s.v = 3;
         }
-        s.ownedBikes = s.ownedBikes.filter(id => BIKES.some(b => b.id === id)); if (!s.ownedBikes.length) s.ownedBikes = ['alpha'];
+        s.ownedBikes = s.ownedBikes.filter(id => BIKES.some(b => b.id === id)); if (!s.ownedBikes.length) s.ownedBikes = ['bicycle'];
         if (!s.ownedBikes.includes(s.current)) s.current = s.ownedBikes[0];
         s.bikes = s.bikes || {};
         for (const b of BIKES) if (s.bikes[b.id]) {

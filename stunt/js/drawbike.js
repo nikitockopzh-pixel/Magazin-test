@@ -879,11 +879,28 @@
       im.onerror = done;
       im.src = m.src;
     }
+    // мультяшні мотоцикли: корпус і колесо окремими картинками
+    const ts = window.BIKE_TOON || {};
+    for (const id in ts) {
+      const m = ts[id]; let left = 2; n++;
+      const P = PH[id] = { img: null, wheel: null, data: null, m, rc: {}, toon: true };
+      const fin = () => { if (--left === 0) done(); };
+      const bi = new Image(), wi = new Image();
+      bi.onload = () => {
+        const c = document.createElement('canvas'); c.width = bi.width; c.height = bi.height;
+        const x = c.getContext('2d'); x.drawImage(bi, 0, 0);
+        try { P.data = x.getImageData(0, 0, c.width, c.height); } catch (e) { }
+        P.img = c; fin();
+      };
+      wi.onload = () => { P.wheel = wi; fin(); };
+      bi.onerror = fin; wi.onerror = fin;
+      bi.src = m.body; wi.src = m.wheel;
+    }
     if (!n && cb) cb();
   }
   // перефарбовка: міняємо тон лише «фарбованих» пікселів, близьких до базового кольору фото
   function photoCanvas(bike, tune) {
-    const P = PH[bike.id]; if (!P) return null;
+    const P = PH[bike.id]; if (!P || !P.img) return null;
     const paint = (tune.eq.paint || '').toLowerCase();
     if (!bike.paintable || !paint || paint === bike.color.toLowerCase() || !P.data) return P.img;
     if (P.rc[paint]) return P.rc[paint];
@@ -932,6 +949,41 @@
     };
     return { c, res, photo: true, wr: bike.keepRear ? null : wheel(0, R), wf: wheel(wb, Rf) };
   }
+  // мультяшний мотоцикл: корпус у юнітах; колесо — окрема картинка, що реально крутиться
+  function buildToonSprite(bike, tune, res) {
+    const P = PH[bike.id]; if (!P || !P.img || !P.wheel) return null;
+    const img = photoCanvas(bike, tune), m = P.m;
+    const c = document.createElement('canvas');
+    c.width = Math.ceil(SP.w * res); c.height = Math.ceil(SP.h * res);
+    const ctx = c.getContext('2d');
+    ctx.scale(res, res); ctx.translate(-SP.x0, -SP.y0);
+    ctx.save(); ctx.scale(m.s, m.s); ctx.translate(-m.rx, -m.ry); ctx.drawImage(img, m.ox, m.oy, img.width / m.sc, img.height / m.sc); ctx.restore();
+    const A = bike.a;
+    drawNeonStrip(ctx, tune, A, bike);
+    const L = window.GameData.PARTS.light.items.find(i => i.id === tune.eq.light) || { c: '#fff6d8' };
+    if (L.c && !bike.pedal) {
+      const [lr, lg, lb] = hexRgb(L.c), gr = ctx.createRadialGradient(A.light[0], A.light[1], 0, A.light[0], A.light[1], 22);
+      gr.addColorStop(0, `rgba(${lr},${lg},${lb},0.8)`); gr.addColorStop(1, `rgba(${lr},${lg},${lb},0)`);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(A.light[0], A.light[1], 22, 0, TAU); ctx.fill(); ctx.restore();
+    }
+    // колесо: квадратне полотно з центром у осі
+    const Rw = bike.R, f = Rw / m.wr, D = Math.ceil((2 * Rw + 8) * res), wc = document.createElement('canvas'); wc.width = wc.height = D;
+    const x = wc.getContext('2d'); x.scale(res, res); x.translate(Rw + 4, Rw + 4);
+    const ww = P.wheel.width / m.sc * f, wh = P.wheel.height / m.sc * f;
+    x.drawImage(P.wheel, -ww / 2, -wh / 2, ww, wh);
+    const wheel = { c: wc, r: Rw + 4, R: Rw, toon: true };
+    return { c, res, photo: true, toon: true, wr: wheel, wf: wheel };
+  }
+  function drawToonWheel(ctx, w, ang, spin, led) {
+    if (!w) return;
+    const sp = Math.abs(spin || 0);
+    ctx.save(); ctx.rotate(ang || 0);
+    ctx.drawImage(w.c, -w.r, -w.r, 2 * w.r, 2 * w.r);
+    // розмиття на швидкості: кілька напівпрозорих копій, повернутих назад
+    if (sp > 10) { const a = Math.min(0.35, (sp - 10) * 0.01); for (let i = 1; i <= 2; i++) { ctx.globalAlpha = a / i; ctx.rotate(-0.12); ctx.drawImage(w.c, -w.r, -w.r, 2 * w.r, 2 * w.r); } ctx.globalAlpha = 1; }
+    ctx.restore();
+    if (led) { ctx.save(); ctx.shadowColor = led; ctx.shadowBlur = 20; ctx.strokeStyle = led; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, 0, w.R * 0.72, 0, TAU); ctx.stroke(); ctx.restore(); }
+  }
   // колесо з фото: сам диск нерухомий (вилка/маятник на ньому не крутяться), обертання видно по мітках протектора і розмиттю
   function drawPhotoWheel(ctx, w, ang, spin, led) {
     if (!w) return;
@@ -957,6 +1009,7 @@
 
   function buildSprite(bike, tune, res) {
     res = res || 1;
+    if (bike.toon) return buildToonSprite(bike, tune, res);
     if (bike.photo) return buildPhotoSprite(bike, tune, res);
     const c = document.createElement('canvas');
     c.width = Math.ceil(SP.w * res); c.height = Math.ceil(SP.h * res);
@@ -1123,8 +1176,9 @@
     ctx.save(); if (tilt) ctx.rotate(-tilt);
     if (bike.photo) {
       if (spr) {
-        ctx.save(); if (opt.flat) { ctx.translate(0, bike.R); ctx.scale(1.06, 0.84); ctx.translate(0, -bike.R); } drawPhotoWheel(ctx, spr.wr, st.wheelAngle || 0, st.ww, wled); ctx.restore();
-        ctx.save(); ctx.translate(bike.wb, fy); drawPhotoWheel(ctx, spr.wf, st.frontAngle || 0, st.frontW, wled); ctx.restore();
+        const DW = spr.toon ? drawToonWheel : drawPhotoWheel;
+        ctx.save(); if (opt.flat) { ctx.translate(0, bike.R); ctx.scale(1.06, 0.84); ctx.translate(0, -bike.R); } DW(ctx, spr.wr, st.wheelAngle || 0, st.ww, wled); ctx.restore();
+        ctx.save(); ctx.translate(bike.wb, fy); DW(ctx, spr.wf, st.frontAngle || 0, st.frontW, wled); ctx.restore();
       }
     } else {
     ctx.save(); if (opt.flat) { ctx.translate(0, bike.R); ctx.scale(1.06, 0.84); ctx.translate(0, -bike.R); } drawWheel(ctx, bike.R, st.wheelAngle || 0, wst, rim, tire, { spin: st.ww, disc: road, led: wled }); ctx.restore();
@@ -1138,7 +1192,7 @@
     // Рух корпусу = поворот навколо точки P + зсув уздовж осі вилки, підібрані так, щоб
     // верх вилки йшов точно вздовж її осі (без зламу), а зад опускався на dr.
     const wb = bike.wb, r = g.rake, cr = Math.cos(r), srk = Math.sin(r);
-    const dr = Math.max(-0.25, Math.min(1, sr - 0.2)) * g.tr * 1.3, df = Math.max(0, Math.min(1, sf - 0.1)) * wb * 0.085;
+    const dr = Math.max(-0.25, Math.min(1, sr - 0.2)) * g.tr * 1.3 * (bike.trR != null ? bike.trR : 1), df = Math.max(0, Math.min(1, sf - 0.1)) * wb * 0.085 * (bike.trF != null ? bike.trF : 1);
     const Hd = g.head, D = -Hd[1] / srk, Px = Hd[0] - cr * D;
     const phi = (df - dr) / (D * cr + Px), tA = df / cr - phi * D;
     const cph = Math.cos(phi), sph = Math.sin(phi), ox = tA * srk, oy = tA * cr;
@@ -1165,7 +1219,7 @@
     if (!bike.photo) drawAcc(ctx, bike, tune, 0);
     if (opt.rider !== false) {
       // райдер у реальному масштабі фото-мотоцикла (трохи менший), руки й ноги точно на кермі та підніжках
-      const rk = bike.photo ? RIDER_K : 1, A0 = bike.a, hp = A0.hip, sc = p => [hp[0] + (p[0] - hp[0]) / rk, hp[1] + (p[1] - hp[1]) / rk];
+      const rk = bike.rk ? bike.rk : bike.toon ? 1 : bike.photo ? RIDER_K : 1, A0 = bike.a, hp = A0.hip, sc = p => [hp[0] + (p[0] - hp[0]) / rk, hp[1] + (p[1] - hp[1]) / rk];
       const A = rk === 1 ? A0 : Object.assign({}, A0, { grip: sc(A0.grip), peg: sc(A0.peg) });
       ctx.save(); if (rk !== 1) { ctx.translate(hp[0], hp[1]); ctx.scale(rk, rk); ctx.translate(-hp[0], -hp[1]); }
       const P = riderPose(A, st.theta || 0, opt.lean || 0, opt.pose);
@@ -1178,9 +1232,9 @@
     if (spr && needSplit) {
       // нижня частина вилки (перо), маточина і крило на пері — поверх рами: верхня труба ховається в перо
       if (bentF > 0) { ctx.save(); ctx.translate(wb, 0); ctx.rotate(-bentF * 0.16); ctx.translate(-wb, 0); drawPiece(ctx, spr, g.forkPoly); ctx.restore(); } else drawPiece(ctx, spr, g.forkPoly);
-      drawPiece(ctx, spr, g.hubF); if (g.fender) drawPiece(ctx, spr, g.fender);
-      ctx.save(); ctx.rotate(beta); drawPiece(ctx, spr, g.armPoly); drawPiece(ctx, spr, g.hubR); ctx.restore();
-      ctx.save(); ctx.fillStyle = '#2a2c33'; ctx.beginPath(); ctx.arc(P2[0], P2[1], 7, 0, 7); ctx.fill(); ctx.restore();
+      if (g.hubF) drawPiece(ctx, spr, g.hubF); if (g.fender) drawPiece(ctx, spr, g.fender);
+      if (g.armPoly) { ctx.save(); ctx.rotate(beta); drawPiece(ctx, spr, g.armPoly); if (g.hubR) drawPiece(ctx, spr, g.hubR); ctx.restore();
+        ctx.save(); ctx.fillStyle = '#2a2c33'; ctx.beginPath(); ctx.arc(P2[0], P2[1], 7, 0, 7); ctx.fill(); ctx.restore(); }
     }
     if (bike.twinShock && !bike.photo) drawShock(ctx, bike, tune, shA, shB, true);
     ctx.restore();
@@ -1266,6 +1320,8 @@
       sTop: [pivot[0] * 0.5 + wb * 0.05, bike.a.hip[1] + (t === 'scooter' ? 60 : 20)], sBot: [pivot[0] * 0.5, pivot[1] * 0.5 - 8], seatY: bike.a.hip[1] + (t === 'scooter' ? 85 : 45) };
     if (bike.twinShock) { bike._geo.sTop = [wb * 0.03, bike.a.hip[1] + 92]; bike._geo.sBot = [pivot[0] * 0.13, pivot[1] * 0.13]; }
     bike._geo.holes = [forkPoly, bike._geo.hubF, armPoly, bike._geo.hubR].concat(fender ? [fender] : []);
+    // мультяшні: точні полігони пера вилки та маятника з малюнка
+    if (bike.gpU) { const G2 = bike._geo; G2.forkPoly = bike.gpU.fork; G2.armPoly = bike.gpU.arm; G2.hubF = null; G2.hubR = null; G2.fender = null; G2.holes = [G2.forkPoly].concat(G2.armPoly ? [G2.armPoly] : []); }
     return bike._geo;
   }
   const SHOCK_COL = { stock: '#9aa0aa', soft: '#d9a441', sport: '#d9d9de', race: '#e0603a' };

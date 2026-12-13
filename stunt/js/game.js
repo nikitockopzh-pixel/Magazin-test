@@ -356,10 +356,11 @@
       R.wheelieT = 0; R.pvy = 0; R.jolt = 0; R.joltCd = 0; R.stopT = 0;
     } else if (mode === 'race') {
       R.count = 3.4; R.finish = TT().finish; R.bots = [];
-      const pool = ['crf450', 'yz450', 'ktm450', 'regul', 'ycf125'], depth = [0.55, 0.3, -0.32, -0.6, 0.8];
+      const pool = ['dirt', 'dirt', 'dirt', 'dirt', 'dirt'], depth = [0.55, 0.3, -0.32, -0.6, 0.8];
       for (let i = 0; i < 5; i++) {
         const bike = BIKE(pool[i]), skill = [0.97, 0.9, 0.84, 0.78, 0.72][i] - Math.random() * 0.06;
-        R.bots.push({ name: BOT_NAMES[i], col: BOT_COL[i], bike, tune: D.defaultTune(bike), skill, dz: depth[i], vmax: 11 + skill * 7.5, acc: 2.6 + skill * 2.4,
+        const btune = D.defaultTune(bike); btune.eq.paint = BOT_COL[i];
+        R.bots.push({ name: BOT_NAMES[i], col: BOT_COL[i], bike, tune: btune, skill, dz: depth[i], vmax: 11 + skill * 7.5, acc: 2.6 + skill * 2.4,
           x: [1.6, 0.8, -2.2, -3.4, 2.4][i], y: 0, vy: 0, v: 0, air: false, th: 0, wa: 0, crashT: 0, fin: 0, react: 0.12 + Math.random() * 0.4 });
       }
     }
@@ -426,7 +427,7 @@
     if (R.jolt > js && R.joltCd <= 0) { R.joltCd = 0.8; if (Math.random() < 0.35) loseItems(1); }
     // зустрічний мотоцикл
     if (!R.onc && s.x > R.nextOnc && s.x < R.dest - 50) {
-      const bk = BIKE(['delta', 'alpha', 'jog', 'regul'][Math.random() * 4 | 0]);
+      const bk = BIKE(['scooty', 'dirt', 'cruiser', 'scooty'][Math.random() * 4 | 0]);
       R.onc = { x: s.x + 55 + s.v * 1.6, v: 8 + Math.random() * 4, bike: bk, tune: D.defaultTune(bk), wa: 0, hit: false };
       R.warn = 2.5; S.click();
     }
@@ -1256,7 +1257,7 @@
     G.flame = Math.max(0, G.flame - dt);
     // звук
     const src = G.mode === 'play' && G.sim && !G.crash ? { s: G.sim, i: G.in, b: G.bike, t: G.tune } : (G.mode === 'menu' && G.demo ? { s: G.demo.sim, i: G.demo.in, b: G.demo.bike, t: G.demo.tune } : null);
-    if (src) {
+    if (src && !(src.b.sound && src.b.sound.silent)) {
       const ex = src.t.eq.exhaust, loud = src.b.electric ? 0 : ex === 'titan' ? 1 : ex === 'straight' ? 0.85 : ex === 'carbon' ? 0.45 : 0;
       S.engine({ running: !src.s.stalled || src.s.crankT > 0, rpm: src.s.stalled ? 300 + Math.sin(src.s.crankT * 40) * 120 : P.rpmOf(src.s), throttle: src.i.throttle, slip: src.s.slip, electric: src.b.electric, cyl: src.s.spec.snd.cyl, twoStroke: src.s.spec.snd.twoStroke, twin: src.s.spec.snd.twin, rough: src.s.spec.snd.rough, base: src.s.spec.snd.base, loud, scrape: src.s.scrape || 0, onPop: () => { G.flame = 0.09; } }, dt);
     } else S.engine({ running: false }, dt);
